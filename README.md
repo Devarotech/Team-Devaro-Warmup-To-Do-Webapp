@@ -1,39 +1,40 @@
-# Team-Devaro-Warmup-To-Do-Webapp
-A responsive, full-stack To-Do List web app built by Team Devaro for the ATF Warm-Up Challenge. Features secure authentication, private task lists, task creation, editing, deletion, completion tracking, and persistent database storage.
+# Devaro Tasks
 
-**[Open Devaro Tasks on Vercel — ATF submission](https://devaro-atf.vercel.app)**
+**Team Devaro · ATF Warm-Up Challenge**
+[Open the live app](https://devaro-atf.vercel.app) · [Backup site](https://devaro-tasks.devrotech-0257.chatgpt.site)
 
-[Backup link](https://devaro-tasks.devrotech-0257.chatgpt.site)
+Sign up with an email and a password of 8–128 characters. Create private lists, rename them or confirm their deletion. Add, edit, complete, reopen and delete tasks. Each list shows its open count. Use All, Open and Done to filter the current list.
 
 ## Stack and hosting
 
-Vercel hosts the React and TypeScript interface built with Vite. The Vinext API runs on Cloudflare Workers through ChatGPT Sites and stores data in D1. The API derives salted password hashes with Web Crypto PBKDF2-SHA256. A seven-day HTTP-only cookie identifies a server session. The database stores only the session token hash. List and item queries use the authenticated owner.
+Vercel serves the React and TypeScript interface built with Vite. It forwards `/api` to a Vinext API on Cloudflare Workers hosted through ChatGPT Sites. Cloudflare D1 stores accounts, lists, tasks and sessions. The API scopes list and task queries to the signed-in user.
+
+Passwords use salted PBKDF2-SHA256 hashes. An HTTP-only cookie with a seven-day lifetime holds a random session token. The server stores its hash and revokes the session on sign-out. The browser remembers the selected list ID for the current tab.
 
 ## Run locally
 
-Use Node.js 24 and npm. From the project root, run the following commands in order.
+Install Node.js 24 with npm and Git. No cloud account or API key is required.
 
 ```sh
+git clone https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
+cd Team-Devaro-Warmup-To-Do-Webapp
 npm ci
 npm run build
-node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_tasks.sql
+npm run db:init
 npm start
 ```
 
-Open the local URL printed by Wrangler and select Sign up. The schema command is for the first run only. Local data stays in .wrangler/state and is separate from production. Rebuild after source edits. No external credentials are required for local use.
+Open the local URL printed by Wrangler, usually http://127.0.0.1:8787, and select **Sign up**. Run `npm run db:init` only once per new local database. Wrangler persists local data in `.wrangler/state`. After editing the source, stop the server, rebuild and restart it.
 
-## Checks
+## Tests and deployment
 
-Run `node test.mjs` to exercise the API and migration in memory with a SQLite adapter. Run `npx tsc --noEmit` to check types. To check a deployment, create two accounts in separate browsers, check that lists stay private, refresh, sign out and sign back in. Verify the open count changes when a task is completed or reopened.
+- `npm test` runs the API and SQL migration against in-memory SQLite. It checks authentication, expiry, ownership, list and task changes, and deletion.
+- `npm run typecheck` checks the TypeScript code.
+- Vercel runs both checks before `npm run build:vercel` and serves `web-dist`. Pushes to `main` deploy to production. The API, D1 migrations and backup interface deploy separately through Sites. Keep that deployment running.
+- For a smoke test, create a list and complete a task. Sign in on a second device to check the result. Sign out, refresh and confirm that only the sign-in screen appears.
 
-## Limitations
+## Known limitations
 
-Changes from another device appear on refresh. Email verification, password recovery and list sharing are outside this version. The judge login is supplied separately. Use only sample data in the shared demo.
+Refresh to see changes from another device. Email verification, password recovery and list sharing are unavailable. The backup and Vercel domains share the production database but require separate sign-ins. The backup interface may differ. Vercel previews also use production data.
 
-The hosted app optionally seeds a demo user and four tasks once using the DEMO_HASH secret (salt and PBKDF2 digest separated by a colon). Leave it unset locally to start with an empty database.
-
-## GitHub and Vercel
-
-Vercel builds from the repository root on pushes to `main`. The included vercel.json builds the React interface with npm run build:vercel and serves web-dist. Vercel forwards /api to the existing HTTPS backend. Leave the original deployment online. No database secrets or demo credentials belong in Vercel or GitHub.
-
-The two domains share users and tasks. Sign in separately on each domain. The backup interface, API and database migrations deploy separately on the Cloudflare host. Vercel previews also use production data, so use sample accounts only. Verify sign-in, refresh, task changes and sign-out on the final domain before sharing it.
+Share the judge login separately and use sample data only in that account. The optional server-side `DEMO_HASH` setting seeds the original demo account once. Leave it unset for a fresh local database. Keep credentials and secrets out of Git.

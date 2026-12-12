@@ -4,7 +4,6 @@ import {
   CheckCheck,
   Eye,
   EyeOff,
-  ArrowRight,
   LogOut,
   Plus,
   Pencil,
@@ -42,11 +41,24 @@ export default function Page() {
     [filter, view] = useState("All");
   const [modal, set] = useState({ action: "", target: "", value: "" });
   const dialog = useRef<HTMLDialogElement>(null);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const taskField = useRef<HTMLInputElement>(null);
   const list = data?.lists.find((l) => l.id === selected) || data?.lists[0];
   const tasks = data?.tasks.filter((t) => t.list === list?.id) || [];
-  const open = tasks.filter((t) => !t.done).length;
+  const counts = new Map<string, number>();
+  for (const task of data?.tasks ?? []) {
+    if (!task.done) counts.set(task.list, (counts.get(task.list) ?? 0) + 1);
+  }
+  const open = counts.get(list?.id ?? "") ?? 0;
   function choose(key: string) {
     pick(key);
+    // Remember only a view preference. The server always supplies the list data.
+    try {
+      if (key) sessionStorage.setItem("devaro-list", key);
+      else sessionStorage.removeItem("devaro-list");
+    } catch {
+      // The app remains usable when browser storage is disabled.
+    }
     type("");
     view("All");
     warn("");
@@ -64,10 +76,32 @@ export default function Page() {
   useEffect(() => {
     if (modal.action) dialog.current?.showModal();
   }, [modal]);
+  useEffect(() => {
+    if (!list) return;
+    const current = document.querySelector('nav [aria-current="true"]');
+    current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [list?.id]);
   async function send(action: string, details: Record<string, string> = {}) {
     if (busy) return;
-    if (["create", "rename", "add", "edit"].includes(action) && !details.value?.trim()) {
-      warn(action === "add" || action === "edit" ? "Enter a task." : "Enter a list name.");
+    if (action === "login" || action === "signup") {
+      if (!details.email.trim() || !details.password.trim()) {
+        warn("Enter both your email and password.");
+        return;
+      }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(details.email.trim())) {
+        warn("Enter a valid email address.");
+        return;
+      }
+    }
+    if (
+      ["create", "rename", "add", "edit"].includes(action) &&
+      !details.value?.trim()
+    ) {
+      warn(
+        action === "add" || action === "edit"
+          ? "Enter a task."
+          : "Enter a list name.",
+      );
       return;
     }
     // Free the field immediately so the next draft survives a slow save.
@@ -82,13 +116,18 @@ export default function Page() {
         body: JSON.stringify({ action, ...details }),
       });
       if (!r.headers.get("content-type")?.includes("application/json")) {
-        warn("The service didn’t return a valid response. Refresh to check your changes.");
+        warn(
+          "The service didn’t return a valid response. Refresh to check your changes.",
+        );
         return;
       }
       const result = (await r.json()) as Data & {
         error: string;
         selected: string;
       };
+      if (r.ok && ["login", "signup", "logout"].includes(action)) {
+        channel.current?.postMessage("account-changed");
+      }
       if (r.status === 401 || (action === "logout" && r.ok)) {
         restoreDraft = false;
         close();
@@ -107,7 +146,10 @@ export default function Page() {
       setData(result);
       close();
       if (result.selected || action === "remove") choose(result.selected);
-      if (action === "add" && filter === "Done") view("All");
+      if (action === "add") {
+        if (filter === "Done") view("All");
+        taskField.current?.focus();
+      }
     } catch {
       warn("Could not connect. Please try again.");
     } finally {
@@ -117,7 +159,32 @@ export default function Page() {
     }
   }
   useEffect(() => {
+    try {
+      pick(sessionStorage.getItem("devaro-list") ?? "");
+    } catch {
+      // Default to the first list.
+    }
+    // Never keep a previous account's workspace visible across a cookie change.
+    function resetAccount() {
+      setData(null);
+      start(false);
+      choose("");
+      window.location.reload();
+    }
+    function restore(event: PageTransitionEvent) {
+      if (event.persisted) resetAccount();
+    }
+    if ("BroadcastChannel" in window) {
+      channel.current = new BroadcastChannel("devaro-account");
+      channel.current.onmessage = resetAccount;
+    }
+    window.addEventListener("pageshow", restore);
     send("read");
+    return () => {
+      window.removeEventListener("pageshow", restore);
+      channel.current?.close();
+      channel.current = null;
+    };
   }, []);
   const alert = error && (
     <p className="error" role="alert">
@@ -170,6 +237,7 @@ export default function Page() {
                 name="email"
                 id="email"
                 type="email"
+                maxLength={254}
                 placeholder="you@example.com"
                 autoComplete="email"
                 required
@@ -198,13 +266,13 @@ export default function Page() {
             </div>
             {alert}
             <button className="primary wide" disabled={busy}>
-              {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}{" "}
-              <ArrowRight />
+              {busy ? "Please wait…" : signup ? "Create account" : "Sign in"}
             </button>
             <div className="switch">
               {signup ? "Already have an account?" : "Don’t have an account?"}{" "}
               <button
                 type="button"
+                disabled={busy}
                 onClick={() => {
                   mode(!signup);
                   warn("");
@@ -240,41 +308,46 @@ export default function Page() {
           <LogOut /> Sign out
         </button>
       </header>
-      <div className="grid">
-        <aside>
-          <div className="row">
-            <h3>My lists</h3>
-            <button disabled={busy} aria-label="New list" onClick={() => edit("create")}>
-              <Plus />
-            </button>
-          </div>
-          <nav>
-            {data.lists.map((l) => (
+      <div className={list ? "grid" : "grid first-list"}>
+        {list && (
+          <aside>
+            <div className="row">
+              <h3>My lists</h3>
               <button
-                key={l.id}
+                className="new"
                 disabled={busy}
-                className={list?.id === l.id ? "active" : ""}
-                onClick={() => choose(l.id)}
+                onClick={() => edit("create")}
               >
-                <ListChecks />
-                <span>{l.name}</span>
-                <b aria-label="open tasks">
-                  {data.tasks.filter((t) => t.list === l.id && !t.done).length}
-                </b>
+                <Plus /> New list
               </button>
-            ))}
-          </nav>
-          <button disabled={busy} className="new" onClick={() => edit("create")}>
-            <Plus /> New list
-          </button>
-        </aside>
+            </div>
+            <nav aria-label="My lists">
+              {data.lists.map((l) => (
+                <button
+                  key={l.id}
+                  disabled={busy}
+                  aria-current={list.id === l.id ? "true" : undefined}
+                  className={list?.id === l.id ? "active" : ""}
+                  onClick={() => choose(l.id)}
+                >
+                  <ListChecks />
+                  <span>{l.name}</span>
+                  <b>
+                    {counts.get(l.id) ?? 0}
+                    <span className="sr-only"> open tasks</span>
+                  </b>
+                </button>
+              ))}
+            </nav>
+          </aside>
+        )}
         <section className="panel">
           {!modal.action && alert}
           {!list ? (
             <div className="empty">
-              <ListChecks size={46} />
+              <div className="landscape" aria-hidden="true" />
               <h2>Start your first list</h2>
-              <p>Give your tasks a place to live.</p>
+              <p>Create a list, then add your first task.</p>
               <button className="primary" onClick={() => edit("create")}>
                 <Plus /> Create list
               </button>
@@ -298,9 +371,18 @@ export default function Page() {
                   <Trash2 />
                 </button>
               </div>
-              <p aria-live="polite">
-                {open} open · {tasks.length - open} completed
-              </p>
+              <div className="summary">
+                <p aria-live="polite">
+                  {open} open · {tasks.length - open} completed
+                </p>
+                {tasks.length > 0 && (
+                  <progress
+                    aria-label="Tasks completed"
+                    value={tasks.length - open}
+                    max={tasks.length}
+                  />
+                )}
+              </div>
               <form
                 className="add"
                 onSubmit={(e) => {
@@ -309,6 +391,7 @@ export default function Page() {
                 }}
               >
                 <input
+                  ref={taskField}
                   value={draft}
                   onChange={(e) => type(e.target.value)}
                   maxLength={300}
@@ -380,9 +463,9 @@ export default function Page() {
           )}
         </section>
       </div>
-      <dialog ref={dialog} onCancel={close}>
+      <dialog ref={dialog} onCancel={close} aria-labelledby="dialog-title">
         <div className="row">
-          <h3>{title}</h3>
+          <h3 id="dialog-title">{title}</h3>
           <button aria-label="Close" onClick={close}>
             <X />
           </button>
