@@ -1,11 +1,11 @@
 # Team-Devaro-Warmup-To-Do-Webapp
 A responsive, full-stack To-Do List web app built by Team Devaro for the ATF Warm-Up Challenge. Features secure authentication, private task lists, task creation, editing, deletion, completion tracking, and persistent database storage. Deployed on Vercel.
 
-[Open Devaro Tasks](https://team-devaro.vercel.app)
+[Open Devaro Tasks](https://team-devaro-warmup-to-do-webapp.vercel.app)
 
 ## Stack and hosting
 
-React and TypeScript with Vinext, deployed on ChatGPT Sites using Cloudflare Workers and a D1 SQL database. The API derives salted password hashes with Web Crypto PBKDF2-SHA256. A seven-day HTTP-only cookie identifies a server session. The database stores only the session token hash. List and item queries use the authenticated owner.
+Vercel serves the React and TypeScript interface built with Vite. The Vinext API runs on Cloudflare Workers through ChatGPT Sites and stores data in D1. The API derives salted password hashes with Web Crypto PBKDF2-SHA256. A seven-day HTTP-only cookie identifies a server session. The database stores only the session token hash. List and item queries use the authenticated owner.
 
 ## Run locally
 
@@ -32,6 +32,6 @@ The hosted app optionally seeds a demo user and four tasks once using the DEMO_H
 
 ## GitHub and Vercel
 
-Import this repository in Vercel at the repository root with Node.js 24. The included vercel.json builds the React interface with npm run build:vercel and serves web-dist. Vercel forwards /api to the existing HTTPS backend. Leave the original deployment online. No database secrets or demo credentials belong in Vercel or GitHub.
+Vercel builds from the repository root on pushes to `main`. The included vercel.json builds the React interface with npm run build:vercel and serves web-dist. Vercel forwards /api to the existing HTTPS backend. Leave the original deployment online. No database secrets or demo credentials belong in Vercel or GitHub.
 
-The two domains share users and tasks. Sign in separately on each domain. After connecting GitHub, production branch pushes update the Vercel frontend. Backend changes under app/api and migrations require a separate deployment to the existing Cloudflare host. Vercel previews also use production data, so use sample accounts only. Verify sign-in, refresh, task changes and sign-out on the final domain before sharing it.
+The two domains share users and tasks. Sign in separately on each domain. Backend changes under app/api and migrations require a separate deployment to the existing Cloudflare host. Vercel previews also use production data, so use sample accounts only. Verify sign-in, refresh, task changes and sign-out on the final domain before sharing it.
