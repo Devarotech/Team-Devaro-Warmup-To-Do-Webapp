@@ -1,0 +1,401 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  font-family:
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    Arial,
+    sans-serif;
+  color: #182f28;
+  background: #fafbf7;
+  --green: #14634e;
+  --line: #dae1db;
+}
+body,
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+button,
+.brand,
+.field,
+.row,
+header,
+footer,
+.filters,
+.add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+button {
+  border: none;
+  background: transparent;
+  font-weight: 600;
+  cursor: pointer;
+  justify-content: center;
+  padding: 9px;
+  border-radius: 10px;
+  font-size: 15px;
+}
+button:hover {
+  background: #eaf2eb;
+  color: #105742;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+svg {
+  flex: none;
+}
+button svg,
+.field svg {
+  width: 19px;
+  height: 19px;
+}
+.auth {
+  min-height: 100svh;
+  display: grid;
+  grid-template-columns: 46% 54%;
+}
+.scene {
+  background: #114739 url(/hills.svg) center bottom/100% auto no-repeat;
+  color: #fff9e9;
+  padding: clamp(34px, 4vw, 72px) 5vw;
+  min-height: 65vw;
+}
+.brand {
+  font-weight: 700;
+  letter-spacing: -1px;
+  font-size: 26px;
+}
+i {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  background: #ffcf75;
+  color: #114739;
+  border-radius: 13px;
+}
+h1 {
+  margin-top: clamp(55px, 8vh, 125px);
+  font:
+    normal clamp(44px, 5.25vw, 96px)/1.01 Georgia,
+    serif;
+  letter-spacing: -0.045em;
+}
+em {
+  color: #ffda8c;
+}
+p {
+  color: #627169;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.scene p {
+  margin-top: 20px;
+  color: #d8e8dc;
+  font-size: clamp(16px, 1.36vw, 22px);
+}
+.right,
+.empty,
+.loading {
+  display: grid;
+  place-items: center;
+}
+.right {
+  position: relative;
+  padding: 80px 32px;
+  background: #fffefa;
+}
+.right form {
+  width: min(100%, 408px);
+}
+h2 {
+  font-size: clamp(30px, 3vw, 42px);
+  letter-spacing: -0.045em;
+  margin-bottom: 10px;
+  overflow-wrap: anywhere;
+}
+.right form > p:first-of-type {
+  margin-bottom: 36px;
+}
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 14px;
+  margin: 23px 0 9px;
+}
+input,
+.field {
+  border: 1px solid #ced7d1;
+  background: white;
+  border-radius: 12px;
+  padding: 0 15px;
+  width: 100%;
+  min-width: 0;
+  height: 54px;
+}
+.field {
+  color: #74847c;
+  gap: 12px;
+  padding-right: 8px;
+}
+.field input {
+  border: none;
+  padding: 0;
+  height: 100%;
+  outline: none;
+  color: #18392d;
+}
+.field:focus-within,
+input:focus-visible {
+  outline: 2px solid #29816a;
+}
+input::placeholder {
+  color: #818c86;
+}
+.primary {
+  background: var(--green);
+  color: white;
+  padding: 0 21px;
+  min-height: 48px;
+}
+.primary:hover {
+  background: #0b493a;
+  color: white;
+}
+.wide {
+  width: 100%;
+  min-height: 54px;
+  margin: 28px 0 21px;
+  font-size: 16px;
+}
+.switch {
+  text-align: center;
+  font-size: 15px;
+  color: #596861;
+}
+.switch button {
+  display: inline;
+  padding: 5px;
+  color: var(--green);
+}
+small {
+  position: absolute;
+  bottom: 32px;
+  color: #717c76;
+  font-size: 13px;
+}
+small span {
+  margin: 0 6px;
+  color: #95a89e;
+}
+.error {
+  color: #a22b20;
+  margin-top: 14px;
+  font-size: 14px;
+}
+.loading {
+  height: 100svh;
+}
+header {
+  background: #114739;
+  color: white;
+  padding: 20px max(5%, calc(50% - 550px));
+}
+header span {
+  margin-left: auto;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 14px;
+}
+header button {
+  flex: none;
+}
+.grid {
+  width: min(1100px, 92%);
+  margin: 6vh auto;
+  display: grid;
+  grid-template-columns: 25% 1fr;
+  gap: 5%;
+}
+.row > :first-child:not(.tick),
+.task span,
+nav span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+aside h3 {
+  padding-left: 12px;
+}
+nav button,
+.new {
+  width: 100%;
+  margin: 6px 0;
+  padding: 14px;
+  justify-content: start;
+}
+.active,
+.filters [aria-pressed="true"] {
+  background: #dceee1;
+  color: #14543f;
+}
+nav b {
+  font-size: 13px;
+}
+.new {
+  color: var(--green);
+}
+.panel,
+dialog {
+  background: white;
+  border-radius: 22px;
+  border: 1px solid var(--line);
+  padding: clamp(20px, 3vw, 42px);
+  min-width: 0;
+  color: inherit;
+}
+.panel h2 {
+  margin: 0;
+  font-size: 32px;
+}
+.panel p {
+  margin-top: 8px;
+}
+.empty {
+  padding: 65px 0;
+  text-align: center;
+}
+.empty h2,
+.empty button {
+  margin-top: 24px;
+}
+.add {
+  margin: 26px 0;
+}
+.add button {
+  height: 54px;
+}
+.filters {
+  margin-bottom: 14px;
+}
+.filters button {
+  padding: 9px 16px;
+}
+.task {
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+}
+.task button,
+.panel .row button {
+  color: #62766e;
+}
+.tick {
+  width: 24px;
+  height: 24px;
+  border: 1.6px solid #779084;
+  border-radius: 8px;
+  padding: 0;
+  flex: none;
+  margin-right: 5px;
+}
+.tick[aria-checked="true"] {
+  background: var(--green);
+  color: white !important;
+}
+.done {
+  text-decoration: line-through;
+  color: #748077;
+}
+.hint {
+  padding: 22px 0;
+  text-align: center;
+}
+dialog {
+  width: min(420px, 94%);
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #0d34296e;
+}
+dialog form {
+  margin-top: 20px;
+}
+footer {
+  justify-content: end;
+  margin-top: 26px;
+}
+.danger {
+  background: #ab392e;
+}
+@media (max-width: 760px) {
+  .auth,
+  .grid {
+    display: block;
+  }
+  .scene {
+    min-height: 0;
+    padding: 26px 7%;
+    background-size: 52% auto;
+    background-position: right bottom;
+  }
+  .scene h1,
+  .scene p,
+  header span,
+  aside .new {
+    display: none;
+  }
+  .right {
+    min-height: calc(100svh - 91px);
+    padding: 48px 7% 85px;
+  }
+  small {
+    bottom: 22px;
+  }
+  header {
+    justify-content: space-between;
+    padding: 15px 5%;
+  }
+  .grid {
+    margin: 16px auto;
+  }
+  nav {
+    display: flex;
+    overflow: auto;
+    gap: 7px;
+  }
+  nav button {
+    flex: none;
+    width: auto;
+    max-width: 230px;
+    padding: 10px;
+  }
+  .panel {
+    margin-top: 12px;
+    padding: 18px;
+  }
+  .panel h2 {
+    font-size: 25px;
+  }
+  .row {
+    gap: 4px;
+  }
+  .add button {
+    padding: 0 12px;
+  }
+}

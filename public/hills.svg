@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 540">
+<defs>
+<g id="tree"><path fill="#0a372e" d="M-2 0v-22C-35-16-10-137 0-145 10-137 35-16 2-22V0Z"/><path fill="#265c45" d="M0-145Q-30-29-2-22Z"/></g>
+<filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".56" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<circle cx="493" cy="185" r="96" fill="#ffcf75"/>
+<path d="M0 240Q120 130 292 205T700 165V540H0" fill="#719d75"/>
+<path d="M0 254Q115 304 350 224T700 138V540H0" fill="#aaca81"/>
+<path d="M0 163Q120 150 330 251T700 268V540H0" fill="#418161"/>
+<path d="M0 383Q171 324 438 253T700 208V540H0" fill="#79aa64"/>
+<path d="M0 260Q173 269 433 345L700 420V540H0" fill="#245f47"/>
+<path d="M370 272Q550 276 388 322C200 383 591 389 346 550H125C519 392 127 395 365 318Q517 276 370 272" fill="#ffdb93"/>
+<path d="M0 355Q127 365 248 482L120 540H0M700 318Q547 358 326 540H700" fill="#103f33"/>
+<use href="#tree" transform="translate(109 322) scale(1.3)"/><use href="#tree" transform="translate(159 339) scale(.83)"/><use href="#tree" transform="translate(566 277) scale(.61)"/><use href="#tree" transform="translate(597 272) scale(.84)"/>
+<g fill="none" stroke="#ffebbc" stroke-width="3" stroke-linecap="round"><path d="M216 84q13-2 22 10 2-15 18-19M284 56q10 0 16 7 4-11 14-12M293 125q9-1 14 5 2-9 10-10"/></g>
+<path d="M0 0H700V540H0Z" filter="url(#grain)" opacity=".085"/>
+</svg>
