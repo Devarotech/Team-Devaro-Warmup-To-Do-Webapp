@@ -57,6 +57,7 @@ export default function Page() {
     warn("");
   }
   function edit(action: string, target = "", value = "") {
+    if (busy) return;
     warn("");
     set({ action, target, value });
   }
@@ -65,6 +66,13 @@ export default function Page() {
   }, [modal]);
   async function send(action: string, details: Record<string, string> = {}) {
     if (busy) return;
+    if (["create", "rename", "add", "edit"].includes(action) && !details.value?.trim()) {
+      warn(action === "add" || action === "edit" ? "Enter a task." : "Enter a list name.");
+      return;
+    }
+    // Free the field immediately so the next draft survives a slow save.
+    let restoreDraft = action === "add";
+    if (restoreDraft) type("");
     wait(true);
     warn("");
     try {
@@ -73,11 +81,16 @@ export default function Page() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action, ...details }),
       });
+      if (!r.headers.get("content-type")?.includes("application/json")) {
+        warn("The service didn’t return a valid response. Refresh to check your changes.");
+        return;
+      }
       const result = (await r.json()) as Data & {
         error: string;
         selected: string;
       };
       if (r.status === 401 || (action === "logout" && r.ok)) {
+        restoreDraft = false;
         close();
         setData(null);
         choose("");
@@ -90,16 +103,15 @@ export default function Page() {
         warn(result.error || "Something went wrong. Try again.");
         return;
       }
+      restoreDraft = false;
       setData(result);
       close();
       if (result.selected || action === "remove") choose(result.selected);
-      if (action === "add") {
-        type("");
-        if (filter === "Done") view("All");
-      }
+      if (action === "add" && filter === "Done") view("All");
     } catch {
       warn("Could not connect. Please try again.");
     } finally {
+      if (restoreDraft) type((current) => current || details.value);
       wait(false);
       start(true);
     }
@@ -232,7 +244,7 @@ export default function Page() {
         <aside>
           <div className="row">
             <h3>My lists</h3>
-            <button aria-label="New list" onClick={() => edit("create")}>
+            <button disabled={busy} aria-label="New list" onClick={() => edit("create")}>
               <Plus />
             </button>
           </div>
@@ -240,6 +252,7 @@ export default function Page() {
             {data.lists.map((l) => (
               <button
                 key={l.id}
+                disabled={busy}
                 className={list?.id === l.id ? "active" : ""}
                 onClick={() => choose(l.id)}
               >
@@ -251,7 +264,7 @@ export default function Page() {
               </button>
             ))}
           </nav>
-          <button className="new" onClick={() => edit("create")}>
+          <button disabled={busy} className="new" onClick={() => edit("create")}>
             <Plus /> New list
           </button>
         </aside>
@@ -271,12 +284,14 @@ export default function Page() {
               <div className="row">
                 <h2>{list.name}</h2>
                 <button
+                  disabled={busy}
                   aria-label="Rename list"
                   onClick={() => edit("rename", list.id, list.name)}
                 >
                   <Pencil />
                 </button>
                 <button
+                  disabled={busy}
                   aria-label="Delete list"
                   onClick={() => edit("remove", list.id, list.name)}
                 >
@@ -333,12 +348,14 @@ export default function Page() {
                     </button>
                     <span className={t.done ? "done" : ""}>{t.label}</span>
                     <button
+                      disabled={busy}
                       aria-label={"Edit " + t.label}
                       onClick={() => edit("edit", t.id, t.label)}
                     >
                       <Pencil />
                     </button>
                     <button
+                      disabled={busy}
                       aria-label={"Delete " + t.label}
                       onClick={() => edit("delete", t.id, t.label)}
                     >
@@ -390,7 +407,7 @@ export default function Page() {
             <input
               autoFocus
               aria-label={modal.action === "edit" ? "Task text" : "List name"}
-              placeholder="List name"
+              placeholder={modal.action === "edit" ? "Task text" : "List name"}
               name="value"
               maxLength={modal.action === "edit" ? 300 : 80}
               defaultValue={modal.value}
