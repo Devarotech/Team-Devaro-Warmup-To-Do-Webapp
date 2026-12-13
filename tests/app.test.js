@@ -43,8 +43,8 @@ after(async () => {
 
 function browser() {
   let cookie;
-  return async (method, path, body, expected = 200) => {
-    const headers = { origin: base };
+  return async (method, path, body, expected = 200, extra = {}) => {
+    const headers = { origin: base, ...extra };
     if (cookie) headers.cookie = cookie;
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const res = await fetch(base + path, {
@@ -152,7 +152,15 @@ test("lists and task edits persist across devices with accurate open counts", as
       ["Personal", 0],
     ],
   );
-  assert.deepEqual(snapshot.lists[0].tasks[1], { id: taskId, label: "Updated", done: true });
+  const { position, ...savedTask } = snapshot.lists[0].tasks[0];
+  assert.ok(position > 0);
+  assert.deepEqual(savedTask, {
+    id: taskId,
+    label: "Updated",
+    done: true,
+    priority: "medium",
+    dueDate: null,
+  });
   const reopened = await phone("PATCH", task, { done: false });
   assert.equal(reopened.lists[0].openCount, 2);
   const removed = await desk("DELETE", task, {});
@@ -218,4 +226,100 @@ test("logout revokes only the current session and expired sessions require login
   assert.equal(result.rowCount, 1);
   await second("GET", "/api/lists", undefined, 401);
   assert.equal(await second("GET", "/dashboard", undefined, 302), "/login");
+});
+
+test("Due dates use calendar days, priorities persist and tasks can move between lists", async () => {
+  const client = browser();
+  await client("POST", "/api/auth/signup", { ...account(), displayName: "Amara" }, 201);
+  const a = await client("POST", "/api/lists", { name: "Work", color: "purple" }, 201);
+  const b = await client("POST", "/api/lists", { name: "Home" }, 201);
+  assert.equal(b.displayName, "Amara");
+  assert.equal(b.lists[0].color, "purple");
+  const add = "/api/lists/" + a.changedId + "/tasks";
+  for (const bad of [
+    { dueDate: "2027-02-29" },
+    { dueDate: "01/02/2026" },
+    { priority: "critical" },
+  ]) {
+    await client("POST", add, { label: "Check in", ...bad }, 400);
+  }
+  const made = await client(
+    "POST",
+    add,
+    { label: "Check in", dueDate: "2028-02-29", priority: "high" },
+    201,
+  );
+  const path = "/api/tasks/" + made.changedId;
+  const saved = await client("GET", "/api/lists");
+  assert.equal(saved.lists[0].tasks[0].dueDate, "2028-02-29");
+  assert.equal(saved.lists[0].tasks[0].priority, "high");
+  const moved = await client("PATCH", path, {
+    priority: "low",
+    listId: b.changedId,
+    dueDate: null,
+  });
+  assert.equal(moved.lists[1].tasks[0].dueDate, null);
+  assert.equal(moved.lists[1].tasks[0].priority, "low");
+  assert.deepEqual(
+    moved.lists.map((l) => l.openCount),
+    [0, 1],
+  );
+});
+
+test("Reorder and clear are scoped, atomic and preserve unselected tasks", async () => {
+  const a = browser(),
+    b = browser();
+  for (const visit of [a, b]) await visit("POST", "/api/auth/signup", account(), 201);
+  const list = async (visit) =>
+    (await visit("POST", "/api/lists", { name: "At work" }, 201)).changedId;
+  const mine = await list(a),
+    other = await list(b);
+  const task = async (visit, id, label) =>
+    (await visit("POST", "/api/lists/" + id + "/tasks", { label }, 201)).changedId;
+  const first = await task(a, mine, "First"),
+    middle = await task(a, mine, "Hidden"),
+    last = await task(a, mine, "Last");
+  const outsider = await task(b, other, "Separate");
+  await a("PATCH", "/api/tasks/" + first, { listId: other }, 404);
+  await a("POST", "/api/tasks/order", { ids: [first, first] }, 400);
+  await a("POST", "/api/tasks/order", { ids: [last, outsider, first] }, 404);
+  const read = async () => (await a("GET", "/api/lists")).lists[0].tasks.map((t) => t.id);
+  assert.deepEqual(await read(), [first, middle, last]);
+  await a("POST", "/api/tasks/order", { ids: [last, first] });
+  assert.deepEqual(await read(), [last, middle, first]);
+  for (const id of [last, middle]) await a("PATCH", "/api/tasks/" + id, { done: true });
+  await b("PATCH", "/api/tasks/" + outsider, { done: true });
+  await a("POST", "/api/tasks/clear", { ids: [last, outsider] }, 404);
+  await a("POST", "/api/tasks/clear", { ids: [last, first] }, 404);
+  assert.deepEqual(await read(), [last, middle, first]);
+  await a("POST", "/api/tasks/clear", { ids: [last] });
+  assert.deepEqual(await read(), [middle, first]);
+  assert.equal((await b("GET", "/api/lists")).lists[0].tasks.length, 1);
+});
+
+test("retrying an interrupted write is safe and stale clients detect conflicts", async () => {
+  const visit = browser();
+  await visit("POST", "/api/auth/signup", account(), 201);
+  const initial = await visit("GET", "/api/lists");
+  const headers = {
+    "X-Account": initial.accountId,
+    "X-Revision": String(initial.revision),
+    "X-Mutation": randomUUID(),
+  };
+  const create = () => visit("POST", "/api/lists", { name: "Planning" }, 201, headers);
+  const [one, two] = await Promise.all([create(), create()]);
+  assert.equal(one.changedId, two.changedId);
+  assert.equal(two.lists.length, 1);
+  await visit("POST", "/api/lists", { name: "Other edit" }, 409, {
+    ...headers,
+    "X-Mutation": randomUUID(),
+  });
+  const result = await visit("GET", "/api/lists?since=" + two.revision, undefined, 200, {
+    "X-Account": initial.accountId,
+  });
+  assert.equal(result.unchanged, true);
+  await visit("POST", "/api/lists", { name: "Private" }, 401, {
+    ...headers,
+    "X-Account": randomUUID(),
+  });
 });

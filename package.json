@@ -1,6 +1,6 @@
 {
   "name": "devaro-tasks",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "description": "Team Devaro ATF warm-up in JavaScript, Express and PostgreSQL",
   "type": "module",
@@ -12,7 +12,8 @@
     "db:demo": "node --env-file-if-exists=.env database/demo.js",
     "start": "node --env-file-if-exists=.env backend/server.js",
     "dev": "node --env-file-if-exists=.env --watch backend/server.js",
-    "test": "node --env-file-if-exists=.env --test"
+    "test": "node --env-file-if-exists=.env --test",
+    "test:browser": "node --env-file-if-exists=.env qa/browser.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
@@ -22,5 +23,8 @@
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
     "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
   }
 }

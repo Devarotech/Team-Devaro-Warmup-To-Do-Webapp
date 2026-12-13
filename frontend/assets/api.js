@@ -2,20 +2,24 @@ const channel = "BroadcastChannel" in window ? new BroadcastChannel("devaro-auth
 export function accountChanged() {
   channel?.postMessage("changed");
 }
-
 function resetPage() {
   document.body.hidden = true;
   location.replace("/");
 }
 if (channel) channel.onmessage = resetPage;
-window.addEventListener("pageshow", (event) => {
+addEventListener("pageshow", (event) => {
   if (event.persisted) resetPage();
 });
 
-export async function request(path, method = "GET", body = {}) {
-  const options = { method, cache: "no-store", signal: AbortSignal.timeout(15000) };
+export async function request(path, method = "GET", body = {}, headers = {}) {
+  const options = {
+    method,
+    cache: "no-store",
+    signal: AbortSignal.timeout(15000),
+    headers: { ...headers },
+  };
   if (method !== "GET") {
-    options.headers = { "Content-Type": "application/json" };
+    options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
   let response, data;
@@ -23,9 +27,15 @@ export async function request(path, method = "GET", body = {}) {
     response = await fetch("/api" + path, options);
     data = await response.json();
   } catch {
-    throw new Error("We couldn't connect. Refresh to check your changes.");
+    throw Object.assign(new Error("Connection interrupted. Please try again."), {
+      retryable: true,
+    });
   }
   if (response.status === 401 && location.pathname === "/dashboard") resetPage();
-  if (!response.ok) throw new Error(data.error || "Please try again.");
+  if (!response.ok)
+    throw Object.assign(new Error(data.error || "Please try again."), {
+      status: response.status,
+      retryable: response.status >= 500,
+    });
   return data;
 }

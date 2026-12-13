@@ -4,7 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#114739" />
-    <title>Devaro | Sign in</title>
+    <title>Devaro Tasks 2.0 | Sign in</title>
+    <script src="/assets/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/styles.css" />
   </head>
@@ -18,9 +19,26 @@
         <p>One list, one task, one day at a time.</p>
       </section>
       <section class="right">
+        <button class="theme" type="button" aria-label="Switch theme">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+        </button>
         <form id="account" method="post" novalidate>
           <h2 id="heading">Welcome back</h2>
           <p id="description">Sign in to manage your lists and tasks.</p>
+          <div id="name-field" hidden>
+            <label for="displayName">First name <span>(optional)</span></label>
+            <div class="field">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#user"></use></svg>
+              <input
+                id="displayName"
+                name="displayName"
+                maxlength="40"
+                autocomplete="given-name"
+                placeholder="Your first name"
+                disabled
+              />
+            </div>
+          </div>
           <label for="email">Email address</label>
           <div class="field">
             <svg aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
@@ -56,7 +74,7 @@
             <button type="button" id="switch">Sign up</button>
           </div>
         </form>
-        <small>Built by Team Devaro <span>•</span> ATF Warm Up</small>
+        <small>Built by Team Devaro <span>•</span> Devaro Tasks 2.0</small>
       </section>
     </main>
     <script type="module" src="/assets/login.js"></script>

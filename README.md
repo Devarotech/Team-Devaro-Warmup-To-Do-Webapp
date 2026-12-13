@@ -1,62 +1,56 @@
-# Devaro Tasks
+# Devaro Tasks 2.0
 
-[Open Devaro Tasks on Railway](https://devaro-atf-production.up.railway.app/) · Choose **Sign up** on your first visit. This app has its own accounts and lists.
+[Open the Railway preview](https://devaro-v2-preview.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v2)
 
-Team Devaro’s ATF warm-up project. The `fullstack-javascript` branch runs a plain HTML, CSS and JavaScript interface and an Express API in one Node.js process. PostgreSQL stores accounts, sessions, lists and tasks. The production app on `main` has its own code and data.
+Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v2` in a separate Railway project with its own database. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
 
-## Run locally
+## Using the app
 
-Use Node.js 24 LTS, npm and a running PostgreSQL server. We tested with PostgreSQL 17. The following commands assume your local PostgreSQL role can create databases.
+- Create a colored list, then **Add task**. Click a task’s name to change its text, due date, priority or list. The checkbox toggles completion.
+- Choose a dashboard total or date view. Search within the current view using **/** and combine status, priority and due-date filters. **Clear completed** removes only completed tasks visible at confirmation.
+- Drag the dotted handle to reorder. Keyboard users can focus a task and press **Alt + ↑** or **Alt + ↓**. The options menu also offers move buttons.
+- Switch themes with the sun or moon. On a phone the menu opens the lists and account controls.
+
+## Local setup
+
+Install Node.js 24 LTS, npm and PostgreSQL 17 or later. With a local role that can create databases, run the following in a shell.
 
 ```sh
-git clone --single-branch --branch fullstack-javascript https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git devaro-js
-cd devaro-js
+git clone --single-branch --branch devaro-v2 https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
+cd Team-Devaro-Warmup-To-Do-Webapp
 npm ci
 createdb devaro
 createdb devaro_test
 cp .env.example .env
 ```
 
-Edit `.env` to match your PostgreSQL setup. If your server requires a password, use the format `postgresql://USER:PASSWORD@localhost:5432/devaro` and URL-encode special characters. Set `TEST_DATABASE_URL` to the separate `devaro_test` database. Keep `.env` private and use fresh databases for this branch.
+Set the two connection strings in `.env` to match your PostgreSQL role. Use separate development and test databases. URL-encode special characters in passwords. In Windows PowerShell, use `Copy-Item .env.example .env` for the copy step.
 
 ```sh
 npm run db:init
 npm start
 ```
 
-Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Select **Sign up** to make your own account. For a sample list with two open and two completed tasks, run `npm run db:demo` in another terminal. It creates a new local account and prints its generated login details once.
+Open [localhost on port 3000](http://127.0.0.1:3000/). The initializer adds missing tables, columns and indexes and preserves existing rows. `npm run dev` watches the server. `npm run db:demo` in another terminal creates a **local** account with four lists and 12 tasks, and prints its randomly generated credentials once.
 
-- `npm run db:init` creates missing tables and indexes. Running it again preserves existing rows.
-- `npm run dev` restarts Express when server files change. Refresh the browser after editing HTML, CSS or client JavaScript.
-- `npm test` starts a temporary HTTP server and runs the integration tests against `TEST_DATABASE_URL`. The test role needs permission to create a schema. Each run creates a unique schema and removes it on completion.
+## Tests
 
-## Try the challenge
+```sh
+npm test
+npx playwright install chromium
+npm run test:browser
+```
 
-1. Create a list, rename it and add two tasks. Each list shows its own open count.
-2. Edit a task, mark it complete and switch between **All**, **Open** and **Done**. Reopen it by selecting its checkbox again.
-3. Refresh the page or sign in from a second browser. Refresh to see changes made on another device.
-4. Cancel a deletion, then confirm one. Deleting a list also removes its tasks.
-5. Sign out. The dashboard redirects to sign-in. A new account starts with an empty workspace.
+Both suites require `TEST_DATABASE_URL` and permission to create a temporary schema. Each suite starts Express locally, uses a unique schema and removes it afterward. Use `CHROMIUM_PATH` to select an existing Chromium executable. GitHub Actions runs both suites with a disposable PostgreSQL 17 service on pushes and pull requests targeting `devaro-v2`.
 
-## Code guide
+## Hosting and privacy
 
-| Path | Responsibility |
-| --- | --- |
-| `frontend/` | Sign-in, registration, responsive dashboard and browser modules |
-| `backend/app.js` | Express routing, static files and error handling |
-| `backend/routes/` | Account, list and task endpoints |
-| `backend/session.js` | Session creation, lookup and expiry |
-| `database/schema.sql` | Tables, constraints, indexes and cascading deletes |
-| `tests/app.test.js` | Account, access control, data persistence and editing tests |
+The Railway preview builds the branch with Node 24, runs `npm run db:init` before deployment, starts with `npm start`, and checks `/login`. Production settings include `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=8080`, `APP_ORIGIN=https://devaro-v2-preview.up.railway.app` and a private reference to `${{Postgres.DATABASE_URL}}`. Only the app has a public URL. Deployments use HTTPS, bcrypt hashes and seven-day HTTP-only cookies. PostgreSQL stores session digests. The API checks ownership on every list and task operation, including bulk changes.
 
-Passwords must be at least eight characters and fit bcrypt’s 72-byte limit. Express stores bcrypt hashes and issues a seven-day HTTP-only session cookie. Only the session token’s SHA-256 digest is stored in PostgreSQL. Queries use the signed-in account to check list ownership, including for tasks. The browser remembers the selected list ID for the tab.
+## Known limitations
 
-## Hosting this branch separately
+- An already open tab retains one pending change during a connection failure and retries automatically. Wait for it to sync before closing the tab or making another edit. Opening the app offline still requires a connection.
+- Visible tabs check for updates every 45 seconds and when focused. If the account changes elsewhere, a stale edit may need review. Calendar dates use the viewer’s local day.
+- The judge account is shared for evaluation. Use fictional data there. Sign up separately to test an empty workspace or account isolation.
 
-The Railway project `devaro-atf-javascript` connects the `devaro-atf` service to `fullstack-javascript`. Railway builds pushes to this branch with Node.js 24, runs `npm run db:init` before deployment and starts the app with `npm start`. The health check uses `/login`. Only the web service has a public endpoint. Its `DATABASE_URL` references `${{Postgres.DATABASE_URL}}` on the project's private network.
-
-Use a separate Node.js service and PostgreSQL database. Run `npm ci`, set the service’s `DATABASE_URL`, run `npm run db:init` once, and start with `npm start`. Set `NODE_ENV=production`, `APP_ORIGIN` to the exact public HTTPS origin without a trailing slash, and `HOST=0.0.0.0` if required by your host. Serve the app and API together over HTTPS and redirect HTTP at the host. Production cookies require HTTPS.
-
-The branch disables automatic Vercel deployments for `fullstack-javascript` in `vercel.json`. Railway stores its own database credentials. Accounts and lists from the app on `main` stay separate.
-
-The interface uses DM Sans from Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).
+The UI uses DM Sans via Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).

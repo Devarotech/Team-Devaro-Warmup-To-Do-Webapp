@@ -54,7 +54,7 @@ export function createApp(pool, { production = false, origin, railway = false } 
     }
     next();
   });
-  app.use(express.json({ limit: "8kb" }), cookieParser(), sessionLookup(pool));
+  app.use(express.json({ limit: "256kb" }), cookieParser(), sessionLookup(pool));
   app.get("/", (req, res) => res.redirect(req.user ? "/dashboard" : "/login"));
   app.get("/login", (req, res) =>
     req.user ? res.redirect("/dashboard") : res.sendFile("index.html", { root }),

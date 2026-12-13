@@ -11,7 +11,7 @@ export function sessionLookup(pool) {
     if (typeof raw === "string" && /^[a-zA-Z0-9_-]{43}$/.test(raw)) {
       req.sessionHash = digest(raw);
       const { rows } = await pool.query(
-        `SELECT u.id, u.email, extract(epoch FROM (s.expires_at - now())) * 1000 AS remaining_ms
+        `SELECT u.id, u.email, u.display_name, u.revision, extract(epoch FROM (s.expires_at - now())) * 1000 AS remaining_ms
          FROM sessions s JOIN users u ON u.id = s.user_id
          WHERE s.token_hash = $1 AND s.expires_at > now()`,
         [req.sessionHash],

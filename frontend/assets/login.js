@@ -18,6 +18,8 @@ function showPassword(show) {
 reveal.onclick = () => showPassword(password.type === "password");
 switchMode.onclick = () => {
   signup = !signup;
+  form.querySelector("#name-field").hidden = !signup;
+  form.elements.displayName.disabled = !signup;
   showPassword(false);
   password.value = "";
   password.autocomplete = signup ? "new-password" : "current-password";
@@ -25,7 +27,7 @@ switchMode.onclick = () => {
   error.textContent = "";
   form.querySelector("#heading").textContent = signup ? "Create account" : "Welcome back";
   form.querySelector("#description").textContent = signup
-    ? "Sign up to start your first list."
+    ? "Sign up to plan your day."
     : "Sign in to manage your lists and tasks.";
   form.querySelector("#question").textContent = signup
     ? "Already have an account?"

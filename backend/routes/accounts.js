@@ -3,7 +3,7 @@ import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcrypt";
 import { randomBytes } from "node:crypto";
 import { transaction } from "../database.js";
-import { credentials, validPassword, RequestError } from "../validation.js";
+import { credentials, validPassword, RequestError, textField } from "../validation.js";
 import { issueSession, setSession } from "../session.js";
 
 export const hashPassword = (password) => bcrypt.hash(password, 12);
@@ -28,11 +28,12 @@ export function accounts(pool, secure) {
         "Use at least 8 characters and at most 72 bytes for your password.",
       );
     }
+    const name = req.body.displayName ? textField(req.body.displayName, "name", 40) : null;
     const hash = await hashPassword(password);
     const token = await transaction(pool, async (db) => {
       const { rows } = await db.query(
-        "INSERT INTO users (email, password_hash) VALUES ($1, $2) ON CONFLICT (email) DO NOTHING RETURNING id",
-        [email, hash],
+        "INSERT INTO users (email, password_hash, display_name) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id",
+        [email, hash, name],
       );
       if (!rows.length)
         throw new RequestError(409, "This email already has an account. Please sign in.");

@@ -2,117 +2,172 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#114739" />
-    <title>Devaro | My lists</title>
-    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/assets/styles.css" />
+    <title>Devaro Tasks 2.0 | Dashboard</title>
+    <script src="/assets/theme.js"></script>
+    <link rel="icon" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/assets/dashboard.css" />
   </head>
   <body>
-    <main class="app">
-      <header>
-        <div class="brand">
-          <img src="/assets/favicon.svg" width="39" height="39" alt="" /> Devaro
+    <a href="#task-heading" class="skip">Skip to tasks</a>
+    <div id="shade" hidden></div>
+    <aside id="side" aria-label="Workspace">
+      <div class="side-top">
+        <a class="brand" href="/dashboard"
+          ><img src="/assets/favicon.svg" alt="" width="36" height="36" />Devaro</a
+        >
+        <button
+          class="icon mobile"
+          id="close-side"
+          aria-label="Close navigation"
+          data-icon="x"
+        ></button>
+      </div>
+      <div class="nav-scroll">
+        <p class="eyebrow">Workspace</p>
+        <nav id="views" aria-label="Task views"></nav>
+        <div class="list-head">
+          <h2 class="eyebrow">My lists</h2>
+          <button
+            class="icon"
+            data-icon="plus"
+            id="new-list"
+            title="New list"
+            aria-label="New list"
+          ></button>
         </div>
-        <span id="account-email"></span>
-        <button id="logout">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#log-out"></use></svg> Sign out
+        <nav aria-label="My lists" id="my-lists"></nav>
+        <button id="add-list" class="soft"><i data-icon="plus"></i> Add list</button>
+      </div>
+      <div class="profile">
+        <span id="avatar"></span>
+        <div><strong id="name"></strong><span id="email"></span></div>
+        <button
+          id="logout"
+          class="icon"
+          title="Sign out"
+          aria-label="Sign out"
+          data-icon="log-out"
+        ></button>
+      </div>
+    </aside>
+    <main id="main">
+      <header>
+        <button
+          class="mobile icon"
+          id="menu"
+          aria-controls="side"
+          aria-expanded="false"
+          aria-label="Open navigation"
+          data-icon="menu"
+        ></button>
+        <div class="date"><i data-icon="calendar-days"></i><span id="date"></span></div>
+        <div class="search">
+          <i data-icon="search"></i
+          ><input
+            id="search"
+            type="search"
+            maxlength="300"
+            aria-label="Search tasks"
+            placeholder="Search tasks…"
+            autocomplete="off"
+          /><kbd>/</kbd>
+        </div>
+        <button class="theme icon" aria-label="Switch theme">
+          <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
         </button>
       </header>
-      <p role="alert" id="page-error" class="error"></p>
-      <p class="loading" id="loading" role="status">Loading lists…</p>
-      <div class="grid" id="workspace" hidden>
-        <aside>
-          <div class="row">
-            <h3>My lists</h3>
-            <button class="new" id="new-list">
-              <svg aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> New list
-            </button>
-          </div>
-          <nav aria-label="My lists"></nav>
-        </aside>
-        <section class="panel">
-          <div id="empty" class="empty">
-            <div class="landscape" aria-hidden="true"></div>
-            <h2>Start your first list</h2>
-            <p>Create a list, then add your first task.</p>
-            <button id="first-list" class="primary">
-              <svg aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> Create list
-            </button>
-          </div>
-          <div id="list">
-            <div class="row">
-              <h2 id="list-title"></h2>
-              <button aria-label="Rename list" id="rename-list" title="Rename list">
-                <svg aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg>
-              </button>
-              <button aria-label="Delete list" id="remove-list" title="Delete list">
-                <svg aria-hidden="true"><use href="/assets/icons.svg#trash-2"></use></svg>
-              </button>
-            </div>
-            <div class="summary">
-              <p id="summary" aria-live="polite"></p>
-              <progress aria-label="Tasks completed" max="1" value="0"></progress>
-            </div>
-            <form class="add" id="add" method="post">
-              <input
-                id="draft"
-                maxlength="300"
-                placeholder="Add a task…"
-                aria-label="New task"
-                autocomplete="off"
-              />
-              <button class="primary">
-                <svg aria-hidden="true"><use href="/assets/icons.svg#plus"></use></svg> Add
-              </button>
-            </form>
-            <div class="filters" role="group" aria-label="Filter tasks">
-              <button aria-pressed="true">All</button>
-              <button aria-pressed="false">Open</button>
-              <button aria-pressed="false">Done</button>
-            </div>
-            <ul id="tasks" aria-labelledby="list-title"></ul>
-            <p class="hint" id="hint" role="status"></p>
-          </div>
-        </section>
-      </div>
-      <dialog aria-labelledby="dialog-title">
-        <div class="row">
-          <h3 id="dialog-title"></h3>
-          <button type="button" id="close" aria-label="Close">
-            <svg aria-hidden="true"><use href="/assets/icons.svg#x"></use></svg>
-          </button>
+      <div class="page">
+        <div id="connection" role="status" hidden>
+          <i data-icon="cloud-off"></i><span></span><button id="retry">Retry</button>
         </div>
-        <form id="change" method="post">
-          <input id="value" autocomplete="off" />
-          <p id="confirmation"></p>
-          <p id="dialog-error" class="error" role="alert"></p>
-          <footer>
-            <button type="button" id="cancel">Cancel</button>
-            <button id="save" class="primary">Save</button>
-          </footer>
-        </form>
-      </dialog>
+        <p id="loading" role="status">Loading your lists…</p>
+        <div id="dashboard" hidden>
+          <section class="welcome">
+            <div>
+              <h1 id="greeting"></h1>
+              <p id="intro"></p>
+            </div>
+          </section>
+          <section id="metrics" aria-label="Workspace totals"></section>
+          <section class="board" aria-labelledby="task-heading">
+            <div class="board-head">
+              <h2 tabindex="-1" id="task-heading">All tasks</h2>
+              <button
+                class="icon"
+                id="rename"
+                data-icon="pencil"
+                aria-label="Rename list"
+                title="Rename list"
+                hidden
+              ></button>
+              <button
+                class="icon"
+                id="del-list"
+                data-icon="trash-2"
+                aria-label="Delete list"
+                title="Delete list"
+                hidden
+              ></button>
+              <button id="add" class="primary">
+                <i data-icon="plus"></i><span>Add task</span>
+              </button>
+            </div>
+            <div class="tools">
+              <div class="tabs" role="group" aria-label="Status">
+                <button aria-pressed="true">All</button><button aria-pressed="false">Open</button
+                ><button aria-pressed="false">Done</button>
+              </div>
+              <button class="outline" id="filter">
+                <i data-icon="sliders-horizontal"></i>Filters<span id="filter-count" hidden></span>
+              </button>
+            </div>
+            <div id="criteria" hidden><span></span><button id="reset">Reset</button></div>
+            <ul id="tasks" aria-labelledby="task-heading"></ul>
+            <div id="empty" hidden>
+              <i class="emblem" data-icon="list-checks"></i>
+              <h3></h3>
+              <p></p>
+              <button id="empty-action" class="primary"></button>
+            </div>
+            <footer>
+              <span id="count" role="status"></span
+              ><button id="clear" hidden><i data-icon="check-check"></i>Clear completed</button>
+            </footer>
+          </section>
+        </div>
+      </div>
     </main>
-    <template id="list-template">
-      <button>
-        <svg aria-hidden="true"><use href="/assets/icons.svg#list-checks"></use></svg>
-        <span class="name"></span>
-        <b><span class="count"></span><span class="sr-only"> open tasks</span></b>
-      </button>
-    </template>
-    <template id="task-template">
-      <li class="row task">
-        <button role="checkbox" class="tick">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#check"></use></svg>
-        </button>
-        <span></span>
-        <button class="edit" title="Edit task">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#pencil"></use></svg>
-        </button>
-        <button class="delete" title="Delete task">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#trash-2"></use></svg>
-        </button>
+    <dialog id="dialog" aria-labelledby="dialog-title">
+      <form id="editor" method="post">
+        <div class="dialog-head">
+          <h2 id="dialog-title"></h2>
+          <button type="button" class="icon" aria-label="Close" data-icon="x" id="close"></button>
+        </div>
+        <div id="fields"></div>
+        <p id="dialog-error" role="alert"></p>
+        <div class="actions">
+          <button type="button" id="cancel">Cancel</button
+          ><button type="submit" class="primary" id="save">Save</button>
+        </div>
+      </form>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+    <template id="task-row">
+      <li class="task">
+        <button
+          class="icon grip"
+          data-icon="grip-vertical"
+          aria-label="Move task"
+          title="Drag to reorder or click for options"
+        ></button>
+        <button class="tick" role="checkbox" data-icon="check"></button>
+        <button class="label"></button>
+        <span class="tag"><b></b><span></span></span>
+        <span class="due"><i data-icon="calendar"></i><span></span></span>
+        <span class="priority"><i data-icon="flag"></i><span></span></span>
+        <button class="icon more" data-icon="ellipsis" aria-label="Task options"></button>
       </li>
     </template>
     <script type="module" src="/assets/dashboard.js"></script>
