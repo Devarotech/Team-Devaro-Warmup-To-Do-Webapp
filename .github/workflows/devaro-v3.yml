@@ -1,0 +1,69 @@
+name: Devaro 3.0 tests
+on:
+  push:
+    branches: [devaro-v3]
+  pull_request:
+    branches: [devaro-v3]
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: devaro_test
+          POSTGRES_PASSWORD: ${{ github.run_id }}-ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d devaro_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgresql://postgres:${{ github.run_id }}-ci@127.0.0.1:5432/devaro_test
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:browser
+
+  preview-container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: docker build -t devaro-v3 .
+      - name: Verify that a fresh installation survives a restart
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run -d --name v3-test -v v3-test-data:/var/lib/postgresql/data -p 127.0.0.1:8080:8080 devaro-v3
+          trap 'docker logs v3-test' ERR
+          url=http://127.0.0.1:8080
+          ready() {
+            for attempt in {1..60}; do
+              if curl -fs "$url/healthz" | grep -q '"ready":true'; then return 0; fi
+              sleep 1
+            done
+            return 1
+          }
+          ready
+          jar="$RUNNER_TEMP/preview.cookies"
+          curl -fsS -c "$jar" -H 'Content-Type: application/json' -d "{\"email\":\"test@example.org\",\"password\":\"$(openssl rand -hex 16)\"}" "$url/api/auth/signup" >/dev/null
+          curl -fsS -b "$jar" -H 'Content-Type: application/json' -d '{"name":"Persistence test"}' "$url/api/lists" >/dev/null
+          docker restart --time 25 v3-test
+          ready
+          curl -fsS -b "$jar" "$url/api/lists" | grep -q 'Persistence test'

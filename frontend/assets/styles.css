@@ -344,3 +344,64 @@ body {
     padding-top: 62px;
   }
 }
+[hidden] {
+  display: none !important;
+}
+.right {
+  align-content: center;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.watch,
+#forgot,
+#download-key,
+#mail-code {
+  color: var(--green);
+  font-weight: 650;
+  font-size: 14px;
+  text-underline-offset: 4px;
+}
+#forgot {
+  margin: 5px 0 -14px auto;
+  padding-right: 0;
+}
+#save-key {
+  max-width: 408px;
+  width: 100%;
+  line-height: 1.5;
+}
+#new-key {
+  display: block;
+  margin: 22px 0 10px;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+  padding: 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+#save-key a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: bold;
+}
+#mail-status {
+  font-size: 14px;
+}
+input::placeholder {
+  color: #596961;
+}
+small {
+  color: #56685f;
+}
+:focus-visible {
+  outline: 3px solid var(--green);
+  outline-offset: 3px;
+}
+@media (max-width: 650px) {
+  .right {
+    padding-block: 62px 80px;
+  }
+}

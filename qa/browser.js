@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -9,7 +10,7 @@ import { initialize, openDatabase } from "../backend/database.js";
 const connectionString = process.env.TEST_DATABASE_URL;
 if (!connectionString || connectionString === process.env.DATABASE_URL)
   throw Error("Set a separate TEST_DATABASE_URL.");
-const schema = "v2_ui_" + randomUUID().replaceAll("-", "");
+const schema = "v3_ui_" + randomUUID().replaceAll("-", "");
 const admin = openDatabase(connectionString);
 const db = new pg.Pool({ connectionString, options: "-c search_path=" + schema });
 let server,
@@ -42,12 +43,29 @@ try {
   };
   const titles = () => p.locator(".task .label").allTextContents();
   const title = async (text) => p.getByText(text, { exact: true }).first().waitFor();
+  const axe = await readFile("node_modules/axe-core/axe.min.js", "utf8");
+  async function audit() {
+    if (!(await p.evaluate(() => Boolean(window.axe)))) await p.evaluate(axe);
+    const issues = await p.evaluate(async () => {
+      const { violations } = await window.axe.run(document, {
+        runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+      });
+      return violations.map((v) => [v.id, v.nodes.slice(0, 3).map((i) => i.target)]);
+    });
+    assert.deepEqual(issues, []);
+  }
   await p.goto("/");
+  await audit();
   await click("#switch");
   await p.fill("#displayName", "Amara");
-  await p.fill("#email", randomUUID() + "@example.com");
+  const signupEmail = randomUUID() + "@example.com";
+  await p.fill("#email", signupEmail);
   await p.fill("#password", randomUUID());
   await click("#submit");
+  await visible("#new-key");
+  const recovery = await p.innerText("#new-key");
+
+  await click("#save-key a");
   await visible("#empty-action");
   assert.match(await p.innerText("#greeting"), /Amara/);
   await click("#empty-action");
@@ -111,6 +129,37 @@ try {
   await save();
   await title("Submit edited work");
   console.log("Drag, keyboard order, persistence, edit and clear passed");
+  await click('[title="Calendar"]');
+  await audit();
+  await p.keyboard.press("ArrowRight");
+  const selected = await p.getAttribute("#days [aria-pressed=true]", "data-date");
+  await click("#add");
+  assert.equal(await p.inputValue("[name=dueDate]"), selected);
+  await p.fill("[name=label]", "Walkthrough");
+  await p.fill("textarea", "Team meeting");
+  await click(".add-step");
+  await p.fill(".step input[type=text]", "Finish outline");
+  await save();
+  await click(".expand");
+  await click(".checklist input");
+  await p.waitForFunction(() => document.querySelector(".expand")?.textContent.includes("1 of 1"));
+  await p.fill("#search", "outline");
+  assert.deepEqual(await titles(), ["Walkthrough"]);
+  await click(".label");
+  await click(".danger-link");
+  await save();
+  await click("#undo");
+  await title("Walkthrough");
+  await click("#collapse");
+  assert.equal(await p.isVisible("#side"), false);
+  await click("#collapse");
+  await click("#customize");
+  await p.selectOption("[name=accent]", "ocean");
+  await save();
+  assert.equal(await p.getAttribute("html", "data-accent"), "ocean");
+  await click('[title="All tasks"]');
+  await audit();
+  console.log("Calendar, task details, undo, preferences and accessibility passed");
   await context.setOffline(true);
   await add("Save when online");
   await visible("#connection");
@@ -145,10 +194,20 @@ try {
   await click("#del-list");
   await save();
   await visible(".task");
+  await audit();
   await click("#menu");
   await click("#logout");
   await visible("#account");
   assert.equal(new URL(p.url()).pathname, "/login");
+  await click("#forgot");
+  await p.fill("#email", signupEmail);
+  await p.fill("#code", recovery);
+  await p.fill("#password", randomUUID());
+  await click("#submit");
+  await visible("#new-key");
+  assert.notEqual(await p.innerText("#new-key"), recovery);
+  await click("#save-key a");
+  await visible(".task");
   assert.deepEqual(errors, []);
   console.log("Reconnect, theme, phone layout, confirmations and logout passed");
 } finally {

@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <meta name="theme-color" content="#114739" />
-    <title>Devaro Tasks 2.0 | Sign in</title>
+    <title>Devaro Tasks 3.0 | Sign in</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/styles.css" />
@@ -52,7 +52,22 @@
               required
             />
           </div>
-          <label for="password">Password</label>
+          <div id="recovery" hidden>
+            <button type="button" id="mail-code" hidden>Email me a code</button>
+            <p role="status" id="mail-status"></p>
+            <label for="code">Recovery key</label>
+            <div class="field">
+              <input
+                id="code"
+                name="code"
+                disabled
+                maxlength="64"
+                autocomplete="one-time-code"
+                placeholder="Your saved key"
+              />
+            </div>
+          </div>
+          <label for="password" id="pass-title">Password</label>
           <div class="field">
             <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
             <input
@@ -67,6 +82,7 @@
               <svg aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
             </button>
           </div>
+          <button type="button" id="forgot">Forgot password?</button>
           <p role="alert" id="error" class="error"></p>
           <button id="submit" class="primary wide">Sign in</button>
           <div class="switch">
@@ -74,7 +90,18 @@
             <button type="button" id="switch">Sign up</button>
           </div>
         </form>
-        <small>Built by Team Devaro <span>•</span> Devaro Tasks 2.0</small>
+        <section id="save-key" hidden>
+          <h2 tabindex="-1">Save your recovery key</h2>
+          <p>
+            Keep this key somewhere private. You’ll need it to reset a forgotten password. It’s
+            shown only once.
+          </p>
+          <code id="new-key"></code>
+          <button type="button" id="download-key">Download key</button>
+          <a href="/dashboard" class="primary wide">Continue to dashboard</a>
+        </section>
+        <a class="watch" href="/demo">Watch the walkthrough</a>
+        <small>Built by Team Devaro <span>•</span> Devaro Tasks 3.0</small>
       </section>
     </main>
     <script type="module" src="/assets/login.js"></script>

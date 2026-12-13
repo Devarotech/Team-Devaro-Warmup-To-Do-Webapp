@@ -4,10 +4,11 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#114739" />
-    <title>Devaro Tasks 2.0 | Dashboard</title>
+    <title>Devaro Tasks 3.0 | Dashboard</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/dashboard.css" />
+    <link rel="stylesheet" href="/assets/v3.css" />
   </head>
   <body>
     <a href="#task-heading" class="skip">Skip to tasks</a>
@@ -41,7 +42,11 @@
         <button id="add-list" class="soft"><i data-icon="plus"></i> Add list</button>
       </div>
       <div class="profile">
-        <span id="avatar"></span>
+        <button
+          id="avatar"
+          aria-label="Change profile photo and accent"
+          title="Personalize dashboard"
+        ></button>
         <div><strong id="name"></strong><span id="email"></span></div>
         <button
           id="logout"
@@ -62,6 +67,15 @@
           aria-label="Open navigation"
           data-icon="menu"
         ></button>
+        <button
+          id="collapse"
+          class="icon"
+          aria-label="Toggle sidebar"
+          title="Toggle sidebar"
+          aria-expanded="true"
+          aria-controls="side"
+          data-icon="panel-left"
+        ></button>
         <div class="date"><i data-icon="calendar-days"></i><span id="date"></span></div>
         <div class="search">
           <i data-icon="search"></i
@@ -74,6 +88,13 @@
             autocomplete="off"
           /><kbd>/</kbd>
         </div>
+        <button
+          class="icon"
+          id="customize"
+          aria-label="Personalize dashboard"
+          title="Personalize dashboard"
+          data-icon="palette"
+        ></button>
         <button class="theme icon" aria-label="Switch theme">
           <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
         </button>
@@ -91,6 +112,61 @@
             </div>
           </section>
           <section id="metrics" aria-label="Workspace totals"></section>
+          <section id="insights" aria-label="Progress and deadlines" hidden>
+            <div>
+              <h2>Today’s progress</h2>
+              <button id="daily">
+                <span class="ring"
+                  ><svg viewBox="0 0 50 50" aria-hidden="true">
+                    <circle cx="25" cy="25" r="21" />
+                    <circle
+                      id="arc"
+                      cx="25"
+                      cy="25"
+                      r="21"
+                      pathLength="100"
+                      stroke-dasharray="0 100"
+                    /></svg
+                  ><b></b></span
+                ><span id="daily-label"></span>
+              </button>
+            </div>
+            <div>
+              <h2>Last 7 days <span id="week-total"></span></h2>
+              <div id="weekly"></div>
+            </div>
+            <div>
+              <h2>Next deadlines</h2>
+              <div id="up-next"></div>
+            </div>
+          </section>
+          <section id="calendar" aria-labelledby="month" hidden>
+            <div class="month-tools">
+              <h2 id="month" aria-live="polite"></h2>
+              <button id="go-today" class="outline">Today</button>
+              <button
+                id="prev"
+                class="icon"
+                aria-label="Previous month"
+                data-icon="chevron-left"
+              ></button>
+              <button
+                id="next"
+                class="icon"
+                aria-label="Next month"
+                data-icon="chevron-right"
+              ></button>
+            </div>
+            <div class="weekdays" aria-hidden="true">
+              <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span
+              ><span>Sat</span><span>Sun</span>
+            </div>
+            <div
+              id="days"
+              role="group"
+              aria-label="Select a day. Use arrow keys to move by day or week."
+            ></div>
+          </section>
           <section class="board" aria-labelledby="task-heading">
             <div class="board-head">
               <h2 tabindex="-1" id="task-heading">All tasks</h2>
@@ -153,6 +229,10 @@
         </div>
       </form>
     </dialog>
+    <div id="undo-bar" hidden>
+      <span role="status"></span><button id="undo" aria-keyshortcuts="Control+z Meta+z">Undo</button
+      ><button id="dismiss" class="icon" aria-label="Dismiss undo" data-icon="x"></button>
+    </div>
     <div id="toast" role="status" hidden></div>
     <template id="task-row">
       <li class="task">

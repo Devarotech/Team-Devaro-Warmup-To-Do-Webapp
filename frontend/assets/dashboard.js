@@ -27,6 +27,7 @@ const views = [
   ["today", "Today", "calendar-check"],
   ["upcoming", "Upcoming", "calendar-days"],
   ["overdue", "Overdue", "clock-3"],
+  ["calendar", "Calendar", "calendar-range"],
 ];
 const priorities = ["high", "medium", "low"];
 const dates = { today: "Today", upcoming: "Upcoming", overdue: "Overdue", none: "No date" };
@@ -35,7 +36,14 @@ const mobile = matchMedia("(max-width: 820px)");
 const dialog = $("#dialog"),
   fields = $("#fields"),
   editor = $("#editor");
-const query = { view: "all", status: "All", priority: "", date: "", query: "" };
+const query = {
+  selected: todayKey(),
+  view: "all",
+  status: "All",
+  priority: "",
+  date: "",
+  query: "",
+};
 let data,
   tasks = [],
   visible = [],
@@ -88,6 +96,17 @@ mobile.onchange = () => drawer(false);
 drawer(false);
 document.addEventListener("keydown", (e) => {
   if (dialog.open) return;
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    !e.shiftKey &&
+    e.key.toLowerCase() === "z" &&
+    !$("#undo-bar").hidden &&
+    !["INPUT", "TEXTAREA"].includes(e.target.tagName)
+  ) {
+    e.preventDefault();
+    $("#undo").click();
+    return;
+  }
   if (e.key === "Escape" && !$("#shade").hidden) $("#close-side").click();
   if (e.key === "/" && e.target.tagName !== "INPUT" && !e.ctrlKey && !e.metaKey) {
     e.preventDefault();
@@ -126,6 +145,8 @@ function render(state) {
     } catch {}
   }
   data = state;
+  showUndo(state.undo);
+  preferences();
   if (!current() && !views.some((v) => v[0] === query.view)) query.view = "all";
   tasks = data.lists
     .flatMap((list) =>
@@ -136,7 +157,7 @@ function render(state) {
   $("#name").textContent = name;
   $("#email").textContent = data.email;
   $("#email").title = data.email;
-  $("#avatar").textContent = name.slice(0, 1).toUpperCase();
+  if (!$("#avatar img")) $("#avatar").textContent = name.slice(0, 1).toUpperCase();
   $("#loading").hidden = true;
   $("#dashboard").hidden = false;
   paint();
@@ -147,11 +168,13 @@ function navButton(id, title, graphic, count) {
   button.title = title;
   if (id === query.view) button.setAttribute("aria-current", "page");
   const badge = el("span", count, "badge");
-  badge.setAttribute("aria-label", plural(count, "open task"));
+  badge.append(el("span", count === 1 ? " open task" : " open tasks", "visually-hidden"));
   button.append(graphic, label, badge);
   button.onclick = () => {
     choose(id);
-    $("#task-heading").focus({ preventScroll: true });
+    if (id === "calendar") $("#days [aria-pressed=true]").focus();
+    else $("#task-heading").focus({ preventScroll: true });
+    window.scrollTo({ top: 0 });
   };
   return button;
 }
@@ -183,7 +206,11 @@ function paint() {
         id,
         title,
         icon(name),
-        id === "all" ? open.length : open.filter((t) => matchesDate(t, id, today)).length,
+        id === "calendar"
+          ? open.filter((t) => t.dueDate).length
+          : id === "all"
+            ? open.length
+            : open.filter((t) => matchesDate(t, id, today)).length,
       ),
     ),
   );
@@ -209,6 +236,11 @@ function paint() {
   );
   const list = current();
   $("#task-heading").textContent = list?.name ?? views.find((v) => v[0] === query.view)[1];
+  $("#calendar").hidden = query.view !== "calendar";
+  $(".welcome").hidden = $("#metrics").hidden = query.view === "calendar";
+  $("#insights").hidden = query.view !== "all";
+  if (query.view === "all") insights();
+  if (query.view === "calendar") drawMonth();
   $("#rename").hidden = $("#del-list").hidden = !list;
   $("#add span").textContent = data.lists.length ? "Add task" : "New list";
   $("#add").hidden = !data.lists.length;
@@ -235,6 +267,7 @@ function taskRow(task) {
   text.title = "Edit task";
   text.setAttribute("aria-label", "Edit " + task.label);
   text.onclick = () => openTask(task);
+  if (task.description || task.subtasks.length) details(row, task);
   const tag = row.querySelector(".tag");
   tag.classList.add(task.color);
   tag.querySelector("span").textContent = task.listName;
@@ -475,6 +508,10 @@ function openTask(task, draft) {
   const preferred = data.lists.find((l) => l.id === item.listId) || current() || data.lists[0];
   begin(task ? "Edit task" : "New task", task ? "Save changes" : "Add task", async (form) => {
     form.dueDate = form.dueDate || null;
+    form.subtasks = [...fields.querySelectorAll(".step")].map((row) => ({
+      label: row.querySelector("input[type=text]").value.trim(),
+      done: row.querySelector("input[type=checkbox]").checked,
+    }));
     const dest = form.listId;
     if (!task) delete form.listId;
     const result = await sync.save(
@@ -499,7 +536,13 @@ function openTask(task, draft) {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const defaultDate =
-    query.view === "today" ? today : query.view === "upcoming" ? todayKey(tomorrow) : "";
+    query.view === "calendar"
+      ? query.selected
+      : query.view === "today"
+        ? today
+        : query.view === "upcoming"
+          ? todayKey(tomorrow)
+          : "";
   input("Due date", "dueDate", task ? task.dueDate : (item.dueDate ?? defaultDate), null, "date");
   select(
     "Priority",
@@ -507,6 +550,7 @@ function openTask(task, draft) {
     priorities.map((p) => [p, cap(p)]),
     item.priority || query.priority || "medium",
   );
+  taskFields(item);
   if (task) {
     const remove = el("button", "Delete task", "danger-link");
     remove.type = "button";
@@ -523,7 +567,7 @@ function confirmChange(title, explanation, button, path, method, body, message, 
       const result = await sync.save(path, method, body, revision);
       if (result) {
         after?.();
-        notice(message);
+        if (!result.undo) notice(message);
       }
       return result;
     },
@@ -535,7 +579,7 @@ function confirmChange(title, explanation, button, path, method, body, message, 
 function deleteTask(task) {
   confirmChange(
     "Delete task",
-    "Delete “" + task.label + "”? This cannot be undone.",
+    "Delete “" + task.label + "”? You can undo the latest deletion for 60 seconds.",
     "Delete",
     "/tasks/" + task.id,
     "DELETE",
@@ -585,7 +629,7 @@ $("#del-list").onclick = () => {
   const l = current();
   confirmChange(
     "Delete list",
-    "Delete “" + l.name + "” and all its tasks? This cannot be undone.",
+    "Delete “" + l.name + "” and all its tasks? You can undo the latest deletion for 60 seconds.",
     "Delete",
     "/lists/" + l.id,
     "DELETE",
@@ -601,11 +645,353 @@ $("#clear").onclick = () => {
     "Clear completed",
     "Remove " +
       plural(ids.length, "completed task") +
-      " from this view? Tasks outside your current filters will stay. This cannot be undone.",
+      " from this view? Tasks outside your current filters will stay. You can undo the latest deletion for 60 seconds.",
     "Clear completed",
     "/tasks/clear",
     "POST",
     { ids },
     "Completed tasks cleared",
   );
+};
+
+// Calendar uses local noon to preserve dates across daylight-saving changes.
+const localDay = (key) => new Date(key + "T12:00:00");
+const dayTitle = (key) =>
+  localDay(key).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+function pickDay(key, focus = true) {
+  if (key < "1000-01-01" || key > "9999-12-31" || key.length !== 10) return;
+  query.selected = key;
+  if (query.view === "calendar") {
+    drawMonth();
+    paintRows();
+  } else choose("calendar");
+  if (focus) $("#days [aria-pressed=true]").focus();
+}
+function shiftMonth(delta) {
+  const d = localDay(query.selected),
+    day = d.getDate();
+  d.setMonth(d.getMonth() + delta, 1);
+  d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  pickDay(todayKey(d), false);
+}
+$("#prev").onclick = () => shiftMonth(-1);
+$("#next").onclick = () => shiftMonth(1);
+$("#go-today").onclick = () => pickDay(today);
+$("#days").onkeydown = (e) => {
+  const offset = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key];
+  if (!offset) return;
+  e.preventDefault();
+  const date = localDay(query.selected);
+  date.setDate(date.getDate() + offset);
+  pickDay(todayKey(date));
+};
+function drawMonth() {
+  const d = localDay(query.selected);
+  $("#month").textContent = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  $("#task-heading").textContent = dayTitle(query.selected);
+  const dates = $("#days");
+  dates.replaceChildren();
+  const month = d.getMonth();
+  d.setDate(1);
+  const grouped = new Map();
+  for (const t of tasks)
+    if (t.dueDate) {
+      if (!grouped.has(t.dueDate)) grouped.set(t.dueDate, []);
+      grouped.get(t.dueDate).push(t);
+    }
+  for (let blank = 0; blank < (d.getDay() + 6) % 7; blank++) dates.append(el("span"));
+  while (d.getMonth() === month) {
+    const key = todayKey(d),
+      selected = query.selected === key;
+    const group = grouped.get(key) ?? [],
+      open = group.filter((t) => !t.done);
+    const btn = el("button", d.getDate());
+    btn.dataset.date = key;
+    btn.setAttribute("aria-pressed", String(selected));
+    btn.tabIndex = selected ? 0 : -1;
+    btn.append(
+      el(
+        "span",
+        d.toLocaleDateString("en-US", { month: "long", year: "numeric" }) +
+          (group.length ? ", " : ", no tasks"),
+        "visually-hidden",
+      ),
+    );
+    if (key === today) btn.setAttribute("aria-current", "date");
+    if (group.length) {
+      const mark = el("small", group.length);
+      if (key < today && open.length) mark.className = "past";
+      if (!open.length) mark.className = "finished";
+      btn.append(
+        mark,
+        el(
+          "span",
+          (group.length === 1 ? " task, " : " tasks, ") + open.length + " open",
+          "visually-hidden",
+        ),
+      );
+      btn.title = group.map((t) => t.label).join("\n");
+    }
+    btn.onclick = () => pickDay(key);
+    dates.append(btn);
+    d.setDate(d.getDate() + 1);
+  }
+}
+function insights() {
+  const due = tasks.filter((t) => t.dueDate === today);
+  const complete = due.filter((t) => t.done).length;
+  const pct = due.length ? Math.round((100 * complete) / due.length) : 0;
+  $("#arc").setAttribute("stroke-dasharray", pct + " 100");
+  $(".ring b").textContent = pct + "%";
+  $("#daily-label").textContent = due.length
+    ? complete + " of " + due.length + " done"
+    : "Nothing due";
+  $("#daily").onclick = () => choose("today");
+  const week = [];
+  for (let offset = -6; offset <= 0; offset++) {
+    const d = localDay(today);
+    d.setDate(d.getDate() + offset);
+    const key = todayKey(d);
+    const n = tasks.filter(
+      (t) => t.done && t.completedAt && todayKey(new Date(t.completedAt)) === key,
+    ).length;
+    week.push({ d, key, n });
+  }
+  const total = week.reduce((sum, t) => sum + t.n, 0);
+  $("#week-total").textContent = total + " done";
+  const max = Math.max(1, ...week.map((t) => t.n));
+  $("#weekly").replaceChildren(
+    ...week.map(({ d, key, n }) => {
+      const col = el("span");
+      col.title = dayTitle(key) + ", " + plural(n, "completed task");
+      col.setAttribute("role", "img");
+      col.setAttribute("aria-label", col.title);
+      const bar = el("i");
+      bar.style.height = (n ? Math.round((30 * n) / max) : 3) + "px";
+      if (!n) bar.className = "zero";
+      col.append(el("b", n), bar, el("small", d.toLocaleDateString("en-US", { weekday: "short" })));
+      return col;
+    }),
+  );
+  const upcoming = tasks
+    .filter((t) => !t.done && t.dueDate >= today)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+    .slice(0, 3);
+  $("#up-next").replaceChildren(
+    ...upcoming.map((t) => {
+      const b = el("button");
+      b.title = t.label;
+      b.append(
+        el("i", null, "dot " + t.color),
+        el("span", t.label),
+        el("small", dateLabel(t.dueDate, today)),
+      );
+      b.onclick = () => openTask(t);
+      return b;
+    }),
+  );
+  if (!upcoming.length) $("#up-next").textContent = "No deadlines ahead.";
+}
+
+function taskFields(item) {
+  const area = el("textarea");
+  area.maxLength = 1500;
+  area.rows = 2;
+  area.name = "description";
+  area.value = item.description || "";
+  area.placeholder = "Context, links or notes";
+  field("Description (optional)", area);
+  const box = el("div", null, "steps"),
+    add = el("button", "+ Add subtask", "add-step");
+  add.type = "button";
+  const refresh = () => {
+    add.hidden = box.childElementCount >= 30;
+    [...box.children].forEach((node, i) => {
+      for (const [selector, label] of [
+        ["input[type=text]", "Subtask "],
+        ["input[type=checkbox]", "Complete subtask "],
+        ["button", "Remove subtask "],
+      ]) {
+        node.querySelector(selector).setAttribute("aria-label", label + (i + 1));
+      }
+    });
+  };
+  function step(value) {
+    const row = el("div", null, "step"),
+      check = el("input"),
+      label = el("input"),
+      remove = el("button", null, "icon");
+    check.type = "checkbox";
+    check.checked = value?.done ?? false;
+    label.type = "text";
+    label.required = true;
+    label.maxLength = 180;
+    label.value = value?.label ?? "";
+    label.placeholder = "Next step";
+    remove.append(icon("x"));
+    remove.type = "button";
+    remove.onclick = () => {
+      row.remove();
+      refresh();
+      add.focus();
+    };
+    row.append(check, label, remove);
+    box.append(row);
+    refresh();
+    if (!value) label.focus();
+  }
+  add.onclick = () => step();
+  fields.append(box, add);
+  for (const s of item.subtasks ?? []) step(s);
+}
+const expanded = new Set();
+function details(row, task) {
+  const panel = el("div", null, "details"),
+    toggle = el("button", null, "expand"),
+    body = el("div", null, "checklist");
+  const n = task.subtasks.length;
+  const progress = task.subtasks.filter((s) => s.done).length;
+  toggle.append(
+    icon("list-tree"),
+    document.createTextNode(
+      n ? progress + " of " + n + " steps" + (task.description ? " · Notes" : "") : "View notes",
+    ),
+  );
+  toggle.setAttribute("aria-label", toggle.textContent + " for " + task.label);
+  body.id = "steps-" + task.id;
+  toggle.setAttribute("aria-controls", body.id);
+  const update = () => {
+    body.hidden = !expanded.has(task.id);
+    toggle.setAttribute("aria-expanded", String(!body.hidden));
+  };
+  toggle.onclick = () => {
+    if (body.hidden) expanded.add(task.id);
+    else expanded.delete(task.id);
+    update();
+  };
+  if (task.description) body.append(el("p", task.description));
+  task.subtasks.forEach((s, i) => {
+    const check = el("input");
+    check.type = "checkbox";
+    check.checked = s.done;
+    check.onchange = async () => {
+      const subtasks = task.subtasks.map((step, index) =>
+        index === i ? { ...step, done: check.checked } : step,
+      );
+      check.checked = s.done;
+      if (await commit("/tasks/" + task.id, "PATCH", { subtasks }, "Checklist updated")) {
+        document
+          .getElementById(body.id)
+          ?.querySelectorAll("input")
+          [i]?.focus({ preventScroll: true });
+      }
+    };
+    const label = el("label");
+    label.append(check, el("span", s.label));
+    body.append(label);
+  });
+  update();
+  panel.append(toggle, body);
+  row.append(panel);
+}
+
+let undoTimer, dismissedId;
+function showUndo(undo) {
+  clearTimeout(undoTimer);
+  const bar = $("#undo-bar");
+  bar.hidden = !undo || dismissedId === undo.id;
+  if (bar.hidden) return;
+  $("#undo-bar span").textContent = undo.title;
+  $("#dismiss").onclick = () => {
+    dismissedId = undo.id;
+    bar.hidden = true;
+  };
+  $("#undo").onclick = async () => {
+    const result = await commit("/undo/" + undo.id, "POST", {}, "Restored");
+    if (!result) return;
+    const list = result.lists.find(
+      (l) => l.id === result.changedId || l.tasks.some((t) => t.id === result.changedId),
+    );
+    choose(list?.id);
+    focusRow(result.changedId, ".label");
+  };
+  undoTimer = setTimeout(() => {
+    bar.hidden = true;
+  }, undo.ms);
+}
+function collapse(collapsed) {
+  document.body.classList.toggle("collapsed", collapsed);
+  $("#collapse").setAttribute("aria-expanded", String(!collapsed));
+}
+$("#collapse").onclick = () => {
+  const next = !document.body.classList.contains("collapsed");
+  collapse(next);
+  try {
+    localStorage.setItem("devaro.collapse", String(next));
+  } catch {}
+};
+try {
+  collapse(localStorage.getItem("devaro.collapse") === "true");
+} catch {}
+function preferences() {
+  try {
+    document.documentElement.dataset.accent =
+      localStorage.getItem("accent." + data.accountId) || "forest";
+    const src = localStorage.getItem("photo." + data.accountId);
+    if (src?.startsWith("data:image/jpeg;base64,")) {
+      const img = el("img");
+      img.src = src;
+      img.alt = "";
+      $("#avatar").replaceChildren(img);
+    } else $("#avatar").textContent = $("#name").textContent.slice(0, 1).toUpperCase();
+  } catch {}
+}
+$("#avatar").onclick = $("#customize").onclick = () => {
+  if (!data) return;
+  begin("Personalize dashboard", "Apply", async (form) => {
+    let photo;
+    if (form.photo?.size) {
+      if (form.photo.size > 5000000) throw new Error("Choose an image up to 5 MB.");
+      const img = await createImageBitmap(form.photo);
+      const canvas = el("canvas");
+      canvas.width = canvas.height = 100;
+      const side = Math.min(img.width, img.height);
+      canvas
+        .getContext("2d")
+        .drawImage(
+          img,
+          (img.width - side) / 2,
+          (img.height - side) / 2,
+          side,
+          side,
+          0,
+          0,
+          100,
+          100,
+        );
+      img.close();
+      photo = canvas.toDataURL("image/jpeg", 0.85);
+    }
+    if (photo) localStorage.setItem("photo." + data.accountId, photo);
+    if (form.remove && !photo) localStorage.removeItem("photo." + data.accountId);
+    localStorage.setItem("accent." + data.accountId, form.accent);
+    preferences();
+    notice("Preferences saved");
+  });
+  select(
+    "Accent color",
+    "accent",
+    [
+      ["forest", "Forest"],
+      ["indigo", "Indigo"],
+      ["berry", "Berry"],
+      ["ocean", "Ocean"],
+    ],
+    document.documentElement.dataset.accent || "forest",
+  );
+  const file = input("Profile photo", "photo", null, null, "file");
+  file.accept = "image/jpeg,image/png,image/webp";
+  if ($("#avatar img")) input("Remove photo", "remove", "yes", null, "checkbox");
+  fields.append(el("p", "Your photo and accent are stored only in this browser."));
+  show();
 };

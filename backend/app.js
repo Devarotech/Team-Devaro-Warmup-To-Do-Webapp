@@ -12,7 +12,10 @@ const fonts = fileURLToPath(
   new URL("../node_modules/@fontsource-variable/dm-sans/", import.meta.url),
 );
 
-export function createApp(pool, { production = false, origin, railway = false } = {}) {
+export function createApp(
+  pool,
+  { production = false, origin, sendRecovery, railway = false } = {},
+) {
   if (
     production &&
     (!origin || new URL(origin).protocol !== "https:" || new URL(origin).origin !== origin)
@@ -37,6 +40,16 @@ export function createApp(pool, { production = false, origin, railway = false } 
     }),
   );
 
+  app.get("/healthz", async (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    try {
+      await pool.query("SELECT subtasks FROM tasks LIMIT 0");
+      res.json({ ready: true });
+    } catch {
+      res.status(503).json({ ready: false });
+    }
+  });
+  app.get("/demo", (_req, res) => res.sendFile("demo.html", { root }));
   app.use("/assets", express.static(root + "assets"));
   app.use("/fonts", express.static(fonts, { index: false }));
   app.use((req, res, next) => {
@@ -62,7 +75,7 @@ export function createApp(pool, { production = false, origin, railway = false } 
   app.get("/dashboard", (req, res) =>
     req.user ? res.sendFile("dashboard.html", { root }) : res.redirect("/login"),
   );
-  app.use("/api/auth", accounts(pool, production));
+  app.use("/api/auth", accounts(pool, production, sendRecovery));
   app.use("/api", lists(pool));
   app.use((req, res) => res.status(404).json({ error: "Page not found." }));
   app.use((error, req, res, next) => {

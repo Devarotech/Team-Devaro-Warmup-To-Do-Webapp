@@ -31,6 +31,33 @@ function date(value) {
   return value;
 }
 
+function description(value) {
+  if (value === undefined) return null;
+  if (typeof value !== "string" || value.length > 1500 || value.includes("\0"))
+    throw new RequestError(400, "Use up to 1,500 characters for the description.");
+  return value.trim();
+}
+function steps(value) {
+  if (value === undefined) return null;
+  if (!Array.isArray(value) || value.length > 30)
+    throw new RequestError(400, "Use up to 30 subtasks.");
+  return JSON.stringify(
+    value.map((item) => {
+      if (typeof item?.done !== "boolean") throw new RequestError(400, "Choose a subtask status.");
+      return { label: textField(item.label, "subtask", 180), done: item.done };
+    }),
+  );
+}
+
+async function remember(db, account, title, list, tasks) {
+  await db.query(
+    `INSERT INTO deletions(user_id,title,deleted_list,tasks) VALUES($1,$2,$3,$4)
+ ON CONFLICT(user_id) DO UPDATE SET id=excluded.id,title=excluded.title,
+ deleted_list=excluded.deleted_list,tasks=excluded.tasks,expires_at=excluded.expires_at`,
+    [account, title, list, JSON.stringify(tasks)],
+  );
+}
+
 function ids(body) {
   if (
     !Array.isArray(body.ids) ||
@@ -57,12 +84,15 @@ async function workspace(db, user) {
     rows: [state],
   } = await db.query(
     `
-    SELECT u.revision, coalesce(json_agg(data ORDER BY l.created_at, l.id)
+    SELECT u.revision,
+      (SELECT json_build_object('id',d.id,'title',d.title,'ms',floor(1000*extract(epoch from d.expires_at-now())))
+       FROM deletions d WHERE d.user_id=u.id AND d.expires_at>now()) AS undo, coalesce(json_agg(data ORDER BY l.created_at, l.id)
       FILTER (WHERE l.id IS NOT NULL), '[]') AS lists
     FROM users u LEFT JOIN lists l ON l.user_id=u.id
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
+        'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
       FROM tasks t WHERE t.list_id=l.id
@@ -145,18 +175,53 @@ export function lists(pool) {
   );
   router.delete(
     "/lists/:id",
-    change("DELETE FROM lists WHERE user_id=$1 AND id=$2 RETURNING id", (id) => [id]),
+    write(async (db, account, id) => {
+      const {
+        rows: [snapshot],
+      } = await db.query(
+        `SELECT to_jsonb(l) AS list,
+     coalesce((SELECT jsonb_agg(t) FROM tasks t WHERE t.list_id=l.id),'[]') AS tasks
+     FROM lists l WHERE user_id=$1 AND id=$2`,
+        [account, id],
+      );
+      if (!snapshot) throw unavailable();
+      await remember(db, account, "List deleted", snapshot.list, snapshot.tasks);
+      await db.query("DELETE FROM lists WHERE user_id=$1 AND id=$2", [account, id]);
+      return id;
+    }),
+  );
+  router.post(
+    "/undo/:id",
+    write(async (db, account, id) => {
+      const {
+        rows: [snap],
+      } = await db.query(
+        "DELETE FROM deletions WHERE user_id=$1 AND id=$2 AND expires_at>now() RETURNING *",
+        [account, id],
+      );
+      if (!snap) throw new RequestError(410, "This undo has expired or was already used.");
+      if (snap.deleted_list)
+        await db.query("INSERT INTO lists SELECT * FROM jsonb_populate_record(NULL::lists,$1)", [
+          snap.deleted_list,
+        ]);
+      await db.query("INSERT INTO tasks SELECT * FROM jsonb_populate_recordset(NULL::tasks,$1)", [
+        JSON.stringify(snap.tasks),
+      ]);
+      return snap.deleted_list?.id ?? snap.tasks[0].id;
+    }),
   );
   router.post(
     "/lists/:id/tasks",
     change(
-      `INSERT INTO tasks(list_id,label,due_date,priority)
-    SELECT id,$3,$4,$5 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
+      `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks)
+    SELECT id,$3,$4,$5,$6,$7 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
       (id, b) => [
         id,
         textField(b.label, "task", 300),
         date(b.dueDate),
         priority(b.priority) ?? "medium",
+        description(b.description) ?? "",
+        steps(b.subtasks) ?? "[]",
       ],
       201,
     ),
@@ -190,12 +255,19 @@ export function lists(pool) {
     "/tasks/clear",
     write(async (db, account, _, body) => {
       const done = ids(body);
-      const { rowCount } = await db.query(
+      const { rowCount, rows } = await db.query(
         `DELETE FROM tasks t USING lists l
-      WHERE t.list_id=l.id AND l.user_id=$1 AND t.done AND t.id=ANY($2::uuid[])`,
+      WHERE t.list_id=l.id AND l.user_id=$1 AND t.done AND t.id=ANY($2::uuid[]) RETURNING to_jsonb(t) AS snapshot`,
         [account, done],
       );
       if (rowCount !== done.length) throw unavailable();
+      await remember(
+        db,
+        account,
+        "Completed tasks cleared",
+        null,
+        rows.map((row) => row.snapshot),
+      );
       return null;
     }),
   );
@@ -205,11 +277,17 @@ export function lists(pool) {
     change(
       `UPDATE tasks t SET label=coalesce($3,t.label), done=coalesce($4,t.done),
        due_date=CASE WHEN $5 THEN $6::date ELSE t.due_date END, priority=coalesce($7,t.priority),
+       description=coalesce($9,t.description),subtasks=coalesce($10::jsonb,t.subtasks),
+       completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
        list_id=coalesce($8::uuid,t.list_id)
      FROM lists l WHERE l.user_id=$1 AND l.id=t.list_id AND t.id=$2
        AND ($8::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$8 AND dest.user_id=$1)) RETURNING t.id`,
       (id, b) => {
-        if (!["label", "done", "priority", "dueDate", "listId"].some((k) => Object.hasOwn(b, k)))
+        if (
+          !["label", "done", "priority", "dueDate", "listId", "description", "subtasks"].some((k) =>
+            Object.hasOwn(b, k),
+          )
+        )
           throw new RequestError(400, "Provide task details.");
         if (b.done !== undefined && typeof b.done !== "boolean")
           throw new RequestError(400, "Select a valid completion status.");
@@ -223,17 +301,30 @@ export function lists(pool) {
           date(b.dueDate),
           priority(b.priority),
           b.listId ?? null,
+          description(b.description),
+          steps(b.subtasks),
         ];
       },
     ),
   );
   router.delete(
     "/tasks/:id",
-    change(
-      `DELETE FROM tasks t USING lists l
-    WHERE l.user_id=$1 AND l.id=t.list_id AND t.id=$2 RETURNING t.id`,
-      (id) => [id],
-    ),
+    write(async (db, account, id) => {
+      const { rows } = await db.query(
+        `DELETE FROM tasks t USING lists l
+       WHERE l.user_id=$1 AND l.id=t.list_id AND t.id=$2 RETURNING to_jsonb(t) AS snapshot`,
+        [account, id],
+      );
+      if (!rows.length) throw unavailable();
+      await remember(
+        db,
+        account,
+        "Task deleted",
+        null,
+        rows.map((row) => row.snapshot),
+      );
+      return id;
+    }),
   );
   return router;
 }

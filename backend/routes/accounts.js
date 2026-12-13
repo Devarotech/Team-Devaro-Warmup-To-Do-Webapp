@@ -1,3 +1,4 @@
+import { createKey, keyHash, emailSender, recoveryRoutes } from "../recovery.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
 import bcrypt from "bcrypt";
@@ -8,8 +9,9 @@ import { issueSession, setSession } from "../session.js";
 
 export const hashPassword = (password) => bcrypt.hash(password, 12);
 
-export function accounts(pool, secure) {
+export function accounts(pool, secure, send = emailSender()) {
   const router = Router();
+  recoveryRoutes(router, pool, secure, hashPassword, send);
   const limit = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 30,
@@ -29,18 +31,19 @@ export function accounts(pool, secure) {
       );
     }
     const name = req.body.displayName ? textField(req.body.displayName, "name", 40) : null;
+    const recoveryCode = createKey();
     const hash = await hashPassword(password);
     const token = await transaction(pool, async (db) => {
       const { rows } = await db.query(
-        "INSERT INTO users (email, password_hash, display_name) VALUES ($1, $2, $3) ON CONFLICT (email) DO NOTHING RETURNING id",
-        [email, hash, name],
+        "INSERT INTO users (email, password_hash, display_name,recovery_hash) VALUES ($1, $2, $3,$4) ON CONFLICT (email) DO NOTHING RETURNING id",
+        [email, hash, name, keyHash(recoveryCode)],
       );
       if (!rows.length)
         throw new RequestError(409, "This email already has an account. Please sign in.");
       return issueSession(db, rows[0].id, req.sessionHash);
     });
     setSession(res, token, secure);
-    res.status(201).json({ email });
+    res.status(201).json({ email, recoveryCode });
   });
 
   router.post("/login", limit, async (req, res) => {
@@ -52,7 +55,14 @@ export function accounts(pool, secure) {
     if (!user || !matches || !validPassword(password)) {
       throw new RequestError(401, "Incorrect email or password.");
     }
-    const token = await transaction(pool, (db) => issueSession(db, user.id, req.sessionHash));
+    const token = await transaction(pool, async (db) => {
+      const verified = await db.query(
+        "SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE",
+        [user.id, user.password_hash],
+      );
+      if (!verified.rowCount) throw new RequestError(401, "Sign in again with your new password.");
+      return issueSession(db, user.id, req.sessionHash);
+    });
     setSession(res, token, secure);
     res.json({ email });
   });

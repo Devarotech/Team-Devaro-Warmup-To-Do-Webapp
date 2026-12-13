@@ -11,7 +11,7 @@ export const examples = [
   [3, "Review the mobile mockups", 0, "medium", false],
   [1, "Pick up groceries", -1, "high", false],
   [2, "Finish the PostgreSQL lesson", 1, "medium", false],
-  [0, "Test sign-in on two devices", -2, "high", true],
+  [0, "Test sign-in on two devices", 0, "high", true],
   [3, "Choose the dashboard colors", -3, "low", true],
   [1, "Plan a weekend hike", 5, "low", false],
   [2, "Read about keyboard accessibility", null, "medium", false],

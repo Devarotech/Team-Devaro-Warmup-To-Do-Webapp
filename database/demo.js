@@ -28,9 +28,19 @@ try {
     }
     for (const [n, label, days, priority, done] of examples)
       await db.query(
-        "INSERT INTO tasks(list_id,label,due_date,priority,done) VALUES($1,$2,CURRENT_DATE+$3::int,$4,$5)",
+        "INSERT INTO tasks(list_id,label,due_date,priority,done,completed_at) VALUES($1,$2,CURRENT_DATE+$3::int,$4,$5,CASE WHEN $5 THEN now()+$3::int*interval '1 day' END)",
         [ids[n], label, days, priority, done],
       );
+    await db.query("UPDATE tasks SET description=$2,subtasks=$3 WHERE list_id=$1 AND label=$4", [
+      ids[0],
+      "Show how Team Devaro organizes a busy week.",
+      JSON.stringify([
+        { label: "Prepare the sample lists", done: true },
+        { label: "Check the microphone", done: false },
+        { label: "Review the recording", done: false },
+      ]),
+      examples[0][1],
+    ]);
   });
   console.log("New local demo account. Save these details privately.");
   console.log("Email", email);

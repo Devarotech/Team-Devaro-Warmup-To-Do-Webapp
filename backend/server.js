@@ -16,6 +16,13 @@ try {
   const server = app.listen(port, host, () =>
     console.log("Devaro listening on " + host + ":" + port),
   );
+  setInterval(
+    () =>
+      pool
+        .query("DELETE FROM deletions WHERE expires_at<=now()")
+        .catch(() => console.warn("Undo cleanup delayed")),
+    60000,
+  ).unref();
   const shutdown = () => server.close(() => pool.end());
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);

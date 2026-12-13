@@ -1,0 +1,59 @@
+@import "/fonts/index.css";
+body {
+  background: #103e33;
+  color: #fff9ef;
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  margin: 0;
+}
+main {
+  margin: 0 auto;
+  padding: 32px 5vw;
+  max-width: 1060px;
+}
+a {
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  font-weight: 700;
+  font-size: 20px;
+  color: inherit;
+  text-decoration: none;
+}
+a:hover {
+  text-decoration: underline;
+}
+span {
+  color: #ffd17b;
+}
+h1 {
+  font-size: clamp(25px, 3.4vw, 44px);
+  letter-spacing: -0.04em;
+}
+video {
+  display: block;
+  aspect-ratio: 16/10;
+  width: 100%;
+  border-radius: 14px;
+  background: #0e2922;
+}
+nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 20px 0;
+}
+nav a,
+summary {
+  font-size: 16px;
+  color: #ffda90;
+  cursor: pointer;
+}
+p {
+  max-width: 70ch;
+  line-height: 1.6;
+}
+:focus-visible {
+  outline: 3px solid #ffda90;
+  outline-offset: 4px;
+}

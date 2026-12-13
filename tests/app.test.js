@@ -152,9 +152,12 @@ test("lists and task edits persist across devices with accurate open counts", as
       ["Personal", 0],
     ],
   );
-  const { position, ...savedTask } = snapshot.lists[0].tasks[0];
+  const { position, completedAt, ...savedTask } = snapshot.lists[0].tasks[0];
   assert.ok(position > 0);
+  assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    description: "",
+    subtasks: [],
     id: taskId,
     label: "Updated",
     done: true,
@@ -322,4 +325,105 @@ test("retrying an interrupted write is safe and stale clients detect conflicts",
     ...headers,
     "X-Account": randomUUID(),
   });
+});
+
+test("Account recovery consumes the key, rotates it and ends earlier sessions", async () => {
+  const first = browser(),
+    second = browser(),
+    data = account();
+  const { recoveryCode } = await first("POST", "/api/auth/signup", data, 201);
+  assert.ok(recoveryCode);
+  assert.equal((await first("GET", "/api/lists")).recoveryCode, undefined);
+  const reset = { ...data, code: recoveryCode, password: randomUUID() };
+  await second("POST", "/api/auth/recover", { ...reset, code: "incorrect" }, 400);
+  const next = await second("POST", "/api/auth/recover", reset);
+  assert.notEqual(next.recoveryCode, recoveryCode);
+  await first("GET", "/api/lists", undefined, 401);
+  await first("POST", "/api/auth/recover", reset, 400);
+  await first("POST", "/api/auth/login", data, 401);
+  await first("POST", "/api/auth/login", reset);
+  assert.equal((await second("GET", "/api/lists")).email, data.email);
+});
+
+test("Configured email codes expire and can only be used once", async () => {
+  const visit = browser(),
+    data = account();
+  await visit("POST", "/api/auth/signup", data, 201);
+  let delivery;
+  const testApp = createApp(db, {
+    sendRecovery: async (email, code) => {
+      delivery = { email, code };
+    },
+  }).listen(0, "127.0.0.1");
+  await once(testApp, "listening");
+  try {
+    const send = async () => {
+      const result = await fetch(
+        "http://127.0.0.1:" + testApp.address().port + "/api/auth/email-code",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: data.email }),
+        },
+      );
+      assert.equal(result.status, 202);
+      assert.equal(delivery.email, data.email);
+      return { ...data, password: randomUUID(), code: delivery.code };
+    };
+    const expired = await send();
+    await db.query("UPDATE users SET mail_expires=now()-interval '1 minute' WHERE email=$1", [
+      data.email,
+    ]);
+    await visit("POST", "/api/auth/recover", expired, 400);
+    const valid = await send();
+    await visit("POST", "/api/auth/recover", valid);
+    await visit("POST", "/api/auth/recover", valid, 400);
+  } finally {
+    testApp.close();
+  }
+});
+
+test("Undo restores complete records for task, list and bulk deletion with ownership and expiry", async () => {
+  const a = browser(),
+    b = browser();
+  for (const visit of [a, b]) await visit("POST", "/api/auth/signup", account(), 201);
+  assert.equal((await a("GET", "/healthz")).ready, true);
+  const list = (await a("POST", "/api/lists", { name: "Trip" }, 201)).changedId;
+  const basePath = "/api/lists/" + list;
+  const task = {
+    label: "Pack",
+    description: "Carry on",
+    subtasks: [
+      { label: "Jacket", done: true },
+      { label: "Book", done: false },
+    ],
+  };
+  for (const bad of [
+    { description: "x".repeat(1501) },
+    { subtasks: [{}] },
+    { subtasks: Array(31).fill(task.subtasks[0]) },
+  ]) {
+    await a("POST", basePath + "/tasks", { ...task, ...bad }, 400);
+  }
+  const first = await a("POST", basePath + "/tasks", task, 201);
+  const path = "/api/tasks/" + first.changedId;
+  await a("POST", basePath + "/tasks", { label: "Tickets" }, 201);
+  const initial = await a("PATCH", path, { done: true });
+  const restore = async (path, body, method = "DELETE") => {
+    const removed = await a(method, path, body);
+    const undo = "/api/undo/" + removed.undo.id;
+    await b("POST", undo, {}, 410);
+    const restored = await a("POST", undo, {});
+    assert.deepEqual(restored.lists, initial.lists);
+    assert.equal(restored.undo, null);
+    await a("POST", undo, {}, 410);
+  };
+  await restore(path, {});
+  await restore("/api/tasks/clear", { ids: [first.changedId] }, "POST");
+  await restore(basePath, {});
+  const removed = await a("DELETE", path, {});
+  await db.query("UPDATE deletions SET expires_at=now()-interval '1 second' WHERE id=$1", [
+    removed.undo.id,
+  ]);
+  await a("POST", "/api/undo/" + removed.undo.id, {}, 410);
 });

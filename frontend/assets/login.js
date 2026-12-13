@@ -6,7 +6,43 @@ const reveal = form.querySelector("#reveal");
 const submit = form.querySelector("#submit");
 const switchMode = form.querySelector("#switch");
 const error = form.querySelector("#error");
-let signup = false;
+let signup = false,
+  recovery = false;
+const $ = (s) => document.querySelector(s);
+$("#forgot").onclick = async () => {
+  recovery = true;
+  signup = false;
+  $("#recovery").hidden = false;
+  $("#code").disabled = false;
+  $("#forgot").hidden = true;
+  $("#heading").textContent = "Reset password";
+  $("#description").textContent = "Enter your email and the recovery key you saved.";
+  $("#pass-title").textContent = "New password";
+  $("#question").textContent = "Remember your password?";
+  switchMode.textContent = "Sign in";
+  password.value = "";
+  showPassword(false);
+  password.autocomplete = "new-password";
+  password.placeholder = "At least 8 characters";
+  error.textContent = "";
+  submit.textContent = "Reset password";
+  form.elements.email.focus();
+  try {
+    $("#mail-code").hidden = !(await request("/auth/recovery")).emailEnabled;
+  } catch {}
+};
+$("#mail-code").onclick = async () => {
+  $("#mail-code").disabled = true;
+  try {
+    $("#mail-status").textContent = (
+      await request("/auth/email-code", "POST", { email: form.elements.email.value })
+    ).message;
+  } catch (err) {
+    error.textContent = err.message;
+  } finally {
+    $("#mail-code").disabled = false;
+  }
+};
 
 function showPassword(show) {
   password.type = show ? "text" : "password";
@@ -17,7 +53,13 @@ function showPassword(show) {
 }
 reveal.onclick = () => showPassword(password.type === "password");
 switchMode.onclick = () => {
-  signup = !signup;
+  signup = !signup && !recovery;
+  recovery = false;
+  $("#recovery").hidden = $("#code").disabled = true;
+  $("#code").value = "";
+  $("#pass-title").textContent = "Password";
+  $("#forgot").hidden = signup;
+  $("#mail-status").textContent = "";
   form.querySelector("#name-field").hidden = !signup;
   form.elements.displayName.disabled = !signup;
   showPassword(false);
@@ -42,16 +84,46 @@ form.onsubmit = async (event) => {
   if (submit.disabled) return;
   error.textContent = "";
   const label = submit.textContent;
-  submit.disabled = switchMode.disabled = true;
+  submit.disabled = switchMode.disabled = $("#forgot").disabled = true;
   submit.textContent = "Please wait…";
   try {
     const values = Object.fromEntries(new FormData(form));
-    await request(signup ? "/auth/signup" : "/auth/login", "POST", values);
+    const result = await request(
+      recovery ? "/auth/recover" : signup ? "/auth/signup" : "/auth/login",
+      "POST",
+      values,
+    );
     accountChanged();
-    location.replace("/dashboard");
+    if (result.recoveryCode) {
+      form.reset();
+      form.hidden = true;
+      $("#save-key").hidden = false;
+      $("#new-key").textContent = result.recoveryCode;
+      $("#save-key h2").focus();
+      $("#download-key").onclick = () => {
+        const a = document.createElement("a");
+        a.download = "devaro-recovery.txt";
+        a.href = URL.createObjectURL(
+          new Blob(
+            [
+              "Devaro Tasks 3.0 • " +
+                location.origin +
+                "\n" +
+                result.email +
+                "\n" +
+                result.recoveryCode +
+                "\nKeep this key private.",
+            ],
+            { type: "text/plain" },
+          ),
+        );
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      };
+    } else location.replace("/dashboard");
   } catch (err) {
     error.textContent = err.message;
-    submit.disabled = switchMode.disabled = false;
+    submit.disabled = switchMode.disabled = $("#forgot").disabled = false;
     submit.textContent = label;
   }
 };
