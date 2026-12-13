@@ -1,11 +1,7 @@
 {
-  "framework": "vite",
-  "buildCommand": "npm test && npm run typecheck && npm run build:vercel",
-  "outputDirectory": "web-dist",
-  "rewrites": [
-    { "source": "/api", "destination": "https://devaro-tasks.devrotech-0257.chatgpt.site/api" }
-  ],
-  "headers": [
-    { "source": "/api", "headers": [{ "key": "Cache-Control", "value": "private, no-store" }] }
-  ]
+  "git": {
+    "deploymentEnabled": {
+      "fullstack-javascript": false
+    }
+  }
 }

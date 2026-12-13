@@ -1,0 +1,199 @@
+import { after, before, test } from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import { randomUUID } from "node:crypto";
+import pg from "pg";
+import { createApp } from "../backend/app.js";
+import { initialize, openDatabase } from "../backend/database.js";
+
+const connectionString = process.env.TEST_DATABASE_URL;
+if (!connectionString || connectionString === process.env.DATABASE_URL) {
+  throw new Error("Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
+}
+
+// Each run owns one temporary schema. No test uses tables in the public schema.
+const schema = "devaro_test_" + randomUUID().replaceAll("-", "");
+const admin = openDatabase(connectionString);
+const db = new pg.Pool({ connectionString, options: "-c search_path=" + schema });
+let server,
+  base,
+  created = false;
+
+before(async () => {
+  await admin.query("CREATE SCHEMA " + schema);
+  created = true;
+  const { rows } = await db.query("SELECT current_schema() AS name");
+  assert.equal(rows[0].name, schema);
+  await initialize(db);
+  await initialize(db);
+  server = createApp(db).listen(0, "127.0.0.1");
+  await once(server, "listening");
+  base = "http://127.0.0.1:" + server.address().port;
+});
+
+after(async () => {
+  if (server?.listening) await new Promise((resolve) => server.close(resolve));
+  await db.end();
+  try {
+    if (created) await admin.query("DROP SCHEMA " + schema + " CASCADE");
+  } finally {
+    await admin.end();
+  }
+});
+
+function browser() {
+  let cookie;
+  return async (method, path, body, expected = 200) => {
+    const headers = { origin: base };
+    if (cookie) headers.cookie = cookie;
+    if (body !== undefined) headers["Content-Type"] = "application/json";
+    const res = await fetch(base + path, {
+      method,
+      headers,
+      body: JSON.stringify(body),
+      redirect: "manual",
+    });
+    assert.equal(res.status, expected, method + " " + path + " returned " + res.status);
+    const setCookie = res.headers.get("set-cookie");
+    if (setCookie) {
+      assert.match(setCookie, /HttpOnly/i);
+      assert.match(setCookie, /SameSite=Lax/i);
+      cookie = setCookie.split(";")[0];
+    }
+    if (res.status === 302) return res.headers.get("location");
+    if (res.headers.get("content-type").includes("application/json")) return res.json();
+    return res.text();
+  };
+}
+
+function account() {
+  return { email: randomUUID() + "@example.com", password: randomUUID() };
+}
+
+test("signed-out visitors return to the login page and cannot read or save lists", async () => {
+  const visit = browser();
+  assert.equal(await visit("GET", "/dashboard", undefined, 302), "/login");
+  assert.match(await visit("GET", "/login"), /Welcome back/);
+  await visit("GET", "/api/lists", undefined, 401);
+  await visit("POST", "/api/lists", { name: "One" }, 401);
+});
+
+test("registration validates fields and detects duplicate addresses regardless of case", async () => {
+  const visit = browser();
+  const data = account();
+  for (const invalid of [
+    {},
+    { email: "bad", password: data.password },
+    { ...data, password: "       " },
+    { ...data, password: "short" },
+    { ...data, password: "é".repeat(37) },
+  ]) {
+    const result = await visit("POST", "/api/auth/signup", invalid, 400);
+    assert.ok(result.error);
+  }
+  const result = await visit(
+    "POST",
+    "/api/auth/signup",
+    { ...data, email: data.email.toUpperCase() },
+    201,
+  );
+  assert.equal(result.email, data.email);
+  await visit("POST", "/api/auth/signup", data, 409);
+  const {
+    rows: [user],
+  } = await db.query("SELECT password_hash FROM users WHERE email=$1", [data.email]);
+  assert.match(user.password_hash, /^\$2b\$12\$/);
+  await browser()("POST", "/api/auth/login", { ...data, password: randomUUID() }, 401);
+});
+
+test("lists and task edits persist across devices with accurate open counts", async () => {
+  const desk = browser(),
+    phone = browser(),
+    data = account();
+  await desk("POST", "/api/auth/signup", data, 201);
+  const { changedId: listId } = await desk("POST", "/api/lists", { name: "Launch" }, 201);
+  const list = "/api/lists/" + listId;
+  await desk("PATCH", list, { name: " Launch checklist " });
+  await desk("POST", "/api/lists", { name: "Personal" }, 201);
+  const { changedId: taskId } = await desk("POST", list + "/tasks", { label: "First" }, 201);
+  const task = "/api/tasks/" + taskId;
+  await desk("POST", list + "/tasks", { label: "Second" }, 201);
+  await desk("PATCH", task, { label: "Updated" });
+  for (let i = 0; i < 2; i++) await desk("PATCH", task, { done: true });
+  await phone("POST", "/api/auth/login", data);
+  const snapshot = await phone("GET", "/api/lists");
+  assert.ok(snapshot.expiresInMs > 0 && snapshot.expiresInMs <= 604800000);
+  assert.deepEqual(
+    snapshot.lists.map((l) => [l.name, l.openCount]),
+    [
+      ["Launch checklist", 1],
+      ["Personal", 0],
+    ],
+  );
+  assert.deepEqual(snapshot.lists[0].tasks[1], { id: taskId, label: "Updated", done: true });
+  const reopened = await phone("PATCH", task, { done: false });
+  assert.equal(reopened.lists[0].openCount, 2);
+  const removed = await desk("DELETE", task, {});
+  assert.equal(removed.lists[0].openCount, 1);
+  assert.equal(removed.lists[0].tasks.length, 1);
+  await desk("DELETE", list, {});
+  const updated = await phone("GET", "/api/lists");
+  assert.deepEqual(
+    updated.lists.map((l) => l.name),
+    ["Personal"],
+  );
+  const orphaned = await db.query("SELECT id FROM tasks WHERE list_id=$1", [listId]);
+  assert.equal(orphaned.rowCount, 0);
+});
+
+test("invalid list names, task text and completion values leave existing data intact", async () => {
+  const visit = browser();
+  await visit("POST", "/api/auth/signup", account(), 201);
+  await visit("POST", "/api/lists", { name: "  " }, 400);
+  const { changedId } = await visit("POST", "/api/lists", { name: "Study" }, 201);
+  const list = "/api/lists/" + changedId;
+  await visit("PATCH", list, { name: "x".repeat(81) }, 400);
+  await visit("POST", list + "/tasks", { label: "x".repeat(301) }, 400);
+  const item = await visit("POST", list + "/tasks", { label: "Read" }, 201);
+  for (const input of [{}, { label: " " }, { done: "yes" }]) {
+    await visit("PATCH", "/api/tasks/" + item.changedId, input, 400);
+  }
+  assert.deepEqual((await visit("GET", "/api/lists")).lists, item.lists);
+});
+
+test("each account can only view and change its own lists and tasks", async () => {
+  const alice = browser(),
+    bob = browser();
+  await alice("POST", "/api/auth/signup", account(), 201);
+  await bob("POST", "/api/auth/signup", account(), 201);
+  const created = await alice("POST", "/api/lists", { name: "Trip" }, 201);
+  const list = "/api/lists/" + created.changedId;
+  const item = await alice("POST", list + "/tasks", { label: "Book train" }, 201);
+  const task = "/api/tasks/" + item.changedId;
+  assert.deepEqual((await bob("GET", "/api/lists")).lists, []);
+  await bob("PATCH", list, { name: "Updated" }, 404);
+  await bob("POST", list + "/tasks", { label: "New task" }, 404);
+  await bob("PATCH", task, { label: "Edit", done: true }, 404);
+  await bob("DELETE", task, {}, 404);
+  await bob("DELETE", list, {}, 404);
+  assert.deepEqual((await alice("GET", "/api/lists")).lists, item.lists);
+});
+
+test("logout revokes only the current session and expired sessions require login", async () => {
+  const data = account(),
+    first = browser(),
+    second = browser();
+  await first("POST", "/api/auth/signup", data, 201);
+  await second("POST", "/api/auth/login", data);
+  assert.equal(await first("GET", "/", undefined, 302), "/dashboard");
+  await first("POST", "/api/auth/logout", {});
+  await first("GET", "/api/lists", undefined, 401);
+  assert.equal((await second("GET", "/api/lists")).email, data.email);
+  const result = await db.query(
+    "UPDATE sessions SET expires_at=now()-interval '1 minute' WHERE user_id=(SELECT id FROM users WHERE email=$1)",
+    [data.email],
+  );
+  assert.equal(result.rowCount, 1);
+  await second("GET", "/api/lists", undefined, 401);
+  assert.equal(await second("GET", "/dashboard", undefined, 302), "/login");
+});

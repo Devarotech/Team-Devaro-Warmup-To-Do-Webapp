@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#114739" />
+    <title>Devaro | Sign in</title>
+    <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <main class="auth">
+      <section class="scene">
+        <div class="brand">
+          <img src="/assets/favicon.svg" width="39" height="39" alt="" /> Devaro
+        </div>
+        <h1>Small steps.<br /><em>Big progress.</em></h1>
+        <p>One list, one task, one day at a time.</p>
+      </section>
+      <section class="right">
+        <form id="account" method="post" novalidate>
+          <h2 id="heading">Welcome back</h2>
+          <p id="description">Sign in to manage your lists and tasks.</p>
+          <label for="email">Email address</label>
+          <div class="field">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              maxlength="254"
+              required
+            />
+          </div>
+          <label for="password">Password</label>
+          <div class="field">
+            <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              autocomplete="current-password"
+              placeholder="Enter your password"
+              required
+            />
+            <button id="reveal" type="button" aria-label="Show password">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+            </button>
+          </div>
+          <p role="alert" id="error" class="error"></p>
+          <button id="submit" class="primary wide">Sign in</button>
+          <div class="switch">
+            <span id="question">Don’t have an account?</span>
+            <button type="button" id="switch">Sign up</button>
+          </div>
+        </form>
+        <small>Built by Team Devaro <span>•</span> ATF Warm Up</small>
+      </section>
+    </main>
+    <script type="module" src="/assets/login.js"></script>
+  </body>
+</html>

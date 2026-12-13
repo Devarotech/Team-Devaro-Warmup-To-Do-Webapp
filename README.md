@@ -1,58 +1,58 @@
 # Devaro Tasks
 
-**Team Devaro · ATF Warm-Up Challenge**
-
-[Open Devaro Tasks on Netlify](https://devaro-atf.netlify.app/) · [Cloudflare backup](https://devaro-tasks.devrotech-0257.chatgpt.site/) · [Vercel mirror](https://devaro-atf.vercel.app/)
-
-All three links use the same accounts and tasks. Sign in separately on each domain. If a link times out on your network, use the Cloudflare backup.
-
-Sign up with an email and a password of 8–128 characters. Create private lists, rename them or confirm their deletion. Add, edit, complete, reopen and delete tasks. Each list shows its open count. Use All, Open and Done to filter the current list.
-
-## Stack and hosting
-
-Netlify and Vercel serve the React and TypeScript interface built with Vite. Both forward `/api` to a Vinext API on Cloudflare Workers hosted through ChatGPT Sites. Cloudflare D1 stores accounts, lists, tasks and sessions. The API scopes list and task queries to the signed-in user.
-
-Passwords use salted PBKDF2-SHA256 hashes. An HTTP-only cookie with a seven-day lifetime holds a random session token. The server stores its hash and revokes the session on sign-out.
+Team Devaro’s ATF warm-up project. The `fullstack-javascript` branch runs a plain HTML, CSS and JavaScript interface and an Express API in one Node.js process. PostgreSQL stores accounts, sessions, lists and tasks. The production app on `main` has its own code and data.
 
 ## Run locally
 
-Install Node.js 24 with npm and Git. No cloud account or API key is required.
+Use Node.js 24 LTS, npm and a running PostgreSQL server. We tested with PostgreSQL 17. The following commands assume your local PostgreSQL role can create databases.
 
 ```sh
-git clone https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
-cd Team-Devaro-Warmup-To-Do-Webapp
+git clone --single-branch --branch fullstack-javascript https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git devaro-js
+cd devaro-js
 npm ci
-npm run build
+createdb devaro
+createdb devaro_test
+cp .env.example .env
+```
+
+Edit `.env` to match your PostgreSQL setup. If your server requires a password, use the format `postgresql://USER:PASSWORD@localhost:5432/devaro` and URL-encode special characters. Set `TEST_DATABASE_URL` to the separate `devaro_test` database. Keep `.env` private and use fresh databases for this branch.
+
+```sh
 npm run db:init
 npm start
 ```
 
-Open the local URL printed by Wrangler, usually http://127.0.0.1:8787, and select **Sign up**. Run `npm run db:init` only once per new local database. Wrangler persists local data in `.wrangler/state`. After editing the source, stop the server, rebuild and restart it.
+Open [http://127.0.0.1:3000](http://127.0.0.1:3000). Select **Sign up** to make your own account. For a sample list with two open and two completed tasks, run `npm run db:demo` in another terminal. It creates a new local account and prints its generated login details once.
 
-## Tests and deployment
+- `npm run db:init` creates missing tables and indexes. Running it again preserves existing rows.
+- `npm run dev` restarts Express when server files change. Refresh the browser after editing HTML, CSS or client JavaScript.
+- `npm test` starts a temporary HTTP server and runs the integration tests against `TEST_DATABASE_URL`. The test role needs permission to create a schema. Each run creates a unique schema and removes it on completion.
 
-- `npm test` runs the API and SQL migration against in-memory SQLite. It checks authentication, expiry, ownership, list and task changes, and deletion.
-- `npm run typecheck` checks the TypeScript code.
-- Vercel runs both checks before `npm run build:vercel` and serves `web-dist`. Pushes to `main` deploy to Vercel. The API, D1 migrations and Cloudflare interface deploy separately through Sites. Keep that deployment running.
-- For a smoke test, create a list and complete a task. Sign in on a second device to check the result. Sign out, refresh and confirm that only the sign-in screen appears.
+## Try the challenge
 
-## Netlify releases
+1. Create a list, rename it and add two tasks. Each list shows its own open count.
+2. Edit a task, mark it complete and switch between **All**, **Open** and **Done**. Reopen it by selecting its checkbox again.
+3. Refresh the page or sign in from a second browser. Refresh to see changes made on another device.
+4. Cancel a deletion, then confirm one. Deleting a list also removes its tasks.
+5. Sign out. The dashboard redirects to sign-in. A new account starts with an empty workspace.
 
-Netlify uses manual deployments. A push to GitHub alone does not update this domain. From a clean checkout, run `npm ci`, sign in with the Netlify CLI and link to the existing project once if you have deployment access.
+## Code guide
 
-```sh
-netlify login
-netlify link --name devaro-atf
-npm test
-npm run typecheck
-npm run build:vercel
-netlify deploy --prod --no-build
-```
+| Path | Responsibility |
+| --- | --- |
+| `frontend/` | Sign-in, registration, responsive dashboard and browser modules |
+| `backend/app.js` | Express routing, static files and error handling |
+| `backend/routes/` | Account, list and task endpoints |
+| `backend/session.js` | Session creation, lookup and expiry |
+| `database/schema.sql` | Tables, constraints, indexes and cascading deletes |
+| `tests/app.test.js` | Account, access control, data persistence and editing tests |
 
-The build script produces the shared Vite bundle in `web-dist`. Netlify reads `netlify.toml` to forward sign-in and task requests to the existing API. Anonymous CLI uploads omit this routing configuration. Check sign-in, a task update, refresh and sign-out on the Netlify URL after deploying.
+Passwords must be at least eight characters and fit bcrypt’s 72-byte limit. Express stores bcrypt hashes and issues a seven-day HTTP-only session cookie. Only the session token’s SHA-256 digest is stored in PostgreSQL. Queries use the signed-in account to check list ownership, including for tasks. The browser remembers the selected list ID for the tab.
 
-## Known limitations
+## Hosting this branch separately
 
-Refresh to see changes from another device. Email verification, password recovery and list sharing are unavailable. The Cloudflare interface may differ from the Vite build. Vercel previews also use production data.
+Use a separate Node.js service and PostgreSQL database. Run `npm ci`, set the service’s `DATABASE_URL`, run `npm run db:init` once, and start with `npm start`. Set `NODE_ENV=production`, `APP_ORIGIN` to the exact public HTTPS origin without a trailing slash, and `HOST=0.0.0.0` if required by your host. Serve the app and API together over HTTPS and redirect HTTP at the host. Production cookies require HTTPS.
 
-Share the judge login separately and use sample data only in that account. The optional server-side `DEMO_HASH` setting seeds the original demo account once. Leave it unset for a fresh local database. Keep credentials and secrets out of Git.
+The branch disables automatic Vercel deployments for `fullstack-javascript` in `vercel.json`. It uses no live accounts, deployment keys or production database connections.
+
+The interface uses DM Sans from Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).
