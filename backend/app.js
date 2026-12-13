@@ -12,7 +12,7 @@ const fonts = fileURLToPath(
   new URL("../node_modules/@fontsource-variable/dm-sans/", import.meta.url),
 );
 
-export function createApp(pool, { production = false, origin } = {}) {
+export function createApp(pool, { production = false, origin, railway = false } = {}) {
   if (
     production &&
     (!origin || new URL(origin).protocol !== "https:" || new URL(origin).origin !== origin)
@@ -20,6 +20,8 @@ export function createApp(pool, { production = false, origin } = {}) {
     throw new Error("Set APP_ORIGIN to the public HTTPS origin without a trailing slash.");
   }
   const app = express();
+  // Railway's public edge forwards requests to Express. Keep login limits per client.
+  if (production && railway) app.set("trust proxy", 1);
   app.use(
     helmet({
       strictTransportSecurity: production,

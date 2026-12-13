@@ -70,6 +70,28 @@ function account() {
   return { email: randomUUID() + "@example.com", password: randomUUID() };
 }
 
+test("Railway keeps sign-up limits separate for clients behind its proxy", async (t) => {
+  const origin = "https://devaro.example.org";
+  const app = createApp(db, { production: true, origin, railway: true });
+  const hosted = app.listen(0, "127.0.0.1");
+  await once(hosted, "listening");
+  t.after(() => new Promise((resolve) => hosted.close(resolve)));
+  const url = "http://127.0.0.1:" + hosted.address().port + "/api/auth/signup";
+  async function submitEmptyForm(client) {
+    const res = await fetch(url, {
+      method: "POST",
+      headers: { origin, "Content-Type": "application/json", "X-Forwarded-For": client },
+      body: "{}",
+    });
+    assert.equal(res.status, 400);
+    await res.json();
+    return Number(res.headers.get("ratelimit").match(/remaining=(\d+)/)[1]);
+  }
+  const first = await submitEmptyForm("192.0.2.1");
+  assert.equal(await submitEmptyForm("192.0.2.1"), first - 1);
+  assert.equal(await submitEmptyForm("192.0.2.2"), first);
+});
+
 test("signed-out visitors return to the login page and cannot read or save lists", async () => {
   const visit = browser();
   assert.equal(await visit("GET", "/dashboard", undefined, 302), "/login");

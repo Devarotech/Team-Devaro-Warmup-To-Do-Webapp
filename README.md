@@ -1,5 +1,7 @@
 # Devaro Tasks
 
+[Open Devaro Tasks on Railway](https://devaro-atf-production.up.railway.app/) · Choose **Sign up** on your first visit. This app has its own accounts and lists.
+
 Team Devaro’s ATF warm-up project. The `fullstack-javascript` branch runs a plain HTML, CSS and JavaScript interface and an Express API in one Node.js process. PostgreSQL stores accounts, sessions, lists and tasks. The production app on `main` has its own code and data.
 
 ## Run locally
@@ -51,8 +53,10 @@ Passwords must be at least eight characters and fit bcrypt’s 72-byte limit. Ex
 
 ## Hosting this branch separately
 
+The Railway project `devaro-atf-javascript` connects the `devaro-atf` service to `fullstack-javascript`. Railway builds pushes to this branch with Node.js 24, runs `npm run db:init` before deployment and starts the app with `npm start`. The health check uses `/login`. Only the web service has a public endpoint. Its `DATABASE_URL` references `${{Postgres.DATABASE_URL}}` on the project's private network.
+
 Use a separate Node.js service and PostgreSQL database. Run `npm ci`, set the service’s `DATABASE_URL`, run `npm run db:init` once, and start with `npm start`. Set `NODE_ENV=production`, `APP_ORIGIN` to the exact public HTTPS origin without a trailing slash, and `HOST=0.0.0.0` if required by your host. Serve the app and API together over HTTPS and redirect HTTP at the host. Production cookies require HTTPS.
 
-The branch disables automatic Vercel deployments for `fullstack-javascript` in `vercel.json`. It uses no live accounts, deployment keys or production database connections.
+The branch disables automatic Vercel deployments for `fullstack-javascript` in `vercel.json`. Railway stores its own database credentials. Accounts and lists from the app on `main` stay separate.
 
 The interface uses DM Sans from Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).

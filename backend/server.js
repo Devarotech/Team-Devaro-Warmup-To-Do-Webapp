@@ -3,7 +3,11 @@ import { createApp } from "./app.js";
 
 const pool = openDatabase();
 const production = process.env.NODE_ENV === "production";
-const app = createApp(pool, { production, origin: process.env.APP_ORIGIN });
+const app = createApp(pool, {
+  production,
+  origin: process.env.APP_ORIGIN,
+  railway: Boolean(process.env.RAILWAY_SERVICE_ID),
+});
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "127.0.0.1";
 
