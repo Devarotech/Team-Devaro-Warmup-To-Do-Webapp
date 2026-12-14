@@ -31,6 +31,14 @@ Start with **Add task** or open an existing task. Pick a due date, then use **Re
 
 The ATF video covers the original 3.0 workflow. To try scheduling, create a weekly task due today and choose a reminder time that has just passed. Open the bell, snooze the reminder, then complete the task and check the following week in Calendar.
 
+### Download calendar reminders
+
+1. Set **Remind me** to a future time on a task. Open the bell → **Calendar reminders** and choose a single reminder or **All upcoming**. A snoozed reminder uses its new time.
+2. Choose **Download .ics file**. Each alert is called **Devaro reminder** unless you select **Include task titles**. The browser builds the file locally. It excludes notes, subtasks, list names and account details.
+3. Open the file in a calendar app that supports iCalendar, choose a calendar and save. For Google Calendar, use **Settings → Import & export → Import** in a computer browser and select the file. The events then sync to phones signed in to the same calendar. Check the imported alert settings, since some apps replace or ignore file alarms.
+
+Each future alert becomes a one-minute event marked free and private. Calendar apps display it in their local time zone. The file contains the current occurrence of each selected task. Edits, completions, new repeats and snoozes made after download do not sync. Remove outdated events before importing a replacement to avoid duplicates.
+
 ### Background push
 
 1. On your own device, sign in over HTTPS and open the bell → **Push & email** → **Enable push**. Choose **Allow** in your browser. On iPhone or iPad running iOS or iPadOS 16.4 or later, first use Safari’s **Share → Add to Home Screen**, then open Devaro from the new icon.

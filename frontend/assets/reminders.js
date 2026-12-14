@@ -1,3 +1,4 @@
+import { setupCalendarExport } from "./calendar-export.js";
 import { frequencies, nextDue, reminderTime, remindersFor } from "./schedule.js";
 import { dateLabel, todayKey } from "./model.js";
 
@@ -103,6 +104,7 @@ export function setupReminders({ openTask, change }) {
     status = $("#alarm-status");
   let tasks = [],
     wake;
+  const updateCalendar = setupCalendarExport(center, status, () => tasks, when);
   const titles = { due: "Due now", upcoming: "Upcoming", dismissed: "Dismissed" };
   const messages = {
     snooze: "Snoozed for 10 minutes",
@@ -157,6 +159,7 @@ export function setupReminders({ openTask, change }) {
     return card;
   }
   function draw(groups) {
+    updateCalendar(groups.upcoming);
     const focus = document.activeElement?.dataset.focus;
     const section = container.querySelector("details");
     const expanded = section?.open;

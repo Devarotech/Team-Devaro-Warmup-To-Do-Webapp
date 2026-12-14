@@ -283,6 +283,24 @@
         <p id="delivery-status" role="status"></p>
         <button id="delivery-retry" type="button" hidden>Retry</button>
       </details>
+      <details id="calendar-export">
+        <summary>Calendar reminders <span id="calendar-count"></span></summary>
+        <p id="calendar-empty">
+          Set a future reminder on a task or snooze one that’s due to add it to your calendar.
+        </p>
+        <div id="calendar-options" hidden>
+          <p>
+            Import the file into your calendar for alerts. Later edits and new repeats won’t sync.
+          </p>
+          <label for="calendar-choice">Reminders to download</label>
+          <select id="calendar-choice"></select>
+          <label class="calendar-privacy"
+            ><input type="checkbox" autocomplete="off" />Include task titles</label
+          >
+          <button type="button" id="calendar-download">Download .ics file</button>
+          <p id="calendar-result" role="status"></p>
+        </div>
+      </details>
       <div id="alarm-items"></div>
       <p role="status" id="alarm-status"></p>
     </dialog>

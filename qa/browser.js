@@ -188,6 +188,10 @@ try {
   console.log("Calendar, task details, undo, preferences and accessibility passed");
   await click("#reminders");
   await visible(".alarm-empty");
+  await click("#calendar-export summary");
+  await visible("#calendar-empty");
+  assert.equal(await p.isVisible("#calendar-download"), false);
+  await click("#calendar-export summary");
   await context.grantPermissions(["notifications"], { origin: baseURL });
   assert.equal(await p.evaluate(() => window.Notification?.permission), "granted");
   // Register the real worker in Chromium. Substitute the vendor subscription
@@ -266,6 +270,41 @@ try {
   await click(".alarm-snooze");
   await visible("#alarm-items .upcoming");
   assert.match(await p.innerText(".alarm-detail"), /Snoozed/);
+  await p.setViewportSize({ width: 320, height: 710 });
+  await click("#calendar-export summary");
+  await visible("#calendar-download");
+  await p.locator("#calendar-choice option").nth(1).waitFor({ state: "attached" });
+  assert.match(await p.innerText("#calendar-count"), /1 upcoming/);
+  assert.ok(
+    await p.evaluate(() => {
+      const el = document.querySelector("#alarm-center");
+      return el.scrollWidth <= el.clientWidth;
+    }),
+    "Calendar options fit on a narrow screen",
+  );
+  await audit();
+  async function downloadCalendar() {
+    const waiting = p.waitForEvent("download");
+    await click("#calendar-download");
+    const file = await waiting;
+    assert.equal(file.suggestedFilename(), "devaro-reminders.ics");
+    return readFile(await file.path(), "utf8");
+  }
+  const privateFile = await downloadCalendar();
+  assert.match(privateFile, /BEGIN:VALARM/);
+  assert.match(await p.innerText("#calendar-result"), /devaro-reminders.ics/);
+  assert.doesNotMatch(privateFile, /Monthly check-in/);
+  await p.selectOption("#calendar-choice", { index: 1 });
+  await p.check("#calendar-export input");
+  const namedFile = await downloadCalendar();
+  assert.match(namedFile, /SUMMARY:Monthly check-in\r\n/);
+  await click("#close-reminders");
+  await click("#reminders");
+  await click("#calendar-export summary");
+  await visible("#calendar-download");
+  assert.equal(await p.isChecked("#calendar-export input"), false);
+  await p.setViewportSize({ width: 1366, height: 840 });
+  console.log("Mobile calendar downloads and privacy reset passed");
   await p.reload();
   await visible(".schedule-tags");
   await click("#reminders");

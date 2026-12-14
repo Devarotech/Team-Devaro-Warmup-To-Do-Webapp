@@ -1,17 +1,20 @@
-#delivery {
+#delivery,
+#calendar-export {
   border: 1px solid var(--line);
   background: var(--bg);
   border-radius: 14px;
   margin-top: 14px;
   padding: 0 15px;
 }
-#delivery summary {
+#delivery summary,
+#calendar-export summary {
   cursor: pointer;
   padding: 13px 0;
   font-size: 14px;
   font-weight: 660;
 }
-#delivery-summary {
+#delivery-summary,
+#calendar-count {
   float: right;
   color: var(--accent);
   font-size: 12px;
@@ -26,7 +29,8 @@
   letter-spacing: -0.02em;
 }
 .delivery-row p,
-#delivery-status {
+#delivery-status,
+#calendar-export p {
   font-size: 13px;
   color: var(--muted);
   line-height: 1.5;
@@ -77,9 +81,57 @@
   margin-bottom: 12px;
 }
 @media (max-width: 420px) {
-  #delivery-summary:not(:empty) {
+  #delivery-summary:not(:empty),
+  #calendar-count:not(:empty) {
     display: block;
     float: none;
     padding-top: 5px;
   }
+}
+
+#calendar-export {
+  margin-top: 8px;
+}
+#calendar-options,
+#calendar-empty {
+  border-top: 1px solid var(--line);
+  padding: 13px 0 15px;
+}
+#calendar-options p:first-child {
+  margin-bottom: 12px;
+}
+#calendar-export #calendar-result:not(:empty) {
+  margin-top: 10px;
+  color: var(--accent);
+  font-weight: 600;
+}
+#calendar-choice {
+  text-overflow: ellipsis;
+  background: var(--paper);
+  max-width: 100%;
+}
+#calendar-export .calendar-privacy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+#calendar-export .calendar-privacy input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  accent-color: var(--primary);
+}
+#calendar-export #calendar-download {
+  background: var(--primary);
+  color: var(--primaryText);
+  min-height: 40px;
+  font-size: 14px;
+}
+#calendar-download:hover {
+  text-decoration: underline;
 }
