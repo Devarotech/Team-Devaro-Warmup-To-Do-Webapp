@@ -4,6 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#114739" />
+    <link rel="manifest" href="/assets/site.webmanifest" />
+    <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
+    <link rel="stylesheet" href="/assets/notifications.css" />
     <title>Devaro Tasks 3.0 | Dashboard</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -243,7 +246,43 @@
           autofocus
         ></button>
       </div>
-      <p id="alarm-info">In-app reminders appear here when you open Devaro.</p>
+      <p id="alarm-info">In-app reminders are always on.</p>
+      <details id="delivery">
+        <summary>Push &amp; email <span id="delivery-summary"></span></summary>
+        <section class="delivery-row" aria-labelledby="push-title">
+          <h3 id="push-title">Push on this device</h3>
+          <p id="push-help">Get a private alert even when this tab is closed.</p>
+          <div class="delivery-actions">
+            <button type="button" id="push-toggle" disabled>Enable push</button>
+            <button type="button" id="push-test" hidden>Send test</button>
+          </div>
+        </section>
+        <section class="delivery-row" aria-labelledby="email-title">
+          <h3 id="email-title">Email reminders</h3>
+          <p id="email-help">Verify your account email to receive reminders.</p>
+          <form id="verify-email" hidden>
+            <label for="email-pin">8-digit code</label>
+            <div class="delivery-actions">
+              <input
+                id="email-pin"
+                type="text"
+                autocomplete="one-time-code"
+                inputmode="numeric"
+                pattern="[0-9]{8}"
+                maxlength="8"
+                required
+              />
+              <button type="submit" id="email-confirm">Confirm</button>
+            </div>
+          </form>
+          <div class="delivery-actions">
+            <button type="button" id="email-toggle" disabled>Verify email</button>
+            <button type="button" id="email-cancel" hidden>Cancel</button>
+          </div>
+        </section>
+        <p id="delivery-status" role="status"></p>
+        <button id="delivery-retry" type="button" hidden>Retry</button>
+      </details>
       <div id="alarm-items"></div>
       <p role="status" id="alarm-status"></p>
     </dialog>

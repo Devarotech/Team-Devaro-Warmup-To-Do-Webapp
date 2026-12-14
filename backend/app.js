@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { fileURLToPath } from "node:url";
 import { sessionLookup } from "./session.js";
 import { accounts } from "./routes/accounts.js";
+import { notifications } from "./routes/notifications.js";
 import { lists } from "./routes/lists.js";
 import { RequestError } from "./validation.js";
 
@@ -14,7 +15,7 @@ const fonts = fileURLToPath(
 
 export function createApp(
   pool,
-  { production = false, origin, sendRecovery, railway = false } = {},
+  { production = false, origin, sendRecovery, delivery, railway = false } = {},
 ) {
   if (
     production &&
@@ -43,12 +44,18 @@ export function createApp(
   app.get("/healthz", async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
-      await pool.query("SELECT subtasks, schedule FROM tasks LIMIT 0");
+      await pool.query(
+        "SELECT t.subtasks,t.schedule, d.due_at FROM tasks t CROSS JOIN reminder_deliveries d LIMIT 0",
+      );
       res.json({ ready: true });
     } catch {
       res.status(503).json({ ready: false });
     }
   });
+  app.get("/sw.js", (_req, res) =>
+    res.set("Cache-Control", "no-cache").sendFile("sw.js", { root }),
+  );
+  app.get("/unsubscribe", (_req, res) => res.sendFile("unsubscribe.html", { root }));
   app.get("/demo", (_req, res) => res.sendFile("demo.html", { root }));
   app.use("/assets", express.static(root + "assets"));
   app.use("/fonts", express.static(fonts, { index: false }));
@@ -76,6 +83,7 @@ export function createApp(
     req.user ? res.sendFile("dashboard.html", { root }) : res.redirect("/login"),
   );
   app.use("/api/auth", accounts(pool, production, sendRecovery));
+  app.use("/api/notifications", notifications(pool, delivery));
   app.use("/api", lists(pool));
   app.use((req, res) => res.status(404).json({ error: "Page not found." }));
   app.use((error, req, res, next) => {

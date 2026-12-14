@@ -1,18 +1,24 @@
+import { createDelivery, runWorker } from "./delivery.js";
 import { openDatabase } from "./database.js";
 import { createApp } from "./app.js";
 
 const pool = openDatabase();
 const production = process.env.NODE_ENV === "production";
-const app = createApp(pool, {
-  production,
-  origin: process.env.APP_ORIGIN,
-  railway: Boolean(process.env.RAILWAY_SERVICE_ID),
-});
 const port = Number(process.env.PORT || 3000);
 const host = process.env.HOST || "127.0.0.1";
 
 try {
   await pool.query("SELECT id FROM users LIMIT 0");
+  const delivery = await createDelivery(pool, {
+    origin: process.env.APP_ORIGIN || "http://127.0.0.1:" + (process.env.PORT || 3000),
+  });
+  const app = createApp(pool, {
+    delivery,
+    production,
+    origin: process.env.APP_ORIGIN,
+    railway: Boolean(process.env.RAILWAY_SERVICE_ID),
+  });
+
   const server = app.listen(port, host, () =>
     console.log("Devaro listening on " + host + ":" + port),
   );
@@ -23,7 +29,12 @@ try {
         .catch(() => console.warn("Undo cleanup delayed")),
     60000,
   ).unref();
-  const shutdown = () => server.close(() => pool.end());
+  const stopWorker = runWorker(pool, delivery);
+  const shutdown = () =>
+    server.close(async () => {
+      await stopWorker();
+      await pool.end();
+    });
   process.once("SIGTERM", shutdown);
   process.once("SIGINT", shutdown);
 } catch (error) {

@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createDelivery } from "../backend/delivery.js";
+import webpush from "web-push";
+import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import pg from "pg";
 import { createApp } from "../backend/app.js";
@@ -21,7 +23,14 @@ try {
   created = true;
   assert.equal((await db.query("SELECT current_schema() AS name")).rows[0].name, schema);
   await initialize(db);
-  server = createApp(db).listen(0, "127.0.0.1");
+  const emailOut = [],
+    pushOut = [];
+  const delivery = await createDelivery(db, {
+    env: {},
+    mail: async (mail) => emailOut.push(mail),
+    sendPush: async (_, message) => pushOut.push(message),
+  });
+  server = createApp(db, { delivery }).listen(0, "127.0.0.1");
   await once(server, "listening");
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
   const baseURL = "http://127.0.0.1:" + server.address().port;
@@ -69,7 +78,7 @@ try {
   await audit();
   await click("#switch");
   await p.fill("#displayName", "Amara");
-  const signupEmail = randomUUID() + "@example.com";
+  const signupEmail = randomUUID() + "@example.test";
   await p.fill("#email", signupEmail);
   await p.fill("#password", randomUUID());
   await click("#submit");
@@ -173,6 +182,61 @@ try {
   console.log("Calendar, task details, undo, preferences and accessibility passed");
   await click("#reminders");
   await visible(".alarm-empty");
+  await context.grantPermissions(["notifications"], { origin: baseURL });
+  // Register the real worker in Chromium. Substitute the vendor subscription
+  // service and delivery transports so the test cannot contact a real device.
+  await p.evaluate(
+    (data) => {
+      let sub = null;
+      PushManager.prototype.getSubscription = async () => sub;
+      PushManager.prototype.subscribe = async (options) => {
+        if (!options.userVisibleOnly || options.applicationServerKey.length !== 65)
+          throw new Error("Missing key");
+        sub = {
+          toJSON: () => data,
+          unsubscribe: async () => {
+            sub = null;
+            return true;
+          },
+        };
+        return sub;
+      };
+    },
+    {
+      endpoint: "https://fcm.googleapis.com/fcm/send/" + randomUUID(),
+      keys: {
+        auth: randomBytes(16).toString("base64url"),
+        p256dh: webpush.generateVAPIDKeys().publicKey,
+      },
+    },
+  );
+  await click("#delivery summary");
+  await click("#push-toggle");
+  await visible("#push-test");
+  assert.equal(
+    await p.evaluate(
+      async () => new URL((await navigator.serviceWorker.ready).active.scriptURL).pathname,
+    ),
+    "/sw.js",
+  );
+  await click("#push-test");
+  await p.waitForFunction(() =>
+    document.querySelector("#delivery-status").textContent.includes("accepted"),
+  );
+  assert.equal(pushOut[0].kind, "test");
+  await click("#email-toggle");
+  await visible("#email-pin");
+  await p.fill("#email-pin", emailOut[0].text.match(/\b\d{8}\b/)[0]);
+  await click("#email-confirm");
+  await p.waitForFunction(
+    () => document.querySelector("#email-toggle").textContent === "Turn off email",
+  );
+  await audit();
+  await click("#email-toggle");
+  await click("#push-toggle");
+  await p.waitForFunction(() => document.querySelector("#push-test").hidden);
+  await click("#delivery summary");
+  console.log("Worker registration, push controls and verified email opt-in passed");
   await p.keyboard.press("Escape");
   await click("#add");
   await p.fill("[name=label]", "Monthly check-in");

@@ -1,0 +1,85 @@
+#delivery {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  border-radius: 14px;
+  margin-top: 14px;
+  padding: 0 15px;
+}
+#delivery summary {
+  cursor: pointer;
+  padding: 13px 0;
+  font-size: 14px;
+  font-weight: 660;
+}
+#delivery-summary {
+  float: right;
+  color: var(--accent);
+  font-size: 12px;
+}
+.delivery-row {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+.delivery-row h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  letter-spacing: -0.02em;
+}
+.delivery-row p,
+#delivery-status {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.delivery-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.delivery-actions:has(> button:only-child[hidden]) {
+  display: none;
+}
+#delivery button {
+  padding: 8px 11px;
+  color: var(--accent);
+  border: 1px solid var(--line);
+  font-size: 13px;
+  background: var(--paper);
+  min-height: 36px;
+}
+#delivery button:first-child:not(:disabled),
+#delivery #email-confirm {
+  background: var(--primary);
+  color: var(--primaryText);
+}
+#delivery #email-pin {
+  font-family: inherit;
+  width: 124px;
+  flex: 1;
+  max-width: 160px;
+  letter-spacing: 0.08em;
+  font-size: 16px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  padding: 6px 8px;
+}
+#verify-email {
+  margin-top: 10px;
+}
+#delivery button:hover {
+  border-color: var(--accent);
+}
+#delivery-status:not(:empty),
+#delivery-retry {
+  margin-bottom: 12px;
+}
+@media (max-width: 420px) {
+  #delivery-summary:not(:empty) {
+    display: block;
+    float: none;
+    padding-top: 5px;
+  }
+}

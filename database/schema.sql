@@ -66,4 +66,47 @@ CREATE TABLE IF NOT EXISTS deletions (
   expires_at timestamptz NOT NULL DEFAULT now() + interval '60 seconds'
 );
 CREATE INDEX IF NOT EXISTS deletions_expiry ON deletions(expires_at);
+-- The preview has a private, persistent PostgreSQL volume. Keep VAPID identity
+-- stable through deploys. Only the public key is returned to browsers.
+CREATE TABLE IF NOT EXISTS push_identity (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK(singleton),
+  public_key text NOT NULL,
+  private_key text NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS reminder_channels (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK (kind IN ('email','push')),
+  enabled_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  session_hash text UNIQUE REFERENCES sessions(token_hash) ON DELETE CASCADE,
+  endpoint_hash text UNIQUE,
+  subscription jsonb,
+  unsubscribe_key uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  CHECK ((kind='email' AND session_hash IS NULL AND endpoint_hash IS NULL AND subscription IS NULL)
+    OR (kind='push' AND session_hash IS NOT NULL AND endpoint_hash IS NOT NULL AND subscription IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS one_email_per_account ON reminder_channels(user_id) WHERE kind='email';
+CREATE INDEX IF NOT EXISTS channel_owner ON reminder_channels(user_id);
+
+CREATE TABLE IF NOT EXISTS reminder_verifications (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  code_hash text NOT NULL,
+  attempts integer NOT NULL DEFAULT 0,
+  requested_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- Retain receipts across a delete/undo of the same task. An edited time,
+-- a snooze or a new occurrence uses a different delivery key.
+CREATE TABLE IF NOT EXISTS reminder_deliveries (
+  channel_id uuid NOT NULL REFERENCES reminder_channels(id) ON DELETE CASCADE,
+  task_id uuid NOT NULL,
+  due_at timestamptz NOT NULL,
+  attempts integer NOT NULL DEFAULT 1,
+  retry_at timestamptz,
+  sent_at timestamptz,
+  PRIMARY KEY(channel_id,task_id,due_at)
+);
+CREATE INDEX IF NOT EXISTS receipts_expiry ON reminder_deliveries(due_at);
+CREATE INDEX IF NOT EXISTS scheduled_by_list ON tasks(list_id) WHERE NOT done AND schedule ? 'reminder';
 COMMIT;

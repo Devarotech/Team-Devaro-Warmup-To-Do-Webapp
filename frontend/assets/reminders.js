@@ -37,7 +37,7 @@ export function scheduleFields(fields, item, today) {
     due.required = enabled || repeat.value !== "none";
     if (due.required && !due.value && [repeat, offset].includes(event?.target)) due.value = today;
     time.disabled = $("#remind-time-field").hidden = $("#zone-note").hidden = !enabled;
-    $("#zone-note").textContent = "In-app reminder · " + zone.replaceAll("_", " ");
+    $("#zone-note").textContent = "Reminder time · " + zone.replaceAll("_", " ");
     const anchor =
       due.value === item.dueDate && repeat.value === old?.repeat ? old.anchorDay : null;
     const next = nextDue(due.value, repeat.value, anchor);
@@ -222,6 +222,7 @@ export function setupReminders({ openTask, change }) {
   bell.onclick = banner.onclick = () => {
     status.textContent = "";
     center.showModal();
+    center.scrollTop = 0;
     refresh();
   };
   $("#close-reminders").onclick = () => center.close();

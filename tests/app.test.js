@@ -3,6 +3,12 @@ import assert from "node:assert/strict";
 import { once } from "node:events";
 import { randomUUID } from "node:crypto";
 import pg from "pg";
+import { createDelivery, deliverDue, mailTransport } from "../backend/delivery.js";
+import webpush from "web-push";
+import { randomBytes } from "node:crypto";
+const emails = [],
+  alerts = [];
+let delivery;
 import { createApp } from "../backend/app.js";
 import { initialize, openDatabase } from "../backend/database.js";
 
@@ -26,7 +32,12 @@ before(async () => {
   assert.equal(rows[0].name, schema);
   await initialize(db);
   await initialize(db);
-  server = createApp(db).listen(0, "127.0.0.1");
+  delivery = await createDelivery(db, {
+    origin: "https://devaro.example.org",
+    mail: async (m) => emails.push(m),
+    sendPush: async (...args) => alerts.push(args),
+  });
+  server = createApp(db, { delivery }).listen(0, "127.0.0.1");
   await once(server, "listening");
   base = "http://127.0.0.1:" + server.address().port;
 });
@@ -565,4 +576,179 @@ test("Invalid schedules never change saved tasks or accept client delivery state
     ...reminder,
     at: "2029-12-30T11:30:00.000Z",
   });
+});
+
+async function deliveryAccount() {
+  const visit = browser(),
+    data = { ...account(), email: randomUUID() + "@example.test" };
+  await visit("POST", "/api/auth/signup", data, 201);
+  const { accountId } = await visit("GET", "/api/lists");
+  const headers = { "X-Account": accountId };
+  const settings = (method, path = "", body, expected = 200) =>
+    visit(method, "/api/notifications" + path, body, expected, headers);
+  const accountKey = webpush.generateVAPIDKeys();
+  const subscription = {
+    endpoint: "https://fcm.googleapis.com/fcm/send/" + randomUUID(),
+    keys: { auth: randomBytes(16).toString("base64url"), p256dh: accountKey.publicKey },
+  };
+  return { visit, settings, data, accountId, subscription };
+}
+
+test("Push opt-in is session scoped, rejects unknown services and uses a persistent public key", async () => {
+  const { visit, settings, subscription, accountId } = await deliveryAccount();
+  const other = await deliveryAccount();
+  const config = await settings("GET");
+  assert.equal(config.publicKey, (await createDelivery(db, { mail: null })).publicKey);
+  assert.equal(config.pushEnabled, false);
+  assert.equal(config.privateKey, undefined);
+  await visit("POST", "/api/notifications/push", subscription, 401, {
+    "X-Account": other.accountId,
+  });
+  await settings(
+    "POST",
+    "/push",
+    { ...subscription, endpoint: "https://example.org/something" },
+    400,
+  );
+  await settings("POST", "/push", { ...subscription, keys: { auth: "bad" } }, 400);
+  const enabled = await settings("POST", "/push", subscription);
+  assert.equal(enabled.pushEnabled, true);
+  assert.equal((await other.settings("GET")).pushEnabled, false);
+  await other.settings("POST", "/push", subscription, 409);
+  await settings("POST", "/push/test", {});
+  assert.equal(alerts.at(-1)[1].kind, "test");
+  await settings("DELETE", "/push", {});
+  assert.equal((await settings("GET")).pushEnabled, false);
+  await settings("POST", "/push", subscription);
+  await visit("POST", "/api/auth/logout", {});
+  assert.equal(
+    (await db.query("SELECT 1 FROM reminder_channels WHERE user_id=$1", [accountId])).rowCount,
+    0,
+  );
+});
+
+test("Delivery verifies the signed-in address, honors snoozes and prevents duplicates across restarts", async () => {
+  const { visit, settings, data, accountId, subscription } = await deliveryAccount();
+  const create =
+    "/api/lists/" + (await visit("POST", "/api/lists", { name: "Home" }, 201)).changedId + "/tasks";
+  await settings("POST", "/push", subscription);
+  await settings("POST", "/email/code", { email: "unrelated@example.test" });
+  const verification = emails.at(-1);
+  assert.equal(verification.to, data.email);
+  const code = verification.text.match(/\b\d{8}\b/)[0];
+  await settings("POST", "/email/verify", { code: "bad" }, 400);
+  assert.equal((await settings("GET")).emailEnabled, false);
+  await settings("POST", "/email/verify", { code });
+  await settings("POST", "/email/verify", { code }, 400);
+  const createTask = async (label) =>
+    (
+      await visit(
+        "POST",
+        create,
+        {
+          label,
+          dueDate: "2025-01-01",
+          schedule: { reminder: { time: "09:00", zone: "Africa/Lagos", daysBefore: 0 } },
+        },
+        201,
+      )
+    ).changedId;
+  const at = async (id, minutes) =>
+    db.query(
+      `UPDATE tasks SET schedule=jsonb_set(schedule,'{reminder,at}',
+    to_jsonb(date_trunc('milliseconds',now())+$2::int*interval '1 minute')) WHERE id=$1`,
+      [id, minutes],
+    );
+  const id = await createTask("Prepare slides");
+  const dismissed = await createTask("Dismissed"),
+    completed = await createTask("Done"),
+    snoozed = await createTask("Later"),
+    removed = await createTask("Deleted");
+  const path = (id) => "/api/tasks/" + id;
+  for (const task of [id, dismissed, completed, snoozed, removed]) await at(task, -1);
+  await visit("POST", path(dismissed) + "/reminder", { action: "dismiss" });
+  await visit("PATCH", path(completed), { done: true });
+  await visit("POST", path(snoozed) + "/reminder", { action: "snooze" });
+  await visit("DELETE", path(removed), {});
+  // Opt-in cannot send a backlog of previously overdue tasks.
+  assert.equal(await deliverDue(db, delivery), 0);
+  await db.query(
+    "UPDATE reminder_channels SET enabled_at=now()-interval '5 minutes' WHERE user_id=$1",
+    [accountId],
+  );
+  const count = alerts.length,
+    mailCount = emails.length;
+  await Promise.all([deliverDue(db, delivery), deliverDue(db, delivery)]);
+  assert.equal(alerts.length, count + 1);
+  assert.equal(emails.length, mailCount + 1);
+  const [sub, payload, topic] = alerts.at(-1);
+  assert.deepEqual(subscription, sub);
+  assert.ok(!JSON.stringify(payload).includes("Prepare slides"));
+  const request = webpush.generateRequestDetails(sub, JSON.stringify(payload), {
+    vapidDetails: { ...webpush.generateVAPIDKeys(), subject: "https://devaro.example.org" },
+    topic,
+  });
+  assert.equal(request.headers["Content-Encoding"], "aes128gcm");
+  const mail = emails.at(-1);
+  assert.match(mail.text, /Prepare slides/);
+  assert.equal(mail.to, data.email);
+  const token = mail.text.split("/unsubscribe#")[1];
+  assert.equal(await deliverDue(db, delivery), 0);
+  await browser()("POST", "/api/notifications/unsubscribe", { token });
+  assert.equal((await settings("GET")).emailEnabled, false);
+  // A snoozed reminder is eligible again only after the new scheduled instant.
+  await db.query(
+    `UPDATE tasks SET schedule=jsonb_set(schedule,'{reminder,snoozedUntil}',to_jsonb(date_trunc('milliseconds',now())-interval '1 second')) WHERE id=$1`,
+    [snoozed],
+  );
+  const transient = {
+    ...delivery,
+    push: async () => {
+      throw Object.assign(new Error("simulated"), { statusCode: 503 });
+    },
+  };
+  assert.equal(await deliverDue(db, transient), 1);
+  assert.equal(await deliverDue(db, delivery), 0);
+  await db.query("UPDATE reminder_deliveries SET retry_at=now() WHERE task_id=$1", [snoozed]);
+  assert.equal(await deliverDue(db, delivery), 1);
+  assert.equal(emails.length, mailCount + 1);
+  assert.equal(alerts.length, count + 2);
+  await at(id, -2);
+  const gone = {
+    ...delivery,
+    push: async () => {
+      throw Object.assign(new Error("expired"), { statusCode: 410 });
+    },
+  };
+  assert.equal(await deliverDue(db, gone), 1);
+  assert.equal((await settings("GET")).pushEnabled, false);
+});
+
+test("Resend and SendGrid accept the correct reminder envelope without a real email", async () => {
+  assert.equal(mailTransport({}), null);
+  const envelope = {
+    to: "owner@example.test",
+    key: "id-123",
+    subject: "Notification",
+    text: "A reminder",
+  };
+  for (const key of ["RESEND_API_KEY", "SENDGRID_API_KEY"]) {
+    let target;
+    const post = async (url, options) => {
+      target = { url, ...options, content: JSON.parse(options.body) };
+      return { ok: true };
+    };
+    const transport = mailTransport({ [key]: "test", REMINDER_FROM: "team@example.test" }, post);
+    await transport(envelope);
+    assert.equal(target.method, "POST");
+    if (key === "SENDGRID_API_KEY") {
+      assert.equal(target.url, "https://api.sendgrid.com/v3/mail/send");
+      assert.equal(target.content.personalizations[0].to[0].email, envelope.to);
+      assert.equal(target.content.content[0].value, envelope.text);
+    } else {
+      assert.equal(target.url, "https://api.resend.com/emails");
+      assert.equal(target.headers["Idempotency-Key"], envelope.key);
+      assert.equal(target.content.to[0], envelope.to);
+    }
+  }
 });

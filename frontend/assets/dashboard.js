@@ -1,3 +1,4 @@
+import { setupDelivery } from "./notifications.js";
 import { setupReminders, scheduleFields, scheduleTags } from "./reminders.js";
 import { nextDue } from "./schedule.js";
 import { accountChanged, request } from "./api.js";
@@ -77,6 +78,7 @@ function restored(op, error) {
     $("#dialog-error").textContent = error + " Check for an existing copy before adding it.";
   } else notice(error);
 }
+const delivery = setupDelivery();
 const reminders = setupReminders({
   openTask,
   change: (id, action) => sync.save("/tasks/" + id + "/reminder", "POST", { action }),
@@ -167,6 +169,7 @@ function render(state) {
   $("#loading").hidden = true;
   $("#dashboard").hidden = false;
   reminders.update(tasks);
+  delivery.bind(data);
   paint();
 }
 function navButton(id, title, graphic, count) {

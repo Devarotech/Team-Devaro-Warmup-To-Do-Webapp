@@ -18,7 +18,7 @@ Team Devaro’s ATF warm-up is a private task manager built with browser JavaScr
 - The ring counts completed tasks due today. The bars show tasks still marked complete by their last completion date over the past seven local dates. Reopened or removed tasks leave the chart. Next deadlines shows the three nearest open tasks due today or later.
 - Select the palette to set an accent or photo for this account on this browser. Theme and sidebar preferences are per device. The app respects reduced-motion preferences.
 
-## Recurring tasks and in-app reminders
+## Recurring tasks and reminders
 
 Start with **Add task** or open an existing task. Pick a due date, then use **Repeat** and **Remind me** together or independently. If you choose either option without a due date, the editor suggests today.
 
@@ -27,9 +27,28 @@ Start with **Add task** or open an existing task. Pick a due date, then use **Re
 - Each completion advances one scheduled date, including overdue dates. A monthly task due on January 31 falls on the last day of February and returns to March 31. February 29 follows the same rule in non-leap years.
 - Set a reminder on the due date or one, two or seven days earlier. The time zone shown in the editor is retained across devices. The bell shows reminder times in the viewing device’s local time.
 - Open the bell to see due, upcoming and dismissed reminders. Choose **Snooze 10 min** or **Dismiss**. Expand **Dismissed** to restore one. Editing the scheduled date or reminder time resets a dismissal. The next occurrence always gets a fresh reminder.
-- Reminders appear in the dashboard while it is open or when you next visit. They do not send email or system notifications. A closed browser will not alert you.
+- In-app reminders are always on. Open the bell and expand **Push & email** to manage other delivery options. These start with future reminders, including the next snooze or recurring occurrence.
 
 The ATF video covers the original 3.0 workflow. To try scheduling, create a weekly task due today and choose a reminder time that has just passed. Open the bell, snooze the reminder, then complete the task and check the following week in Calendar.
+
+### Background push
+
+1. On your own device, sign in over HTTPS and open the bell → **Push & email** → **Enable push**. Choose **Allow** in your browser. On iPhone or iPad running iOS or iPadOS 16.4 or later, first use Safari’s **Share → Add to Home Screen**, then open Devaro from the new icon.
+2. Choose **Send test**. Set a future reminder and close the tab to try background delivery. The operating system and browser must allow notifications and background activity. A device that is offline, in Focus mode or running a stopped browser may delay or miss alerts.
+3. Click an alert to open the reminder panel. Task titles stay off the lock screen. Choose **Turn off push** to stop alerts on this browser. Signing out, resetting the password or reaching session expiry also stops delivery. Enable it again after signing back in.
+
+Railway’s public HTTPS address is sufficient. The server generates the Web Push signing keys once and stores them in the private PostgreSQL database. Only the public key reaches the browser. Set an optional `VAPID_SUBJECT` to an HTTPS contact URL or `mailto:` address. Protect database backups like other credentials.
+
+### Optional email delivery
+
+Email controls require a sender. In the **3.0 app service** on Railway, add the following private variables for one of these providers and deploy the changes. Keep keys out of Git and the browser.
+
+- **Testing without a domain** — Verify an individual email address in [SendGrid Single Sender Verification](https://app.sendgrid.com/settings/sender_auth/senders) and confirm the link in that inbox. Create a [restricted API key](https://app.sendgrid.com/settings/api_keys) with Mail Send permission. Use the verified address alone as `REMINDER_FROM` and the key as `SENDGRID_API_KEY`. Free mailbox providers can filter or reject mail sent this way. Use an authenticated domain for production.
+- **Resend** — Set `RESEND_API_KEY` and `REMINDER_FROM` for a verified domain. The server also accepts an existing `RECOVERY_FROM` as a fallback. Resend’s test sender only delivers to the Resend account owner. When both providers are configured, reminders use SendGrid.
+
+Sign up with an inbox you control. Open the bell → **Push & email** → **Verify email** and enter the eight-digit code within 15 minutes. The shared demo account uses a fictional address. Verified users receive the task title and a link back to the dashboard even after signing out. Choose **Turn off email** or follow the unsubscribe link in a reminder to stop delivery.
+
+The Express process checks PostgreSQL about every 20 seconds. It rechecks task state before delivery and skips completed, deleted and dismissed tasks. It records delivery attempts per reminder and channel, retries temporary failures and removes expired subscriptions. After a restart it can catch up on eligible reminders up to 24 hours old. Providers may delay or reject messages. The test suites simulate external providers so they can run without secrets or real recipients.
 
 ## Account recovery
 
