@@ -39,6 +39,18 @@ The ATF video covers the original 3.0 workflow. To try scheduling, create a week
 
 Each future alert becomes a one-minute event marked free and private. Calendar apps display it in their local time zone. The file contains the current occurrence of each selected task. Edits, completions, new repeats and snoozes made after download do not sync. Remove outdated events before importing a replacement to avoid duplicates.
 
+### Subscribe to changing reminders
+
+1. Open the bell → **Calendar reminders → Subscribe**. The link covers all upcoming reminders. Leave **Include task titles in the subscription** unchecked to show only times and the label **Devaro reminder**.
+2. Choose **Create private link** and then **Copy link**. Save it before closing the panel. Anyone with this link can read the subscribed calendar without signing in. Only give it to a trusted calendar service.
+3. Add the link in your calendar app. In Google Calendar on a computer, choose **Other calendars → + → From URL**. In iPhone Calendar, choose **Calendars → Add Calendar → Add Subscription Calendar**. In Outlook on the web, choose **Add calendar → Subscribe from web**.
+
+Each refresh reflects edits and snoozes. Completed, dismissed, deleted and past reminders drop out. A recurring task’s next occurrence appears when it is created. Check your calendar’s alert settings. Clients decide when to refresh and some ignore alarms, so use push for time-sensitive alerts. A downloaded file and a subscription can produce duplicate alerts if both are kept.
+
+There is one active link per account. Signing out leaves it active. To stop access, use **Revoke link → Confirm revoke** and remove the subscription from the calendar app. To change title privacy or replace a lost link, revoke it and create another. Password recovery also revokes the link. Existing copies may remain in a calendar service’s cache.
+
+The app stores only a SHA-256 digest of the random link key. It returns the full link only during creation. Keep URLs with query parameters out of logs and support screenshots. The calendar excludes account details, lists, notes and subtasks.
+
 ### Background push
 
 1. On your own device, sign in over HTTPS and open the bell → **Push & email** → **Enable push**. Choose **Allow** in your browser. On iPhone or iPad running iOS or iPadOS 16.4 or later, first use Safari’s **Share → Add to Home Screen**, then open Devaro from the new icon.

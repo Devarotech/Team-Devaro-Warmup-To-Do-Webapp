@@ -752,3 +752,117 @@ test("Resend and SendGrid accept the correct reminder envelope without a real em
     }
   }
 });
+
+test("Calendar subscription updates across edits, dismissal and completion without disclosing account data", async () => {
+  const { visit, settings, data, accountId } = await deliveryAccount();
+  const { visit: other, settings: otherSettings, accountId: otherId } = await deliveryAccount();
+  await browser()("GET", "/api/notifications/calendar", undefined, 401);
+  await visit("POST", "/api/notifications/calendar", {}, 401, { "X-Account": otherId });
+  assert.deepEqual(await settings("GET", "/calendar"), { subscription: null });
+  await settings("POST", "/calendar", { titles: "yes" }, 400);
+  const { subscription, path } = await settings("POST", "/calendar", {}, 201);
+  assert.equal(subscription.titles, false);
+  assert.match(path, /^\/calendar\/reminders\.ics\?key=[\w-]{43}$/);
+  assert.deepEqual(await settings("GET", "/calendar"), { subscription });
+  await settings("POST", "/calendar", {}, 409);
+  await otherSettings("DELETE", "/calendar", { id: subscription.id }, 409);
+  const {
+    rows: [saved],
+  } = await db.query("SELECT * FROM calendar_subscriptions WHERE user_id=$1", [accountId]);
+  assert.ok(!JSON.stringify(saved).includes(path.split("=")[1]));
+  const read = async () => browser()("GET", path);
+  assert.doesNotMatch(await read(), /BEGIN:VEVENT/);
+  const create = async (client) => {
+    const list = (await client("POST", "/api/lists", { name: "Personal" }, 201)).changedId;
+    const task = await client(
+      "POST",
+      "/api/lists/" + list + "/tasks",
+      {
+        label: "Team call",
+        description: "Hidden agenda",
+        dueDate: "2090-02-04",
+        schedule: { reminder: { time: "09:00", zone: "Africa/Lagos", daysBefore: 0 } },
+      },
+      201,
+    );
+    return "/api/tasks/" + task.changedId;
+  };
+  await create(other);
+  const task = await create(visit);
+  const response = await fetch(base + path);
+  assert.match(response.headers.get("Content-Type"), /^text\/calendar/);
+  assert.match(response.headers.get("Cache-Control"), /no-store/);
+  const etag = response.headers.get("etag");
+  const text = await response.text();
+  assert.equal(text.match(/BEGIN:VEVENT/g).length, 1);
+  assert.match(text, /SUMMARY:Devaro reminder/);
+  assert.match(text, /DTSTART:20900204T080000Z/);
+  assert.doesNotMatch(text, /Personal|Team call|Hidden agenda/);
+  for (const value of [data.email, accountId, subscription.id, task.split("/").at(-1)])
+    assert.ok(!text.includes(value));
+  const conditional = () =>
+    fetch(base + path, { headers: { "If-None-Match": etag, "Cache-Control": "max-age=0" } });
+  assert.equal((await conditional()).status, 304);
+  await visit("PATCH", task, { dueDate: "2090-02-05" });
+  const changed = await conditional();
+  assert.equal(changed.status, 200);
+  const edited = await changed.text();
+  assert.match(edited, /DTSTART:20900205T080000Z/);
+  assert.equal(edited.match(/UID:.+/)[0], text.match(/UID:.+/)[0]);
+  await visit("POST", task + "/reminder", { action: "dismiss" });
+  assert.doesNotMatch(await read(), /BEGIN:VEVENT/);
+  await visit("POST", task + "/reminder", { action: "restore" });
+  assert.match(await read(), /BEGIN:VEVENT/);
+  await visit("PATCH", task, { done: true });
+  assert.doesNotMatch(await read(), /BEGIN:VEVENT/);
+  await settings("DELETE", "/calendar", { id: subscription.id });
+  assert.equal((await conditional()).status, 404);
+  await browser()("GET", "/calendar/reminders.ics", undefined, 404);
+});
+
+test("Calendar titles require fresh consent and a lost or reset link cannot regain access", async () => {
+  const visit = browser(),
+    data = account();
+  const { recoveryCode } = await visit("POST", "/api/auth/signup", data, 201);
+  const { accountId } = await visit("GET", "/api/lists");
+  const manage = (method, body, status = 200) =>
+    visit(method, "/api/notifications/calendar", body, status, { "X-Account": accountId });
+  const old = await manage("POST", {}, 201);
+  await manage("DELETE", { id: old.subscription.id });
+  const link = await manage("POST", { titles: true }, 201);
+  await manage("DELETE", { id: old.subscription.id }, 409);
+  assert.notEqual(link.path, old.path);
+  await browser()("GET", old.path, undefined, 404);
+  const list = (await visit("POST", "/api/lists", { name: "Work" }, 201)).changedId;
+  const task = await visit(
+    "POST",
+    "/api/lists/" + list + "/tasks",
+    {
+      label: "Private task",
+      description: "Internal notes",
+      dueDate: "2091-05-16",
+      schedule: { repeat: "weekly", reminder: { time: "14:00", zone: "UTC", daysBefore: 0 } },
+    },
+    201,
+  );
+  const read = () => browser()("GET", link.path);
+  const initial = await read();
+  assert.match(initial, /SUMMARY:Private task/);
+  assert.doesNotMatch(initial, /Internal notes|RRULE/);
+  const next = await visit("PATCH", "/api/tasks/" + task.changedId, { done: true });
+  const updated = await read();
+  assert.match(updated, /DTSTART:20910523T140000Z/);
+  assert.doesNotMatch(updated, /DTSTART:20910516/);
+  const open = next.lists[0].tasks.find((t) => !t.done);
+  await visit("DELETE", "/api/tasks/" + open.id, {});
+  assert.doesNotMatch(await read(), /BEGIN:VEVENT/);
+  await visit("POST", "/api/auth/logout", {});
+  assert.match(await read(), /BEGIN:VCALENDAR/);
+  await visit("POST", "/api/auth/recover", {
+    email: data.email,
+    code: recoveryCode,
+    password: randomUUID(),
+  });
+  await browser()("GET", link.path, undefined, 404);
+  assert.deepEqual(await manage("GET"), { subscription: null });
+});

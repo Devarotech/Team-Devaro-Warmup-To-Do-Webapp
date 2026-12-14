@@ -109,4 +109,12 @@ CREATE TABLE IF NOT EXISTS reminder_deliveries (
 );
 CREATE INDEX IF NOT EXISTS receipts_expiry ON reminder_deliveries(due_at);
 CREATE INDEX IF NOT EXISTS scheduled_by_list ON tasks(list_id) WHERE NOT done AND schedule ? 'reminder';
+-- One opt-in calendar link per account. Only its digest survives creation.
+CREATE TABLE IF NOT EXISTS calendar_subscriptions (
+  user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  secret_hash text NOT NULL UNIQUE,
+  titles boolean NOT NULL DEFAULT false,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
 COMMIT;

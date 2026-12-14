@@ -33,17 +33,27 @@ function fold(line) {
   return result;
 }
 
-export function calendarFile(tasks, { selection = "all", titles = false, now = Date.now() } = {}) {
+export function calendarFile(
+  tasks,
+  { selection = "all", titles = false, now = Date.now(), subscription = false } = {},
+) {
   const events = remindersFor(tasks, now).upcoming.filter(
     ({ task, at }) => Number.isFinite(at) && (selection === "all" || task.id === selection),
   );
-  if (!events.length) return null;
+  // Subscribers need an empty calendar to clear the last removed event.
+  if (!events.length && !subscription) return null;
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Team Devaro//Devaro Tasks 3.0//EN",
     "CALSCALE:GREGORIAN",
   ];
+  if (subscription)
+    lines.push(
+      "X-WR-CALNAME:Devaro reminders",
+      "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
+      "X-PUBLISHED-TTL:PT1H",
+    );
   for (const { task, at } of events) {
     // Devaro creates the next occurrence on completion. Export only this one.
     const title = titles ? calendarText(task.label) : "Devaro reminder";
@@ -71,8 +81,8 @@ export function calendarFile(tasks, { selection = "all", titles = false, now = D
 export function setupCalendarExport(center, status, getTasks, when) {
   const panel = center.querySelector("#calendar-export");
   const choose = panel.querySelector("select");
-  const titles = panel.querySelector("input");
-  const download = panel.querySelector("button");
+  const titles = panel.querySelector("#calendar-options input");
+  const download = panel.querySelector("#calendar-download");
   const empty = panel.querySelector("#calendar-empty");
   const result = panel.querySelector("#calendar-result");
   function update(upcoming) {

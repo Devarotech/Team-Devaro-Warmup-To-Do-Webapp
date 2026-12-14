@@ -285,20 +285,102 @@
       </details>
       <details id="calendar-export">
         <summary>Calendar reminders <span id="calendar-count"></span></summary>
-        <p id="calendar-empty">
-          Set a future reminder on a task or snooze one that’s due to add it to your calendar.
-        </p>
-        <div id="calendar-options" hidden>
-          <p>
-            Import the file into your calendar for alerts. Later edits and new repeats won’t sync.
-          </p>
-          <label for="calendar-choice">Reminders to download</label>
-          <select id="calendar-choice"></select>
-          <label class="calendar-privacy"
-            ><input type="checkbox" autocomplete="off" />Include task titles</label
+        <div class="calendar-modes" role="group" aria-label="Calendar options">
+          <button
+            type="button"
+            id="mode-download"
+            aria-controls="calendar-once"
+            aria-pressed="true"
           >
-          <button type="button" id="calendar-download">Download .ics file</button>
-          <p id="calendar-result" role="status"></p>
+            Download
+          </button>
+          <button
+            type="button"
+            id="mode-subscribe"
+            aria-controls="calendar-feed"
+            aria-pressed="false"
+          >
+            Subscribe
+          </button>
+        </div>
+        <div id="calendar-once">
+          <p id="calendar-empty">
+            Set a future reminder on a task or snooze one that’s due to add it to your calendar.
+          </p>
+          <div id="calendar-options" hidden>
+            <p>
+              Import the file into your calendar for alerts. Later edits and new repeats won’t sync.
+            </p>
+            <label for="calendar-choice">Reminders to download</label>
+            <select id="calendar-choice"></select>
+            <label class="calendar-privacy"
+              ><input type="checkbox" autocomplete="off" />Include task titles</label
+            >
+            <button type="button" id="calendar-download">Download .ics file</button>
+            <p id="calendar-result" role="status"></p>
+          </div>
+        </div>
+        <div id="calendar-feed" hidden>
+          <p>
+            Follow all upcoming reminders in a read-only calendar. Your calendar app controls
+            refresh times and may take hours to show changes.
+          </p>
+          <div id="feed-new" hidden>
+            <p>
+              Anyone with the link can see reminder times, including future ones. Keep the link
+              private.
+            </p>
+            <label class="calendar-privacy"
+              ><input id="feed-titles" type="checkbox" autocomplete="off" />Include task titles in
+              the subscription</label
+            >
+            <button type="button" id="feed-create">Create private link</button>
+          </div>
+          <div id="feed-active" hidden>
+            <p id="feed-scope"></p>
+            <div id="feed-secret" hidden>
+              <label for="feed-url">Private link</label>
+              <div class="feed-copy">
+                <input id="feed-url" readonly autocomplete="off" spellcheck="false" />
+                <button type="button" id="feed-copy">Copy link</button>
+              </div>
+              <p>Save this link now. It’s shown only once.</p>
+            </div>
+            <p id="feed-previous">
+              To get a new link or change title privacy, revoke this one first.
+            </p>
+            <details id="feed-guide">
+              <summary>How to subscribe</summary>
+              <p>
+                <strong>Google Calendar</strong> — In a computer browser, open Other calendars → + →
+                From URL. Paste the link and select Add calendar.
+              </p>
+              <p>
+                <strong>iPhone or iPad</strong> — In Calendar, choose Calendars → Add Calendar → Add
+                Subscription Calendar, then paste the link.
+              </p>
+              <p>
+                <strong>Outlook on the web</strong> — Choose Add calendar → Subscribe from web and
+                paste the link.
+              </p>
+              <p>
+                Check your calendar’s alert settings. Keep push on for time-sensitive reminders.
+              </p>
+            </details>
+            <button id="feed-revoke" type="button">Revoke link</button>
+            <div id="feed-confirm" hidden>
+              <p>
+                This stops updates for everyone using this link. Existing copies may remain in
+                calendar apps.
+              </p>
+              <div class="delivery-actions">
+                <button id="feed-keep" type="button">Keep link</button>
+                <button id="feed-stop" type="button">Confirm revoke</button>
+              </div>
+            </div>
+          </div>
+          <p id="feed-status" role="status"></p>
+          <button id="feed-retry" type="button" hidden>Refresh status</button>
         </div>
       </details>
       <div id="alarm-items"></div>

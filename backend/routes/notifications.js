@@ -1,3 +1,4 @@
+import { calendarSettings } from "./calendar.js";
 import { createHash, ECDH, randomInt, randomUUID } from "node:crypto";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -68,6 +69,7 @@ export function notifications(pool, delivery) {
       throw new RequestError(401, "Please reload and sign in again.");
     next();
   });
+  router.use("/calendar", calendarSettings(pool));
   async function settings(req, res) {
     const {
       rows: [state],

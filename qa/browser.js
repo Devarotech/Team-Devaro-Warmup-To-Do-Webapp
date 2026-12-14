@@ -188,10 +188,10 @@ try {
   console.log("Calendar, task details, undo, preferences and accessibility passed");
   await click("#reminders");
   await visible(".alarm-empty");
-  await click("#calendar-export summary");
+  await click("#calendar-export > summary");
   await visible("#calendar-empty");
   assert.equal(await p.isVisible("#calendar-download"), false);
-  await click("#calendar-export summary");
+  await click("#calendar-export > summary");
   await context.grantPermissions(["notifications"], { origin: baseURL });
   assert.equal(await p.evaluate(() => window.Notification?.permission), "granted");
   // Register the real worker in Chromium. Substitute the vendor subscription
@@ -271,7 +271,7 @@ try {
   await visible("#alarm-items .upcoming");
   assert.match(await p.innerText(".alarm-detail"), /Snoozed/);
   await p.setViewportSize({ width: 320, height: 710 });
-  await click("#calendar-export summary");
+  await click("#calendar-export > summary");
   await visible("#calendar-download");
   await p.locator("#calendar-choice option").nth(1).waitFor({ state: "attached" });
   assert.match(await p.innerText("#calendar-count"), /1 upcoming/);
@@ -295,16 +295,58 @@ try {
   assert.match(await p.innerText("#calendar-result"), /devaro-reminders.ics/);
   assert.doesNotMatch(privateFile, /Monthly check-in/);
   await p.selectOption("#calendar-choice", { index: 1 });
-  await p.check("#calendar-export input");
+  await p.check("#calendar-options input");
   const namedFile = await downloadCalendar();
   assert.match(namedFile, /SUMMARY:Monthly check-in\r\n/);
   await click("#close-reminders");
   await click("#reminders");
-  await click("#calendar-export summary");
+  await click("#calendar-export > summary");
   await visible("#calendar-download");
-  assert.equal(await p.isChecked("#calendar-export input"), false);
+  assert.equal(await p.isChecked("#calendar-options input"), false);
   await p.setViewportSize({ width: 1366, height: 840 });
   console.log("Mobile calendar downloads and privacy reset passed");
+  await p.setViewportSize({ width: 320, height: 710 });
+  await click("#mode-subscribe");
+  await visible("#feed-create");
+  assert.equal(await p.isChecked("#feed-titles"), false);
+  await audit();
+  await click("#feed-create");
+  await visible("#feed-url");
+  const url = await p.inputValue("#feed-url");
+  const subscribed = await p.request.get(url);
+  assert.equal(subscribed.status(), 200);
+  const subscribedText = await subscribed.text();
+  assert.match(subscribedText, /BEGIN:VALARM/);
+  assert.doesNotMatch(subscribedText, /Monthly check-in/);
+  await click("#feed-guide summary");
+  await audit();
+  assert.ok(
+    await p.evaluate(() => {
+      const el = document.querySelector("#alarm-center");
+      return el.scrollWidth <= el.clientWidth;
+    }),
+    "Subscription fits on a phone",
+  );
+  await click("#feed-copy");
+  await p.waitForFunction(() =>
+    /Link copied|Copy the selected/.test(document.querySelector("#feed-status").textContent),
+  );
+  await click("#close-reminders");
+  await p.waitForFunction(() => !document.querySelector("#feed-url").value);
+  await click("#reminders");
+  await click("#calendar-export > summary");
+  await click("#mode-subscribe");
+  await visible("#feed-previous");
+  assert.equal(await p.inputValue("#feed-url"), "");
+  await click("#feed-revoke");
+  await click("#feed-keep");
+  assert.equal((await p.request.get(url)).status(), 200);
+  await click("#feed-revoke");
+  await click("#feed-stop");
+  await visible("#feed-create");
+  assert.equal((await p.request.get(url)).status(), 404);
+  await p.setViewportSize({ width: 1366, height: 840 });
+  console.log("Calendar subscription, link privacy, mobile layout, copy and revocation passed");
   await p.reload();
   await visible(".schedule-tags");
   await click("#reminders");

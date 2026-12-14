@@ -47,11 +47,9 @@ export function recoveryRoutes(router, pool, secure, hashPassword, send) {
     WHERE email=$1 AND (mail_expires IS NULL OR mail_expires < now()+interval '14 minutes')`,
       [email, keyHash(key)],
     );
-    res
-      .status(202)
-      .json({
-        message: "If the account exists, check your email for a code valid for 15 minutes.",
-      });
+    res.status(202).json({
+      message: "If the account exists, check your email for a code valid for 15 minutes.",
+    });
     if (rowCount)
       try {
         await send(email, key);
@@ -77,6 +75,7 @@ export function recoveryRoutes(router, pool, secure, hashPassword, send) {
       );
       if (!user) throw new RequestError(400, "The email or recovery key is incorrect or expired.");
       await db.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
+      await db.query("DELETE FROM calendar_subscriptions WHERE user_id=$1", [user.id]);
       return issueSession(db, user.id, req.sessionHash);
     });
     setSession(res, token, secure);

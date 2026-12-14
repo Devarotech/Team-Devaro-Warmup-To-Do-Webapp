@@ -4,6 +4,7 @@ import helmet from "helmet";
 import { fileURLToPath } from "node:url";
 import { sessionLookup } from "./session.js";
 import { accounts } from "./routes/accounts.js";
+import { calendarFeed } from "./routes/calendar.js";
 import { notifications } from "./routes/notifications.js";
 import { lists } from "./routes/lists.js";
 import { RequestError } from "./validation.js";
@@ -45,7 +46,7 @@ export function createApp(
     res.set("Cache-Control", "no-store");
     try {
       await pool.query(
-        "SELECT t.subtasks,t.schedule, d.due_at FROM tasks t CROSS JOIN reminder_deliveries d LIMIT 0",
+        "SELECT t.subtasks,t.schedule, d.due_at, c.titles FROM tasks t CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c LIMIT 0",
       );
       res.json({ ready: true });
     } catch {
@@ -56,6 +57,7 @@ export function createApp(
     res.set("Cache-Control", "no-cache").sendFile("sw.js", { root }),
   );
   app.get("/unsubscribe", (_req, res) => res.sendFile("unsubscribe.html", { root }));
+  app.get("/calendar/reminders.ics", calendarFeed(pool));
   app.get("/demo", (_req, res) => res.sendFile("demo.html", { root }));
   app.use("/assets", express.static(root + "assets"));
   app.use("/fonts", express.static(fonts, { index: false }));

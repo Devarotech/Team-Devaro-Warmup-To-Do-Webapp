@@ -7,7 +7,7 @@
   padding: 0 15px;
 }
 #delivery summary,
-#calendar-export summary {
+#calendar-export > summary {
   cursor: pointer;
   padding: 13px 0;
   font-size: 14px;
@@ -93,8 +93,8 @@
   margin-top: 8px;
 }
 #calendar-options,
-#calendar-empty {
-  border-top: 1px solid var(--line);
+#calendar-empty,
+#calendar-feed {
   padding: 13px 0 15px;
 }
 #calendar-options p:first-child {
@@ -126,7 +126,9 @@
   margin: 0;
   accent-color: var(--primary);
 }
-#calendar-export #calendar-download {
+#calendar-export #calendar-download,
+#calendar-feed #feed-create,
+#calendar-feed #feed-copy {
   background: var(--primary);
   color: var(--primaryText);
   min-height: 40px;
@@ -134,4 +136,89 @@
 }
 #calendar-download:hover {
   text-decoration: underline;
+}
+
+.calendar-modes {
+  display: flex;
+  gap: 4px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 4px;
+}
+.calendar-modes button {
+  flex: 1;
+  font-size: 14px;
+  min-height: 36px;
+  padding: 6px 4px;
+  color: var(--muted);
+}
+.calendar-modes button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--active);
+}
+#calendar-feed p + p,
+#feed-new,
+#feed-previous,
+#feed-active,
+#feed-secret,
+#feed-guide,
+#feed-confirm,
+#feed-status:not(:empty),
+#feed-retry {
+  margin-top: 10px;
+}
+#calendar-feed button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  min-height: 38px;
+  font-size: 14px;
+}
+#calendar-feed button:hover {
+  text-decoration: underline;
+}
+#calendar-feed #feed-scope,
+#calendar-feed #feed-status {
+  font-weight: 650;
+  color: var(--accent);
+}
+.feed-copy {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin: 6px 0;
+}
+#calendar-feed #feed-url {
+  flex: 1;
+  background: var(--paper);
+  padding: 6px 9px;
+  min-height: 40px;
+  font-size: 16px;
+  margin: 0;
+}
+#feed-guide {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+}
+#feed-guide summary {
+  color: var(--accent);
+  cursor: pointer;
+  font-weight: 650;
+}
+#feed-guide[open] summary {
+  margin-bottom: 8px;
+}
+#calendar-feed #feed-revoke,
+#calendar-feed #feed-stop {
+  color: var(--red);
+}
+#feed-revoke {
+  margin-top: 12px;
+}
+@media (max-width: 389px) {
+  .feed-copy {
+    flex-direction: column;
+    align-items: stretch;
+  }
 }

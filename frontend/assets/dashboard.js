@@ -1,3 +1,4 @@
+import { setupCalendarSubscription } from "./calendar-subscription.js";
 import { setupDelivery } from "./notifications.js";
 import { setupReminders, scheduleFields, scheduleTags } from "./reminders.js";
 import { nextDue } from "./schedule.js";
@@ -78,6 +79,7 @@ function restored(op, error) {
     $("#dialog-error").textContent = error + " Check for an existing copy before adding it.";
   } else notice(error);
 }
+setupCalendarSubscription(() => data.accountId);
 const delivery = setupDelivery();
 const reminders = setupReminders({
   openTask,
