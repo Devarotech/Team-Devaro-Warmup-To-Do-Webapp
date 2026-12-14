@@ -45,12 +45,23 @@ try {
   const title = async (text) => p.getByText(text, { exact: true }).first().waitFor();
   const axe = await readFile("node_modules/axe-core/axe.min.js", "utf8");
   async function audit() {
+    await p.evaluate(() =>
+      Promise.all(
+        document
+          .getAnimations()
+          .filter((a) => a.effect.getTiming().iterations !== Infinity)
+          .map((a) => a.finished.catch(() => {})),
+      ),
+    );
     if (!(await p.evaluate(() => Boolean(window.axe)))) await p.evaluate(axe);
     const issues = await p.evaluate(async () => {
       const { violations } = await window.axe.run(document, {
         runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
       });
-      return violations.map((v) => [v.id, v.nodes.slice(0, 3).map((i) => i.target)]);
+      return violations.map((v) => [
+        v.id,
+        v.nodes.slice(0, 3).map((i) => [i.target, i.failureSummary]),
+      ]);
     });
     assert.deepEqual(issues, []);
   }
@@ -160,6 +171,76 @@ try {
   await click('[title="All tasks"]');
   await audit();
   console.log("Calendar, task details, undo, preferences and accessibility passed");
+  await click("#reminders");
+  await visible(".alarm-empty");
+  await p.keyboard.press("Escape");
+  await click("#add");
+  await p.fill("[name=label]", "Monthly check-in");
+  await p.fill("[name=dueDate]", "2025-01-31");
+  await p.selectOption("#repeat", "monthly");
+  await p.selectOption("#remind-day", "1");
+  await p.fill("#remind-time", "08:30");
+  assert.match(await p.innerText(".next-hint"), /Feb 28/);
+  await audit();
+  await save();
+  await visible("#reminder-banner");
+  await click("#reminder-banner");
+  await visible(".alarm-snooze");
+  assert.match(await p.innerText(".alarm-detail"), /Jan 30/);
+  await audit();
+  await click(".alarm-snooze");
+  await visible("#alarm-items .upcoming");
+  assert.match(await p.innerText(".alarm-detail"), /Snoozed/);
+  await p.reload();
+  await visible(".schedule-tags");
+  await click("#reminders");
+  await visible("#alarm-items .upcoming");
+  await click(".alarm-dismiss");
+  await visible(".dismissed summary");
+  await click(".dismissed summary");
+  await click(".alarm-restore");
+  await visible(".alarm-snooze");
+  await click("#close-reminders");
+  const recurring = p.locator(".task").filter({ hasText: "Monthly check-in" });
+  await recurring.locator(".tick").click();
+  await p.waitForFunction(
+    () =>
+      document.querySelectorAll(".task .label").length > 0 &&
+      Array.from(document.querySelectorAll(".task .label")).filter(
+        (b) => b.textContent === "Monthly check-in",
+      ).length === 2,
+  );
+  assert.equal(await recurring.locator(".schedule-tags").count(), 1);
+  await recurring.locator(".schedule-tags").click();
+  assert.equal(await p.inputValue("[name=dueDate]"), "2025-02-28");
+  assert.equal(await p.inputValue("#remind-time"), "08:30");
+  assert.match(await p.innerText(".next-hint"), /Mar 31/);
+  await click("#cancel");
+  await p.setViewportSize({ width: 320, height: 720 });
+  await click("#reminders");
+  await visible(".alarm-snooze");
+  assert.ok(
+    await p.evaluate(() => {
+      const modal = document.querySelector("#alarm-center");
+      return modal.scrollWidth <= modal.clientWidth;
+    }),
+    "Mobile reminders fit",
+  );
+  await click(".alarm-title");
+  await visible("#repeat");
+  assert.ok(
+    await p.evaluate(() => {
+      const modal = document.querySelector("#dialog");
+      return modal.scrollWidth <= modal.clientWidth;
+    }),
+    "Mobile task editor fits",
+  );
+  await p.selectOption("#repeat", "none");
+  await p.selectOption("#remind-day", "");
+  await save();
+  assert.equal(await p.isVisible("#reminder-banner"), false);
+  await p.setViewportSize({ width: 1366, height: 840 });
+  console.log("Repeat preview, reminders, snooze, dismissal, restore and mobile scheduling passed");
   await context.setOffline(true);
   await add("Save when online");
   await visible("#connection");

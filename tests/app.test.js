@@ -156,6 +156,7 @@ test("lists and task edits persist across devices with accurate open counts", as
   assert.ok(position > 0);
   assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    schedule: null,
     description: "",
     subtasks: [],
     id: taskId,
@@ -438,4 +439,130 @@ test("Walkthrough and English captions are public and video requests support see
   assert.equal(clip.status, 206);
   assert.equal(clip.headers.get("content-type"), "video/mp4");
   assert.equal((await clip.arrayBuffer()).byteLength, 64);
+});
+
+test("Completing a series is atomic, retry-safe and preserves monthly anchors and reminder settings", async () => {
+  const visit = browser();
+  await visit("POST", "/api/auth/signup", account(), 201);
+  const { changedId } = await visit("POST", "/api/lists", { name: "Bills" }, 201);
+  const create = "/api/lists/" + changedId + "/tasks";
+  const spec = {
+    repeat: "monthly",
+    reminder: { time: "09:30", daysBefore: 1, zone: "Africa/Lagos" },
+  };
+  const original = await visit(
+    "POST",
+    create,
+    {
+      label: "Pay rent",
+      dueDate: "2027-01-31",
+      priority: "high",
+      description: "Save receipt",
+      subtasks: [{ label: "Verify amount", done: true }],
+      schedule: spec,
+    },
+    201,
+  );
+  const path = "/api/tasks/" + original.changedId;
+  const headers = { "X-Mutation": randomUUID(), "X-Revision": String(original.revision) };
+  const first = await visit("PATCH", path, { done: true }, 200, headers);
+  const retry = await visit("PATCH", path, { done: true }, 200, headers);
+  assert.deepEqual(first.lists, retry.lists);
+  const [old, next] = first.lists[0].tasks;
+  assert.equal(first.lists[0].openCount, 1);
+  assert.equal(old.schedule, null);
+  assert.equal(old.done, true);
+  assert.equal(old.subtasks[0].done, true);
+  assert.equal(next.done, false);
+  assert.equal(next.dueDate, "2027-02-28");
+  assert.equal(next.priority, "high");
+  assert.equal(next.description, "Save receipt");
+  assert.deepEqual(next.subtasks, [{ label: "Verify amount", done: false }]);
+  assert.equal(next.schedule.reminder.at, "2027-02-27T08:30:00.000Z");
+  await visit("PATCH", path, { done: false });
+  const recompleted = await visit("PATCH", path, { done: true });
+  assert.equal(recompleted.lists[0].tasks.length, 2);
+  const second = "/api/tasks/" + next.id;
+  await visit("PATCH", second, { label: "February rent", schedule: spec });
+  const march = (await visit("PATCH", second, { done: true })).lists[0].tasks[2];
+  assert.equal(march.dueDate, "2027-03-31");
+  await visit("PATCH", "/api/tasks/" + march.id, { schedule: null });
+  assert.equal(
+    (await visit("PATCH", "/api/tasks/" + march.id, { done: true })).lists[0].tasks.length,
+    3,
+  );
+});
+
+test("Reminders persist across devices, edits and undo, and stay isolated by account", async () => {
+  const a = browser(),
+    phone = browser(),
+    b = browser(),
+    data = account();
+  await a("POST", "/api/auth/signup", data, 201);
+  await phone("POST", "/api/auth/login", data);
+  await b("POST", "/api/auth/signup", account(), 201);
+  const { changedId } = await a("POST", "/api/lists", { name: "Home" }, 201);
+  const create = "/api/lists/" + changedId + "/tasks";
+  const reminder = { time: "08:00", daysBefore: 0, zone: "America/New_York" };
+  const schedule = { repeat: "weekly", reminder };
+  const initial = await a(
+    "POST",
+    create,
+    { label: "Water plants", dueDate: "2024-03-03", schedule },
+    201,
+  );
+  const task = (state) => state.lists[0].tasks[0];
+  assert.equal(task(initial).schedule.reminder.at, "2024-03-03T13:00:00.000Z");
+  const path = "/api/tasks/" + initial.changedId;
+  const alarm = path + "/reminder";
+  await b("POST", alarm, { action: "dismiss" }, 404);
+  await b("PATCH", path, { schedule: null }, 404);
+  const snoozed = await a("POST", alarm, { action: "snooze" });
+  const time = task(snoozed).schedule.reminder.snoozedUntil;
+  assert.ok(Date.parse(time) > Date.now() + 550000);
+  await a("POST", alarm, { action: "snooze" }, 400);
+  assert.equal(task(await phone("GET", "/api/lists")).schedule.reminder.snoozedUntil, time);
+  await phone("POST", alarm, { action: "dismiss" });
+  const edited = await a("PATCH", path, { schedule, label: "Check plants" });
+  assert.equal(task(edited).schedule.reminder.dismissed, true);
+  const deleted = await a("DELETE", path, {});
+  const restored = await a("POST", "/api/undo/" + deleted.undo.id, {});
+  assert.deepEqual(restored.lists, edited.lists);
+  const reset = await a("POST", alarm, { action: "restore" });
+  assert.equal(task(reset).schedule.reminder.dismissed, undefined);
+  await a("POST", alarm, { action: "dismiss" });
+  const next = (await phone("PATCH", path, { done: true })).lists[0].tasks[1];
+  assert.deepEqual(next.schedule.reminder, { ...reminder, at: "2024-03-10T12:00:00.000Z" });
+  await a("POST", alarm, { action: "snooze" }, 400);
+  const removed = await a("PATCH", "/api/tasks/" + next.id, { dueDate: null });
+  assert.equal(removed.lists[0].tasks[1].schedule, null);
+});
+
+test("Invalid schedules never change saved tasks or accept client delivery state", async () => {
+  const visit = browser();
+  await visit("POST", "/api/auth/signup", account(), 201);
+  const id = (await visit("POST", "/api/lists", { name: "Errands" }, 201)).changedId;
+  const create = "/api/lists/" + id + "/tasks";
+  const reminder = { time: "12:30", daysBefore: 2, zone: "Africa/Lagos" };
+  await visit("POST", create, { label: "No date", schedule: { repeat: "daily" } }, 400);
+  const saved = await visit("POST", create, { label: "Test", dueDate: "2030-01-01" }, 201);
+  const path = "/api/tasks/" + saved.changedId;
+  for (const schedule of [
+    { repeat: "hourly" },
+    [],
+    { repeat: 3 },
+    { reminder: { ...reminder, time: "27:01" } },
+    { reminder: { ...reminder, daysBefore: -2 } },
+    { reminder: { ...reminder, zone: "Not/AZone" } },
+  ]) {
+    await visit("PATCH", path, { schedule }, 400);
+  }
+  assert.deepEqual((await visit("GET", "/api/lists")).lists, saved.lists);
+  const safe = await visit("PATCH", path, {
+    schedule: { reminder: { ...reminder, at: "garbage", dismissed: true } },
+  });
+  assert.deepEqual(safe.lists[0].tasks[0].schedule.reminder, {
+    ...reminder,
+    at: "2029-12-30T11:30:00.000Z",
+  });
 });

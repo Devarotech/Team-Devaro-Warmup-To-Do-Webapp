@@ -1,8 +1,8 @@
 # Devaro Tasks 3.0
 
-[Open the Railway preview](https://devaro-v3-preview-production.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v3)
+[Open the Railway preview](https://devaro-v3-preview-production.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v3-phase-2)
 
-Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v3` in a dedicated Railway service with its own database and persistent volume. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
+Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v3-phase-2` in a dedicated Railway service with its own database and persistent volume. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
 
 [Watch the captioned walkthrough (2m 28s)](https://devaro-v3-preview-production.up.railway.app/demo) or [download the MP4](https://devaro-v3-preview-production.up.railway.app/assets/devaro-tour.mp4).
 
@@ -12,12 +12,24 @@ Team Devaro’s ATF warm-up is a private task manager built with browser JavaScr
 - Choose a dashboard total or date view. Search within the current view using **/** and combine status, priority and due-date filters. **Clear completed** removes only completed tasks visible at confirmation.
 - Drag the dotted handle to reorder. Keyboard users can focus a task and press **Alt + ↑** or **Alt + ↓**. The options menu also offers move buttons.
 - Switch themes with the sun or moon. On a phone the menu opens the lists and account controls.
-
 - Open **Calendar** and select any date to see that day's tasks. The badge counts all tasks due that day. Arrow keys move the selection by a day or a week. New tasks inherit the selected date.
 - Add a description and up to 30 subtasks in the task editor. Expand a checklist to update its steps independently of the parent task. Both notes and subtask names are searchable.
 - Use **Undo** or **Ctrl/⌘ + Z** outside a text field within 60 seconds of the last deletion. This includes a deleted list with all its tasks or a batch of completed tasks. A second deletion replaces the first undo opportunity.
 - The ring counts completed tasks due today. The bars show tasks still marked complete by their last completion date over the past seven local dates. Reopened or removed tasks leave the chart. Next deadlines shows the three nearest open tasks due today or later.
 - Select the palette to set an accent or photo for this account on this browser. Theme and sidebar preferences are per device. The app respects reduced-motion preferences.
+
+## Recurring tasks and in-app reminders
+
+Start with **Add task** or open an existing task. Pick a due date, then use **Repeat** and **Remind me** together or independently. If you choose either option without a due date, the editor suggests today.
+
+- Choose daily, weekdays, weekly, every two weeks, monthly or yearly. The editor previews the next date. Weekdays skips Saturday and Sunday. The first due date is always the date you select.
+- Completing a repeating task saves the finished occurrence and creates the next one in the same list, with its description, priority and a fresh checklist. Reopening an older entry leaves the current repeat untouched. Set **Repeat** to **Does not repeat** on the open occurrence to stop the series.
+- Each completion advances one scheduled date, including overdue dates. A monthly task due on January 31 falls on the last day of February and returns to March 31. February 29 follows the same rule in non-leap years.
+- Set a reminder on the due date or one, two or seven days earlier. The time zone shown in the editor is retained across devices. The bell shows reminder times in the viewing device’s local time.
+- Open the bell to see due, upcoming and dismissed reminders. Choose **Snooze 10 min** or **Dismiss**. Expand **Dismissed** to restore one. Editing the scheduled date or reminder time resets a dismissal. The next occurrence always gets a fresh reminder.
+- Reminders appear in the dashboard while it is open or when you next visit. They do not send email or system notifications. A closed browser will not alert you.
+
+The ATF video covers the original 3.0 workflow. To try scheduling, create a weekly task due today and choose a reminder time that has just passed. Open the bell, snooze the reminder, then complete the task and check the following week in Calendar.
 
 ## Account recovery
 
@@ -30,7 +42,7 @@ Email recovery is optional. A service owner can set `RESEND_API_KEY` and `RECOVE
 Install Node.js 24 LTS, npm and PostgreSQL 17 or later. With a local role that can create databases, run the following in a shell.
 
 ```sh
-git clone --single-branch --branch devaro-v3 https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
+git clone --single-branch --branch devaro-v3-phase-2 https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
 cd Team-Devaro-Warmup-To-Do-Webapp
 npm ci
 createdb devaro_v3
@@ -55,11 +67,11 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Both suites require `TEST_DATABASE_URL` and permission to create a temporary schema. Each suite starts Express locally, uses a unique schema and removes it afterward. Use `CHROMIUM_PATH` to select an existing Chromium executable. GitHub Actions runs both suites with a disposable PostgreSQL 17 service on pushes and pull requests targeting `devaro-v3`.
+Both suites require `TEST_DATABASE_URL` and permission to create a temporary schema. Each suite starts Express locally, uses a unique schema and removes it afterward. Use `CHROMIUM_PATH` to select an existing Chromium executable. GitHub Actions runs both suites with a disposable PostgreSQL 17 service on pushes and pull requests targeting `devaro-v3-phase-2`.
 
 ## Hosting and privacy
 
-The preview deploys only `devaro-v3`. Railway's trial limits led to a single-container deployment in the older project's spare service slot. No tables, credentials or volumes are shared with other versions. Node 24 and PostgreSQL 17 run as separate unprivileged OS users. PostgreSQL uses a private Unix socket with peer authentication. Only Express is public. The startup script initializes a fresh cluster when needed and applies idempotent migrations. Use a single replica with its own persistent volume mounted at `/var/lib/postgresql/data`. Never point this preview at a previous version's database.
+The preview deploys only `devaro-v3-phase-2`. Railway's trial limits led to a single-container deployment in the older project's spare service slot. No tables, credentials or volumes are shared with other versions. Node 24 and PostgreSQL 17 run as separate unprivileged OS users. PostgreSQL uses a private Unix socket with peer authentication. Only Express is public. The startup script initializes a fresh cluster when needed and applies idempotent migrations. Use a single replica with its own persistent volume mounted at `/var/lib/postgresql/data`. Never point this preview at a previous version's database.
 
 Railway builds `Dockerfile` with `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=8080` and `APP_ORIGIN=https://devaro-v3-preview-production.up.railway.app`. The container sets its own internal `DATABASE_URL`. Railway checks `/healthz` for both web and database readiness and retries failed starts up to five times. The entrypoint stops both processes when the container receives a termination signal. A local equivalent can be run without Railway.
 

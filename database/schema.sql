@@ -52,6 +52,10 @@ ALTER TABLE tasks ADD COLUMN IF NOT EXISTS subtasks jsonb NOT NULL DEFAULT '[]'
  CHECK (jsonb_typeof(subtasks)='array' AND jsonb_array_length(subtasks)<=30);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS completed_at timestamptz;
 
+-- Nullable so pre-schedule tasks and deletion snapshots remain restorable.
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS schedule jsonb
+  CHECK (schedule IS NULL OR (jsonb_typeof(schedule)='object' AND due_date IS NOT NULL AND NOT done));
+
 -- At most one short-lived, account-scoped undo snapshot.
 CREATE TABLE IF NOT EXISTS deletions (
   user_id uuid PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,

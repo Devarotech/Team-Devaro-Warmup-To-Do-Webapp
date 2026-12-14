@@ -43,7 +43,7 @@ export function createApp(
   app.get("/healthz", async (_req, res) => {
     res.set("Cache-Control", "no-store");
     try {
-      await pool.query("SELECT subtasks FROM tasks LIMIT 0");
+      await pool.query("SELECT subtasks, schedule FROM tasks LIMIT 0");
       res.json({ ready: true });
     } catch {
       res.status(503).json({ ready: false });

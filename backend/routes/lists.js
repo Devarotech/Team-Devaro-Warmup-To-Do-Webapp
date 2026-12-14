@@ -1,3 +1,4 @@
+import { scheduleFor, nextOccurrence, reminderChange } from "../scheduling.js";
 import { Router } from "express";
 import { transaction } from "../database.js";
 import { RequestError, textField } from "../validation.js";
@@ -92,7 +93,7 @@ async function workspace(db, user) {
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
-        'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
+        'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
       FROM tasks t WHERE t.list_id=l.id
@@ -212,19 +213,28 @@ export function lists(pool) {
   );
   router.post(
     "/lists/:id/tasks",
-    change(
-      `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks)
-    SELECT id,$3,$4,$5,$6,$7 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
-      (id, b) => [
-        id,
-        textField(b.label, "task", 300),
-        date(b.dueDate),
-        priority(b.priority) ?? "medium",
-        description(b.description) ?? "",
-        steps(b.subtasks) ?? "[]",
-      ],
-      201,
-    ),
+    write(async (db, account, id, b) => {
+      const due = date(b.dueDate);
+      const schedule = await scheduleFor(db, b.schedule, due);
+      const {
+        rows: [saved],
+      } = await db.query(
+        `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule)
+        SELECT id,$3,$4,$5,$6,$7,$8 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
+        [
+          account,
+          id,
+          textField(b.label, "task", 300),
+          due,
+          priority(b.priority) ?? "medium",
+          description(b.description) ?? "",
+          steps(b.subtasks) ?? "[]",
+          schedule,
+        ],
+      );
+      if (!saved) throw unavailable();
+      return saved.id;
+    }, 201),
   );
 
   // Reassign only the occupied positions of the visible tasks. A filtered reorder
@@ -272,40 +282,83 @@ export function lists(pool) {
     }),
   );
 
+  async function ownedTask(db, account, id) {
+    const {
+      rows: [task],
+    } = await db.query(
+      `SELECT t.done,t.schedule,to_char(t.due_date,'YYYY-MM-DD') AS due
+       FROM tasks t JOIN lists l ON l.id=t.list_id WHERE l.user_id=$1 AND t.id=$2 FOR UPDATE OF t`,
+      [account, id],
+    );
+    if (!task) throw unavailable();
+    return task;
+  }
+  router.post(
+    "/tasks/:id/reminder",
+    write(async (db, account, id, b) => {
+      const task = await ownedTask(db, account, id);
+      const schedule = reminderChange(task, b.action);
+      await db.query("UPDATE tasks SET schedule=$2 WHERE id=$1", [id, schedule]);
+      return id;
+    }),
+  );
+
   router.patch(
     "/tasks/:id",
-    change(
-      `UPDATE tasks t SET label=coalesce($3,t.label), done=coalesce($4,t.done),
-       due_date=CASE WHEN $5 THEN $6::date ELSE t.due_date END, priority=coalesce($7,t.priority),
-       description=coalesce($9,t.description),subtasks=coalesce($10::jsonb,t.subtasks),
+    write(async (db, account, id, b) => {
+      if (
+        ![
+          "label",
+          "done",
+          "priority",
+          "dueDate",
+          "listId",
+          "description",
+          "subtasks",
+          "schedule",
+        ].some((k) => Object.hasOwn(b, k))
+      )
+        throw new RequestError(400, "Provide task details.");
+      if (b.done !== undefined && typeof b.done !== "boolean")
+        throw new RequestError(400, "Select a valid completion status.");
+      if (b.listId !== undefined && (typeof b.listId !== "string" || !uuid.test(b.listId)))
+        throw unavailable();
+      const old = await ownedTask(db, account, id);
+      const due = b.dueDate === undefined ? old.due : date(b.dueDate);
+      const done = b.done ?? old.done;
+      if (old.done && done && b.schedule != null)
+        throw new RequestError(400, "Reopen this task to schedule it.");
+      const requested = b.schedule === undefined ? (due ? old.schedule : null) : b.schedule;
+      const schedule = await scheduleFor(db, requested, due, old.schedule, old.due);
+      const {
+        rows: [saved],
+      } = await db.query(
+        `UPDATE tasks t SET label=coalesce($3,t.label),done=$4,
+       due_date=$5,priority=coalesce($6,t.priority),list_id=coalesce($7::uuid,t.list_id),
+       description=coalesce($8,t.description),subtasks=coalesce($9::jsonb,t.subtasks),
        completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
-       list_id=coalesce($8::uuid,t.list_id)
-     FROM lists l WHERE l.user_id=$1 AND l.id=t.list_id AND t.id=$2
-       AND ($8::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$8 AND dest.user_id=$1)) RETURNING t.id`,
-      (id, b) => {
-        if (
-          !["label", "done", "priority", "dueDate", "listId", "description", "subtasks"].some((k) =>
-            Object.hasOwn(b, k),
-          )
-        )
-          throw new RequestError(400, "Provide task details.");
-        if (b.done !== undefined && typeof b.done !== "boolean")
-          throw new RequestError(400, "Select a valid completion status.");
-        if (b.listId !== undefined && (typeof b.listId !== "string" || !uuid.test(b.listId)))
-          throw unavailable();
-        return [
+       schedule=$10
+       WHERE t.id=$2 AND ($7::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$7 AND dest.user_id=$1))
+       RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,to_char(t.due_date,'YYYY-MM-DD') AS due`,
+        [
+          account,
           id,
           b.label === undefined ? null : textField(b.label, "task", 300),
-          b.done ?? null,
-          b.dueDate !== undefined,
-          date(b.dueDate),
+          done,
+          due,
           priority(b.priority),
           b.listId ?? null,
           description(b.description),
           steps(b.subtasks),
-        ];
-      },
-    ),
+          done ? null : schedule,
+        ],
+      );
+      if (!saved) throw unavailable();
+      // Completed entries are historical. Only the new open occurrence owns the schedule.
+      // Reopening or retrying a completed entry therefore cannot duplicate the series.
+      if (done && !old.done) await nextOccurrence(db, saved, schedule);
+      return id;
+    }),
   );
   router.delete(
     "/tasks/:id",

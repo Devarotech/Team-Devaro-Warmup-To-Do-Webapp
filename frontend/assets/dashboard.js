@@ -1,3 +1,5 @@
+import { setupReminders, scheduleFields, scheduleTags } from "./reminders.js";
+import { nextDue } from "./schedule.js";
 import { accountChanged, request } from "./api.js";
 import { connect } from "./sync.js";
 import { dragHandle } from "./drag.js";
@@ -75,6 +77,10 @@ function restored(op, error) {
     $("#dialog-error").textContent = error + " Check for an existing copy before adding it.";
   } else notice(error);
 }
+const reminders = setupReminders({
+  openTask,
+  change: (id, action) => sync.save("/tasks/" + id + "/reminder", "POST", { action }),
+});
 const sync = connect({ render, status, notice, restored });
 $("#retry").onclick = sync.retry;
 
@@ -95,7 +101,7 @@ $("#close-side").onclick = $("#shade").onclick = () => {
 mobile.onchange = () => drawer(false);
 drawer(false);
 document.addEventListener("keydown", (e) => {
-  if (dialog.open) return;
+  if (dialog.open || $("#alarm-center").open) return;
   if (
     (e.ctrlKey || e.metaKey) &&
     !e.shiftKey &&
@@ -160,6 +166,7 @@ function render(state) {
   if (!$("#avatar img")) $("#avatar").textContent = name.slice(0, 1).toUpperCase();
   $("#loading").hidden = true;
   $("#dashboard").hidden = false;
+  reminders.update(tasks);
   paint();
 }
 function navButton(id, title, graphic, count) {
@@ -254,11 +261,16 @@ function taskRow(task) {
   tick.setAttribute("aria-checked", String(task.done));
   tick.setAttribute("aria-label", task.label);
   tick.onclick = async () => {
+    const next = nextDue(task.dueDate, task.schedule?.repeat, task.schedule?.anchorDay);
     const saved = await commit(
       "/tasks/" + task.id,
       "PATCH",
       { done: !task.done },
-      task.done ? "Task reopened" : "Task completed",
+      task.done
+        ? "Task reopened"
+        : next
+          ? "Completed · Next due " + dateLabel(next, today)
+          : "Task completed",
     );
     if (saved) focusRow(task.id, ".tick");
   };
@@ -268,6 +280,7 @@ function taskRow(task) {
   text.setAttribute("aria-label", "Edit " + task.label);
   text.onclick = () => openTask(task);
   if (task.description || task.subtasks.length) details(row, task);
+  if (task.schedule) scheduleTags(row, task, icon, () => openTask(task));
   const tag = row.querySelector(".tag");
   tag.classList.add(task.color);
   tag.querySelector("span").textContent = task.listName;
@@ -508,6 +521,7 @@ function openTask(task, draft) {
   const preferred = data.lists.find((l) => l.id === item.listId) || current() || data.lists[0];
   begin(task ? "Edit task" : "New task", task ? "Save changes" : "Add task", async (form) => {
     form.dueDate = form.dueDate || null;
+    if (!item.done) form.schedule = readSchedule();
     form.subtasks = [...fields.querySelectorAll(".step")].map((row) => ({
       label: row.querySelector("input[type=text]").value.trim(),
       done: row.querySelector("input[type=checkbox]").checked,
@@ -550,6 +564,7 @@ function openTask(task, draft) {
     priorities.map((p) => [p, cap(p)]),
     item.priority || query.priority || "medium",
   );
+  const readSchedule = item.done ? null : scheduleFields(fields, item, today);
   taskFields(item);
   if (task) {
     const remove = el("button", "Delete task", "danger-link");

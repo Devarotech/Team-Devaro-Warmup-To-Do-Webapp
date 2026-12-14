@@ -1,9 +1,9 @@
 name: Devaro 3.0 tests
 on:
   push:
-    branches: [devaro-v3]
+    branches: [devaro-v3, devaro-v3-phase-2]
   pull_request:
-    branches: [devaro-v3]
+    branches: [devaro-v3, devaro-v3-phase-2]
 
 permissions:
   contents: read

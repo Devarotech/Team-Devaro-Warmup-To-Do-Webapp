@@ -1,0 +1,322 @@
+#reminders {
+  position: relative;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--paper);
+}
+#reminders:hover {
+  border-color: var(--accent);
+}
+#reminders span {
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  color: var(--primaryText);
+  background: var(--primary);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 750;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 22px;
+}
+#reminder-banner {
+  padding: 12px 18px;
+  display: flex;
+  gap: 10px;
+  color: var(--gold);
+  background: var(--goldbg);
+  width: 100%;
+  margin-bottom: 14px;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 14px;
+}
+#reminder-banner strong,
+#reminder-banner b {
+  flex: none;
+}
+#reminder-banner span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+#reminder-banner b {
+  margin-left: auto;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#alarm-center {
+  width: min(472px, calc(100% - 28px));
+}
+#alarm-center .dialog-head {
+  margin: 0 0 5px;
+}
+#alarm-info,
+.alarm-empty p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.alarm-group {
+  margin-top: 19px;
+}
+.alarm-group h3,
+.alarm-group summary {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 680;
+  letter-spacing: 0;
+  margin: 0 0 8px;
+}
+.alarm-group summary {
+  cursor: pointer;
+  width: fit-content;
+  padding: 6px 0;
+}
+.alarm-group ul {
+  list-style: none;
+}
+.alarm-group.due-now h3 {
+  color: var(--gold);
+}
+.alarm-card {
+  background: var(--bg);
+  border-radius: 14px;
+  margin-top: 8px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+}
+.alarm-group.due-now .alarm-card {
+  border-color: transparent;
+  background: var(--goldbg);
+}
+.alarm-title {
+  display: block;
+  text-align: left;
+  padding: 2px 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.alarm-title:hover {
+  background: none;
+  text-decoration: underline;
+}
+.alarm-detail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  margin: 4px 0;
+  color: var(--muted);
+}
+.alarm-detail span {
+  overflow-wrap: anywhere;
+}
+.alarm-group.due-now .alarm-detail {
+  color: var(--gold);
+}
+.alarm-detail .dot {
+  width: 8px;
+  height: 8px;
+}
+.alarm-date {
+  margin-left: auto;
+}
+.alarm-buttons {
+  display: flex;
+  gap: 6px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.alarm-buttons button {
+  font-size: 13px;
+  min-height: 34px;
+  padding: 6px 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+}
+.alarm-buttons .alarm-snooze {
+  background: var(--primary);
+  color: var(--primaryText);
+  border-color: var(--primary);
+}
+.alarm-buttons button:hover {
+  border-color: var(--accent);
+  text-decoration: underline;
+}
+#alarm-status:not(:empty) {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--active);
+  color: var(--accent);
+  margin-top: 16px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.alarm-empty {
+  text-align: center;
+  padding: 14px;
+}
+.alarm-empty h3 {
+  font-size: 19px;
+}
+#dialog:has(.schedule-fields) {
+  width: min(510px, calc(100% - 24px));
+}
+.schedule-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  align-items: end;
+  min-width: 0;
+}
+.schedule-fields label {
+  min-width: 0;
+}
+#fields .schedule-fields p {
+  font-size: 13px;
+  line-height: 1.35;
+}
+#fields .schedule-fields .next-hint {
+  grid-column: 1/-1;
+  background: var(--active);
+  color: var(--accent);
+  font-weight: 600;
+  padding: 9px 11px;
+  border-radius: 10px;
+}
+#zone-note {
+  align-self: center;
+  margin-top: 20px;
+}
+#editor #remind-time {
+  appearance: none;
+  max-width: 100%;
+}
+.with-schedule {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  min-width: 0;
+}
+.with-schedule .checklist {
+  flex-basis: 100%;
+  min-width: 0;
+}
+.schedule-tags {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 580;
+  padding: 5px 0;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  justify-content: start;
+}
+.schedule-tags span {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  text-align: left;
+}
+.schedule-tags svg {
+  width: 15px;
+  height: 15px;
+}
+@media (max-width: 840px) {
+  .date {
+    font-size: 12px;
+  }
+}
+@media (max-width: 710px) {
+  #reminders {
+    width: 35px;
+    height: 35px;
+  }
+  #reminder-banner {
+    padding: 11px 12px;
+    font-size: 13px;
+    gap: 5px 8px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  #reminder-banner span {
+    grid-column: 2;
+  }
+  #reminder-banner b {
+    grid-area: 1/3/3;
+  }
+  #reminder-banner strong {
+    grid-column: 2;
+  }
+  #dialog:has(.schedule-fields),
+  #alarm-center {
+    padding: 18px;
+  }
+  .alarm-detail {
+    font-size: 12px;
+  }
+  .alarm-date {
+    margin-left: 0;
+  }
+  .schedule-tags {
+    font-size: 12px;
+  }
+  .alarm-group summary {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 440px) {
+  .schedule-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #zone-note {
+    margin-top: -4px;
+  }
+  #alarm-center .alarm-date {
+    width: 100%;
+  }
+  header .search {
+    gap: 4px;
+    padding-inline: 8px;
+  }
+  .search input::placeholder {
+    font-size: 13px;
+  }
+}
+@media (max-width: 350px) {
+  header .search i {
+    display: none;
+  }
+  #reminder-banner strong {
+    white-space: normal;
+  }
+}
+
+:root:not([data-theme="dark"]) :is(#reminder-banner, .alarm-group.due-now .alarm-detail) {
+  color: #794506;
+}
+#editor:has(.schedule-fields) {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(90svh - 52px);
+}
+#fields:has(.schedule-fields) {
+  overflow-y: auto;
+  padding: 6px;
+  margin: -6px;
+  min-height: 0;
+  scroll-padding-block: 12px;
+}
+#editor:has(.schedule-fields) .actions {
+  margin-top: 16px;
+}

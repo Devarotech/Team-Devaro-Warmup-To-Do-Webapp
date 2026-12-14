@@ -9,6 +9,7 @@
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/dashboard.css" />
     <link rel="stylesheet" href="/assets/v3.css" />
+    <link rel="stylesheet" href="/assets/reminders.css" />
   </head>
   <body>
     <a href="#task-heading" class="skip">Skip to tasks</a>
@@ -89,6 +90,17 @@
           /><kbd>/</kbd>
         </div>
         <button
+          id="reminders"
+          class="icon"
+          title="Reminders"
+          aria-label="Reminders"
+          aria-haspopup="dialog"
+          data-icon="bell"
+          disabled
+        >
+          <span hidden></span>
+        </button>
+        <button
           class="icon"
           id="customize"
           aria-label="Personalize dashboard"
@@ -105,6 +117,11 @@
         </div>
         <p id="loading" role="status">Loading your lists…</p>
         <div id="dashboard" hidden>
+          <div role="status" aria-live="polite" id="announcement">
+            <button id="reminder-banner" hidden aria-haspopup="dialog">
+              <i data-icon="bell-ring"></i><strong></strong><span></span><b>Review</b>
+            </button>
+          </div>
           <section class="welcome">
             <div>
               <h1 id="greeting"></h1>
@@ -215,6 +232,40 @@
         </div>
       </div>
     </main>
+    <dialog id="alarm-center" aria-labelledby="alarm-heading">
+      <div class="dialog-head">
+        <h2 id="alarm-heading">Reminders</h2>
+        <button
+          class="icon"
+          aria-label="Close reminders"
+          id="close-reminders"
+          data-icon="x"
+          autofocus
+        ></button>
+      </div>
+      <p id="alarm-info">In-app reminders appear here when you open Devaro.</p>
+      <div id="alarm-items"></div>
+      <p role="status" id="alarm-status"></p>
+    </dialog>
+    <template id="schedule-fields">
+      <div class="schedule-fields">
+        <label>Repeat<select id="repeat"></select></label>
+        <label
+          >Remind me<select id="remind-day">
+            <option value="">Off</option>
+            <option value="0">On due date</option>
+            <option value="1">1 day before</option>
+            <option value="2">2 days before</option>
+            <option value="7">1 week before</option>
+          </select></label
+        >
+        <label id="remind-time-field" hidden
+          >Reminder time<input id="remind-time" type="time" required disabled
+        /></label>
+        <p id="zone-note" hidden></p>
+        <p class="next-hint" role="status" hidden></p>
+      </div>
+    </template>
     <dialog id="dialog" aria-labelledby="dialog-title">
       <form id="editor" method="post">
         <div class="dialog-head">

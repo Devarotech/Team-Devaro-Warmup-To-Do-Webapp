@@ -1,3 +1,10 @@
 {
-  "git": { "deploymentEnabled": { "fullstack-javascript": false, "devaro-v2": false, "devaro-v3": false } }
+  "git": {
+    "deploymentEnabled": {
+      "fullstack-javascript": false,
+      "devaro-v2": false,
+      "devaro-v3": false,
+      "devaro-v3-phase-2": false
+    }
+  }
 }
