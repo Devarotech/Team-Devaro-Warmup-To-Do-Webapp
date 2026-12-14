@@ -226,6 +226,14 @@ try {
   );
   await click("#delivery summary");
   assert.equal((await settingsRequest).status(), 200);
+  // Exercise the real service worker, including the authenticated return receipt.
+  const cdp = await context.newCDPSession(p);
+  let registrationId;
+  cdp.on("ServiceWorker.workerRegistrationUpdated", ({ registrations }) => {
+    for (const reg of registrations)
+      if (reg.scopeURL === baseURL + "/" && !reg.isDeleted) registrationId = reg.registrationId;
+  });
+  await cdp.send("ServiceWorker.enable");
   await click("#push-toggle");
   await visible("#push-test");
   assert.equal(
@@ -236,9 +244,42 @@ try {
   );
   await click("#push-test");
   await p.waitForFunction(() =>
-    document.querySelector("#delivery-status").textContent.includes("accepted"),
+    document.querySelector("#push-result").textContent.includes("accepted"),
   );
   assert.equal(pushOut[0].kind, "test");
+  assert.ok(registrationId);
+  const deliverTest = (payload) =>
+    cdp.send("ServiceWorker.deliverPushMessage", {
+      origin: baseURL,
+      registrationId,
+      data: JSON.stringify(payload),
+    });
+  await deliverTest(pushOut[0]);
+  await visible('#push-result[data-state="confirmed"]');
+  const {
+    rows: [sample],
+  } = await db.query(`
+    INSERT INTO reminder_deliveries(channel_id,task_id,due_at,sent_at)
+    SELECT c.id,t.id,now()-interval '1 minute',now()
+    FROM reminder_channels c JOIN lists l ON c.user_id=l.user_id
+    JOIN tasks t ON t.list_id=l.id WHERE c.kind='push' LIMIT 1
+    RETURNING receipt_id`);
+  await click("#activity-refresh");
+  await visible('#activity-list [data-state="accepted"]');
+  await deliverTest({ kind: "reminder", tag: "test-activity", receipt: sample.receipt_id });
+  await visible('#activity-list [data-state="confirmed"]');
+  await p.setViewportSize({ width: 320, height: 710 });
+  await audit();
+  assert.ok(
+    await p.evaluate(() => {
+      const modal = document.querySelector("#alarm-center");
+      return modal.scrollWidth <= modal.clientWidth;
+    }),
+    "Delivery history fits on mobile",
+  );
+  await p.setViewportSize({ width: 1366, height: 840 });
+  await cdp.detach();
+  console.log("Browser confirmations for test and scheduled alerts passed");
   await click("#email-toggle");
   await visible("#email-pin");
   await p.fill("#email-pin", emailOut[0].text.match(/\b\d{8}\b/)[0]);

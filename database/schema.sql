@@ -107,6 +107,22 @@ CREATE TABLE IF NOT EXISTS reminder_deliveries (
   sent_at timestamptz,
   PRIMARY KEY(channel_id,task_id,due_at)
 );
+-- A service worker reports success only after showNotification resolves.
+-- No task text or external push endpoints are copied into these receipts.
+ALTER TABLE reminder_deliveries ADD COLUMN IF NOT EXISTS receipt_id uuid DEFAULT gen_random_uuid();
+ALTER TABLE reminder_deliveries ADD COLUMN IF NOT EXISTS confirmed_at timestamptz;
+ALTER TABLE reminder_deliveries ADD COLUMN IF NOT EXISTS retry_pending boolean NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS delivery_receipt ON reminder_deliveries(receipt_id);
+
+-- Keep just the most recent test for each signed-in browser.
+CREATE TABLE IF NOT EXISTS push_tests (
+  channel_id uuid PRIMARY KEY REFERENCES reminder_channels(id) ON DELETE CASCADE,
+  receipt_id uuid NOT NULL UNIQUE DEFAULT gen_random_uuid(),
+  requested_at timestamptz NOT NULL DEFAULT now(),
+  accepted boolean,
+  confirmed_at timestamptz
+);
+
 CREATE INDEX IF NOT EXISTS receipts_expiry ON reminder_deliveries(due_at);
 CREATE INDEX IF NOT EXISTS scheduled_by_list ON tasks(list_id) WHERE NOT done AND schedule ? 'reminder';
 -- One opt-in calendar link per account. Only its digest survives creation.

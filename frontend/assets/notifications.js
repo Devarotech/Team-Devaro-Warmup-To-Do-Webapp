@@ -1,3 +1,4 @@
+import { setupDeliveryActivity } from "./delivery-activity.js";
 import { request } from "./api.js";
 const $ = (s) => document.querySelector(s);
 
@@ -40,6 +41,7 @@ export function setupDelivery() {
     initialized = false;
   const call = (path = "", method = "GET", body = {}) =>
     request("/notifications" + path, method, body, { "X-Account": current.accountId });
+  const activity = setupDeliveryActivity(panel, call);
   function draw() {
     if (!settings) return;
     const { pushEnabled, emailAvailable, emailEnabled, pending, publicKey, testOnly } = settings;
@@ -92,6 +94,7 @@ export function setupDelivery() {
     } finally {
       busy = false;
       draw();
+      activity.sync(settings);
     }
   }
   const refresh = () =>
@@ -100,6 +103,7 @@ export function setupDelivery() {
       if (settings.pushEnabled && !pushSupport()) {
         const worker = await navigator.serviceWorker.getRegistration("/");
         const active = await worker?.pushManager?.getSubscription();
+        if (active) worker.update().catch(() => {});
         if (!active) {
           settings = await call("/push", "DELETE");
           return "Subscription expired. Enable push again.";
@@ -111,6 +115,7 @@ export function setupDelivery() {
   });
   panel.ontoggle = () => {
     if (panel.open) refresh();
+    else activity.clear();
   };
   retry.onclick = refresh;
 
@@ -147,8 +152,8 @@ export function setupDelivery() {
     });
   test.onclick = () =>
     perform(async () => {
+      activity.sending();
       await call("/push/test", "POST");
-      return "Test accepted by the push service. Check this device.";
     });
   const stopEmail = async () => {
     settings = await call("/email", "DELETE");
@@ -185,6 +190,7 @@ export function setupDelivery() {
   if ("serviceWorker" in navigator)
     navigator.serviceWorker.addEventListener("message", (e) => {
       if (e.data?.action === "open-reminders") openFromPush();
+      if (e.data?.action === "delivery-confirmed" && !busy) activity.sync(settings);
     });
   return {
     bind(account) {

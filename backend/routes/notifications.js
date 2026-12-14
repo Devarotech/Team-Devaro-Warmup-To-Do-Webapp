@@ -1,3 +1,4 @@
+import { confirmPush, deliveryActivity, testPush } from "./delivery-activity.js";
 import { calendarSettings } from "./calendar.js";
 import { createHash, ECDH, randomInt, randomUUID } from "node:crypto";
 import { Router } from "express";
@@ -64,6 +65,8 @@ export function notifications(pool, delivery) {
     ]);
     res.json({ disabled: true });
   });
+  // The background worker has the encrypted receipt and its own session cookie.
+  router.post("/push/confirm", confirmPush(pool));
   router.use((req, _res, next) => {
     if (!req.user || req.get("X-Account") !== req.user.id)
       throw new RequestError(401, "Please reload and sign in again.");
@@ -126,26 +129,8 @@ export function notifications(pool, delivery) {
     );
     await settings(req, res);
   });
-  router.post("/push/test", limit, async (req, res) => {
-    const {
-      rows: [device],
-    } = await pool.query(
-      "SELECT id,subscription FROM reminder_channels WHERE user_id=$1 AND session_hash=$2 AND kind='push'",
-      [req.user.id, req.sessionHash],
-    );
-    if (!device || !delivery?.push)
-      throw new RequestError(400, "Enable notifications on this device first.");
-    try {
-      await delivery.push(device.subscription, { kind: "test", tag: "devaro-test" }, "devaro-test");
-    } catch (error) {
-      if ([404, 410].includes(error.statusCode)) {
-        await pool.query("DELETE FROM reminder_channels WHERE id=$1", [device.id]);
-        throw new RequestError(410, "Your subscription expired. Enable push again.");
-      }
-      throw new RequestError(502, "The push service could not accept this test. Try again later.");
-    }
-    res.json({ accepted: true });
-  });
+  router.get("/activity", deliveryActivity(pool, delivery));
+  router.post("/push/test", limit, testPush(pool, delivery));
   router.post("/email/code", limit, async (req, res) => {
     if (!delivery?.mail) throw new RequestError(503, "Email delivery has not been configured.");
     const { email, id } = req.user;

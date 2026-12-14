@@ -689,6 +689,16 @@ test("Delivery verifies the signed-in address, honors snoozes and prevents dupli
     topic,
   });
   assert.equal(request.headers["Content-Encoding"], "aes128gcm");
+  const activity = () => settings("GET", "/activity");
+  const history = (await activity()).recent;
+  assert.equal(history.length, 2);
+  assert.ok(history.every((item) => item.status === "accepted" && item.label === "Prepare slides"));
+  assert.ok(!JSON.stringify(history).includes(payload.receipt));
+  assert.ok(!JSON.stringify(history).includes(subscription.endpoint));
+  await visit("POST", "/api/notifications/push/confirm", { receipt: payload.receipt });
+  const updated = (await activity()).recent;
+  assert.equal(updated.find((item) => item.kind === "push").status, "confirmed");
+  assert.equal(updated.find((item) => item.kind === "email").status, "accepted");
   const mail = emails.at(-1);
   assert.match(mail.text, /Prepare slides/);
   assert.equal(mail.to, data.email);
@@ -708,11 +718,22 @@ test("Delivery verifies the signed-in address, honors snoozes and prevents dupli
     },
   };
   assert.equal(await deliverDue(db, transient), 1);
+  const retried = (await activity()).recent.find((item) => item.label === "Later");
+  assert.equal(retried.status, "retry");
+  assert.ok(retried.retryAt);
+  assert.equal(
+    (await activity()).recent.some((item) => item.kind === "email"),
+    false,
+  );
   assert.equal(await deliverDue(db, delivery), 0);
   await db.query("UPDATE reminder_deliveries SET retry_at=now() WHERE task_id=$1", [snoozed]);
   assert.equal(await deliverDue(db, delivery), 1);
   assert.equal(emails.length, mailCount + 1);
   assert.equal(alerts.length, count + 2);
+  const afterRetry = (await activity()).recent.find((item) => item.label === "Later");
+  assert.equal(afterRetry.status, "accepted");
+  assert.equal(afterRetry.attempts, 2);
+  assert.equal(afterRetry.retryAt, null);
   await at(id, -2);
   const gone = {
     ...delivery,
@@ -865,4 +886,110 @@ test("Calendar titles require fresh consent and a lost or reset link cannot rega
   });
   await browser()("GET", link.path, undefined, 404);
   assert.deepEqual(await manage("GET"), { subscription: null });
+});
+
+test("Only the signed-in browser can confirm its latest push test, once", async () => {
+  const { visit, data, accountId, settings, subscription } = await deliveryAccount();
+  const sibling = browser();
+  await sibling("POST", "/api/auth/login", data);
+  const path = "/api/notifications/push/confirm";
+  const history = () => settings("GET", "/activity");
+  await settings("POST", "/push", subscription);
+  await settings("POST", "/push/test", {});
+  const stale = alerts.at(-1)[1].receipt;
+  await settings("POST", "/push/test", {});
+  const { receipt } = alerts.at(-1)[1];
+  assert.notEqual(receipt, stale);
+  await browser()("POST", path, { receipt }, 401);
+  await sibling("POST", path, { receipt }, 404);
+  await visit("POST", path, { receipt: stale }, 404);
+  await visit("POST", path, { receipt: "invalid" }, 400);
+  await visit("GET", "/api/notifications/activity", undefined, 401);
+  const other = await sibling("GET", "/api/notifications/activity", undefined, 200, {
+    "X-Account": accountId,
+  });
+  assert.deepEqual(other, { test: null, recent: [] });
+  const state = await history();
+  assert.equal(state.test.accepted, true);
+  assert.ok(!JSON.stringify(state).includes(receipt));
+  assert.equal(state.test.confirmedAt, null);
+  await visit("POST", path, { receipt });
+  const after = (await history()).test.confirmedAt;
+  assert.ok(after);
+  await visit("POST", path, { receipt });
+  assert.equal((await history()).test.confirmedAt, after);
+  await db.query(
+    "UPDATE push_tests SET requested_at=now()-interval '49 hours' WHERE receipt_id=$1",
+    [receipt],
+  );
+  assert.equal((await history()).test, null);
+  await visit("POST", path, { receipt }, 404);
+  await settings("DELETE", "/push", {});
+  assert.equal(
+    (await db.query("SELECT 1 FROM push_tests WHERE receipt_id=$1", [receipt])).rowCount,
+    0,
+  );
+});
+
+test("Late browser confirmation prevents duplicate retries and history reflects cancelled or failed attempts", async () => {
+  const { visit, settings, subscription, accountId } = await deliveryAccount();
+  await settings("POST", "/push", subscription);
+  const { changedId } = await visit("POST", "/api/lists", { name: "Inbox" }, 201);
+  const create = async (label) => {
+    const task = await visit(
+      "POST",
+      "/api/lists/" + changedId + "/tasks",
+      {
+        label,
+        dueDate: "2023-01-01",
+        schedule: { reminder: { time: "11:00", zone: "UTC", daysBefore: 0 } },
+      },
+      201,
+    );
+    await db.query(
+      `UPDATE tasks SET schedule=jsonb_set(schedule,'{reminder,at}',
+      to_jsonb(date_trunc('milliseconds',now())-interval '1 minute')) WHERE id=$1`,
+      [task.changedId],
+    );
+    return task.changedId;
+  };
+  await db.query(
+    "UPDATE reminder_channels SET enabled_at=now()-interval '3 minutes' WHERE user_id=$1",
+    [accountId],
+  );
+  const first = await create("Received despite timeout");
+  const second = await create("Dismissed after failure");
+  await create("Permanent rejection");
+  const missed = [];
+  const interrupted = {
+    ...delivery,
+    push: async (_device, payload) => {
+      missed.push(payload.receipt);
+      throw Object.assign(new Error("Transport unavailable"), { statusCode: 503 });
+    },
+  };
+  const firstTwo = await deliverDue(db, interrupted, 2);
+  assert.equal(firstTwo, 2);
+  await visit("POST", "/api/notifications/push/confirm", { receipt: missed[0] });
+  await visit("POST", "/api/tasks/" + second + "/reminder", { action: "dismiss" });
+  await db.query(
+    "UPDATE reminder_deliveries SET retry_at=now() WHERE task_id=$1 AND retry_at IS NOT NULL",
+    [first],
+  );
+  assert.equal(
+    await deliverDue(db, {
+      ...delivery,
+      push: async () => {
+        throw Object.assign(new Error("rejected"), { statusCode: 400 });
+      },
+    }),
+    1,
+  );
+  const { recent } = await settings("GET", "/activity");
+  assert.deepEqual(Object.fromEntries(recent.map((row) => [row.label, row.status])), {
+    "Received despite timeout": "confirmed",
+    "Dismissed after failure": "stopped",
+    "Permanent rejection": "failed",
+  });
+  assert.equal(recent.find((row) => row.status === "confirmed").retryAt, null);
 });

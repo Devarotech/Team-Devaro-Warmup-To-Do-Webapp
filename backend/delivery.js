@@ -112,15 +112,15 @@ async function claim(pool, source) {
     `WITH active AS ( ${eligible} ), candidate AS (
     SELECT a.channel_id,a.task_id,a.due_at FROM active a
     LEFT JOIN reminder_deliveries d USING(channel_id,task_id,due_at)
-    WHERE d.channel_id IS NULL OR (d.retry_at<=now() AND d.attempts<5)
+    WHERE d.channel_id IS NULL OR (d.confirmed_at IS NULL AND d.retry_at<=now() AND d.attempts<5)
     ORDER BY a.due_at,a.task_id,a.channel_id LIMIT 1
   )
   INSERT INTO reminder_deliveries(channel_id,task_id,due_at,retry_at)
     SELECT channel_id,task_id,due_at,now()+interval '2 minutes' FROM candidate
     ON CONFLICT(channel_id,task_id,due_at) DO UPDATE SET
-      attempts=reminder_deliveries.attempts+1,retry_at=now()+interval '2 minutes'
-    WHERE reminder_deliveries.retry_at<=now() AND reminder_deliveries.attempts<5
-    RETURNING channel_id,task_id,due_at,attempts`,
+      attempts=reminder_deliveries.attempts+1,retry_pending=false,retry_at=now()+interval '2 minutes'
+    WHERE reminder_deliveries.confirmed_at IS NULL AND reminder_deliveries.retry_at<=now() AND reminder_deliveries.attempts<5
+    RETURNING channel_id,task_id,due_at,attempts,receipt_id`,
     [Boolean(source.mail)],
   );
   return rows[0];
@@ -148,7 +148,11 @@ async function dispatch(pool, source, job) {
   try {
     if (entry.kind === "push") {
       // A lock screen need not expose task names or account information.
-      await source.push(entry.subscription, { kind: "reminder", tag: key }, key);
+      await source.push(
+        entry.subscription,
+        { kind: "reminder", tag: key, receipt: job.receipt_id },
+        key,
+      );
     } else {
       await source.mail({
         to: entry.email,
@@ -177,7 +181,8 @@ async function dispatch(pool, source, job) {
   }
   await pool.query(
     `UPDATE reminder_deliveries SET sent_at=CASE WHEN $4 THEN now() END,
-    retry_at=now()+$5::int*interval '1 second' WHERE channel_id=$1 AND task_id=$2 AND due_at=$3 AND attempts=$6`,
+    retry_pending=($5::int IS NOT NULL AND confirmed_at IS NULL),
+    retry_at=CASE WHEN confirmed_at IS NULL THEN now()+$5::int*interval '1 second' END WHERE channel_id=$1 AND task_id=$2 AND due_at=$3 AND attempts=$6`,
     [...ids, success, retry, job.attempts],
   );
 }
@@ -201,6 +206,7 @@ export function runWorker(pool, source) {
   function tick() {
     running = (async () => {
       if (Date.now() - lastCleanup > 3600000) {
+        await pool.query("DELETE FROM push_tests WHERE requested_at<now()-interval '48 hours'");
         await pool.query("DELETE FROM reminder_deliveries WHERE due_at<now()-interval '48 hours'");
         await pool.query(
           "DELETE FROM reminder_verifications WHERE requested_at<now()-interval '15 minutes'",

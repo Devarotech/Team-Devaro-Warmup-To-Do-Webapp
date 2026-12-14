@@ -57,6 +57,16 @@ The app stores only a SHA-256 digest of the random link key. It returns the full
 2. Choose **Send test**. Set a future reminder and close the tab to try background delivery. The operating system and browser must allow notifications and background activity. A device that is offline, in Focus mode or running a stopped browser may delay or miss alerts.
 3. Click an alert to open the reminder panel. Task titles stay off the lock screen. Choose **Turn off push** to stop alerts on this browser. Signing out, resetting the password or reaching session expiry also stops delivery. Enable it again after signing back in.
 
+### Check delivery
+
+Open the bell → **Push & email** and select **Send test** on an enabled browser. **Test accepted** means the push service accepted the request. **Browser confirmed** appears after the service worker processes the notification and reports back. A confirmation cannot tell whether someone read the alert. Focus mode, battery restrictions and system settings can silence alerts.
+
+If the browser hasn’t confirmed after 30 seconds, check notification permissions and background activity, then select **Refresh**. An offline browser may show an alert without being able to report back. An existing installation may need a moment to update its service worker before the first test.
+
+**Recent deliveries** shows up to six scheduled reminders from the last 48 hours. The time beside each reminder is its scheduled time in your current time zone. Entries show push for this signed-in browser and email for the account, including retries and failures. An accepted email may still be delayed or filtered by the destination mail service. The list uses current task titles and stores no copies of task text. Disabling a channel clears its delivery history. The latest push test is kept separately for up to 48 hours and is cleared on sign-out.
+
+### Push configuration
+
 Railway’s public HTTPS address is sufficient. The server generates the Web Push signing keys once and stores them in the private PostgreSQL database. Only the public key reaches the browser. Set an optional `VAPID_SUBJECT` to an HTTPS contact URL or `mailto:` address. Protect database backups like other credentials.
 
 ### Optional email delivery

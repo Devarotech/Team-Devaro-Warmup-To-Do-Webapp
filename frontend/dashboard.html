@@ -256,6 +256,7 @@
             <button type="button" id="push-toggle" disabled>Enable push</button>
             <button type="button" id="push-test" hidden>Send test</button>
           </div>
+          <div id="push-result" role="status" hidden></div>
         </section>
         <section class="delivery-row" aria-labelledby="email-title">
           <h3 id="email-title">Email reminders</h3>
@@ -282,6 +283,25 @@
         </section>
         <p id="delivery-status" role="status"></p>
         <button id="delivery-retry" type="button" hidden>Retry</button>
+        <section
+          class="delivery-row"
+          id="delivery-activity"
+          aria-labelledby="activity-heading"
+          hidden
+        >
+          <div class="activity-heading">
+            <h3 id="activity-heading">Recent deliveries</h3>
+            <button type="button" id="activity-refresh" aria-label="Refresh delivery status">
+              Refresh
+            </button>
+          </div>
+          <p id="activity-info" role="status"></p>
+          <ul id="activity-list"></ul>
+          <p id="activity-help" hidden>
+            Accepted means the service took the message. Browser confirmation means your browser
+            processed the alert. Device settings can still silence it.
+          </p>
+        </section>
       </details>
       <details id="calendar-export">
         <summary>Calendar reminders <span id="calendar-count"></span></summary>

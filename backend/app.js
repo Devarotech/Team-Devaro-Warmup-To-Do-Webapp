@@ -46,7 +46,9 @@ export function createApp(
     res.set("Cache-Control", "no-store");
     try {
       await pool.query(
-        "SELECT t.subtasks,t.schedule, d.due_at, c.titles FROM tasks t CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c LIMIT 0",
+        `SELECT t.subtasks, t.schedule, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
+          FROM tasks t CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c
+          CROSS JOIN push_tests p LIMIT 0`,
       );
       res.json({ ready: true });
     } catch {
