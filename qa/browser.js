@@ -32,7 +32,13 @@ try {
   });
   server = createApp(db, { delivery }).listen(0, "127.0.0.1");
   await once(server, "listening");
-  browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
+  // Use full Chromium in headless mode. The standalone headless shell can
+  // lack desktop notification support even with permission granted.
+  browser = await chromium.launch(
+    process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : { channel: "chromium" },
+  );
   const baseURL = "http://127.0.0.1:" + server.address().port;
   const context = await browser.newContext({
     baseURL,
@@ -183,6 +189,7 @@ try {
   await click("#reminders");
   await visible(".alarm-empty");
   await context.grantPermissions(["notifications"], { origin: baseURL });
+  assert.equal(await p.evaluate(() => window.Notification?.permission), "granted");
   // Register the real worker in Chromium. Substitute the vendor subscription
   // service and delivery transports so the test cannot contact a real device.
   await p.evaluate(
@@ -210,7 +217,11 @@ try {
       },
     },
   );
+  const settingsRequest = p.waitForResponse(
+    (response) => response.url() === baseURL + "/api/notifications",
+  );
   await click("#delivery summary");
+  assert.equal((await settingsRequest).status(), 200);
   await click("#push-toggle");
   await visible("#push-test");
   assert.equal(
