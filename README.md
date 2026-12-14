@@ -1,8 +1,10 @@
-# Devaro Tasks 2.0
+# Devaro Tasks 3.0
 
-[Open the Railway preview](https://devaro-v2-preview.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v2)
+[Open the Railway preview](https://devaro-v3-preview-production.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v3)
 
-Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v2` in a separate Railway project with its own database. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
+Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v3` in a dedicated Railway service with its own database and persistent volume. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
+
+[Watch the captioned walkthrough (2m 28s)](https://devaro-v3-preview-production.up.railway.app/demo) or [download the MP4](https://devaro-v3-preview-production.up.railway.app/assets/devaro-tour.mp4).
 
 ## Using the app
 
@@ -11,16 +13,28 @@ Team Devaro’s ATF warm-up is a private task manager built with browser JavaScr
 - Drag the dotted handle to reorder. Keyboard users can focus a task and press **Alt + ↑** or **Alt + ↓**. The options menu also offers move buttons.
 - Switch themes with the sun or moon. On a phone the menu opens the lists and account controls.
 
+- Open **Calendar** and select any date to see that day's tasks. The badge counts all tasks due that day. Arrow keys move the selection by a day or a week. New tasks inherit the selected date.
+- Add a description and up to 30 subtasks in the task editor. Expand a checklist to update its steps independently of the parent task. Both notes and subtask names are searchable.
+- Use **Undo** or **Ctrl/⌘ + Z** outside a text field within 60 seconds of the last deletion. This includes a deleted list with all its tasks or a batch of completed tasks. A second deletion replaces the first undo opportunity.
+- The ring counts completed tasks due today. The bars show tasks still marked complete by their last completion date over the past seven local dates. Reopened or removed tasks leave the chart. Next deadlines shows the three nearest open tasks due today or later.
+- Select the palette to set an accent or photo for this account on this browser. Theme and sidebar preferences are per device. The app respects reduced-motion preferences.
+
+## Account recovery
+
+Save the one-use key displayed at registration. On the sign-in screen choose **Forgot password?**, enter your email, key and a new password, then save your replacement key. Resetting ends existing sessions. Only digests of recovery keys are stored.
+
+Email recovery is optional. A service owner can set `RESEND_API_KEY` and `RECOVERY_FROM` for a verified sender in the private Railway service variables to enable **Email me a code**. Email codes last 15 minutes. Without a configured sender or a saved key, an account cannot be recovered. The local database demo generator bypasses sign-up, so use an ordinary registration to try key recovery.
+
 ## Local setup
 
 Install Node.js 24 LTS, npm and PostgreSQL 17 or later. With a local role that can create databases, run the following in a shell.
 
 ```sh
-git clone --single-branch --branch devaro-v2 https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
+git clone --single-branch --branch devaro-v3 https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp.git
 cd Team-Devaro-Warmup-To-Do-Webapp
 npm ci
-createdb devaro
-createdb devaro_test
+createdb devaro_v3
+createdb devaro_v3_test
 cp .env.example .env
 ```
 
@@ -41,16 +55,26 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Both suites require `TEST_DATABASE_URL` and permission to create a temporary schema. Each suite starts Express locally, uses a unique schema and removes it afterward. Use `CHROMIUM_PATH` to select an existing Chromium executable. GitHub Actions runs both suites with a disposable PostgreSQL 17 service on pushes and pull requests targeting `devaro-v2`.
+Both suites require `TEST_DATABASE_URL` and permission to create a temporary schema. Each suite starts Express locally, uses a unique schema and removes it afterward. Use `CHROMIUM_PATH` to select an existing Chromium executable. GitHub Actions runs both suites with a disposable PostgreSQL 17 service on pushes and pull requests targeting `devaro-v3`.
 
 ## Hosting and privacy
 
-The Railway preview builds the branch with Node 24, runs `npm run db:init` before deployment, starts with `npm start`, and checks `/login`. Production settings include `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=8080`, `APP_ORIGIN=https://devaro-v2-preview.up.railway.app` and a private reference to `${{Postgres.DATABASE_URL}}`. Only the app has a public URL. Deployments use HTTPS, bcrypt hashes and seven-day HTTP-only cookies. PostgreSQL stores session digests. The API checks ownership on every list and task operation, including bulk changes.
+The preview deploys only `devaro-v3`. Railway's trial limits led to a single-container deployment in the older project's spare service slot. No tables, credentials or volumes are shared with other versions. Node 24 and PostgreSQL 17 run as separate unprivileged OS users. PostgreSQL uses a private Unix socket with peer authentication. Only Express is public. The startup script initializes a fresh cluster when needed and applies idempotent migrations. Use a single replica with its own persistent volume mounted at `/var/lib/postgresql/data`. Never point this preview at a previous version's database.
+
+Railway builds `Dockerfile` with `NODE_ENV=production`, `HOST=0.0.0.0`, `PORT=8080` and `APP_ORIGIN=https://devaro-v3-preview-production.up.railway.app`. The container sets its own internal `DATABASE_URL`. Railway checks `/healthz` for both web and database readiness and retries failed starts up to five times. The entrypoint stops both processes when the container receives a termination signal. A local equivalent can be run without Railway.
+
+```sh
+docker build -t devaro-v3 .
+docker run --name devaro-v3-local -p 127.0.0.1:8080:8080 -v devaro-v3-data:/var/lib/postgresql/data devaro-v3
+```
+
+Open [the local container](http://127.0.0.1:8080/). Local development uses HTTP. Public deployments require HTTPS and a configured origin. Passwords use bcrypt and HTTP-only sessions last seven days. The API checks account ownership for all operations, including bulk changes and undo. Deleted content is temporarily retained for undo. The server purges expired snapshots every minute while running.
 
 ## Known limitations
 
+- This is a single-replica preview on a shared Railway trial. Credit or trial expiry can stop the service. Volume-backed deployments may have downtime. Keep independent backups for real data.
 - An already open tab retains one pending change during a connection failure and retries automatically. Wait for it to sync before closing the tab or making another edit. Opening the app offline still requires a connection.
 - Visible tabs check for updates every 45 seconds and when focused. If the account changes elsewhere, a stale edit may need review. Calendar dates use the viewer’s local day.
 - The judge account is shared for evaluation. Use fictional data there. Sign up separately to test an empty workspace or account isolation.
 
-The UI uses DM Sans via Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).
+The walkthrough uses fictional data and a synthetic voice generated with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M). The UI uses DM Sans via Fontsource and [Lucide icons](frontend/assets/lucide-license.txt).

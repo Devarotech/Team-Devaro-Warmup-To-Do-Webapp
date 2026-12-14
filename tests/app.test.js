@@ -427,3 +427,15 @@ test("Undo restores complete records for task, list and bulk deletion with owner
   ]);
   await a("POST", "/api/undo/" + removed.undo.id, {}, 410);
 });
+
+test("Walkthrough and English captions are public and video requests support seeking", async () => {
+  const visit = browser();
+  assert.match(await visit("GET", "/demo"), /<video/);
+  const cc = await visit("GET", "/assets/devaro-tour.vtt");
+  assert.match(cc, /^WEBVTT/);
+  assert.match(cc, /Team Devaro/);
+  const clip = await fetch(base + "/assets/devaro-tour.mp4", { headers: { Range: "bytes=0-63" } });
+  assert.equal(clip.status, 206);
+  assert.equal(clip.headers.get("content-type"), "video/mp4");
+  assert.equal((await clip.arrayBuffer()).byteLength, 64);
+});
