@@ -16,6 +16,7 @@ const schema = "v3_ui_" + randomUUID().replaceAll("-", "");
 const admin = openDatabase(connectionString);
 const db = new pg.Pool({ connectionString, options: "-c search_path=" + schema });
 let server,
+  preview,
   browser,
   created = false;
 try {
@@ -39,7 +40,12 @@ try {
       ? { executablePath: process.env.CHROMIUM_PATH }
       : { channel: "chromium" },
   );
-  const baseURL = "http://127.0.0.1:" + server.address().port;
+  let baseURL = "http://127.0.0.1:" + server.address().port;
+  if (process.argv.includes("--netlify")) {
+    const { startPreview } = await import("./netlify-preview.js");
+    preview = await startPreview(baseURL);
+    baseURL = "http://127.0.0.1:" + preview.address().port;
+  }
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1366, height: 840 },
@@ -110,6 +116,24 @@ try {
     if (date) await p.fill('[name="dueDate"]', date);
     await save();
   };
+  await click("#add");
+  const dates = await p.evaluate(() =>
+    [0, 1, 7].map((offset) => {
+      const date = new Date();
+      date.setDate(date.getDate() + offset);
+      return [
+        date.getFullYear(),
+        String(date.getMonth() + 1).padStart(2, "0"),
+        String(date.getDate()).padStart(2, "0"),
+      ].join("-");
+    }),
+  );
+  for (let i = 0; i < dates.length; i++) {
+    await p.locator(".date-shortcuts button").nth(i).click();
+    assert.equal(await p.inputValue("[name=dueDate]"), dates[i]);
+    assert.equal(await p.locator('.date-shortcuts [aria-pressed="true"]').count(), 1);
+  }
+  await click("#cancel");
   await add("Read notes", "high", "2020-01-01");
   await add("Watch demo", "low");
   await add("Submit work");
@@ -477,6 +501,9 @@ try {
   await click("#logout");
   await visible("#account");
   assert.equal(new URL(p.url()).pathname, "/login");
+  await p.goto("/dashboard#reminders");
+  await visible("#account");
+  assert.equal(new URL(p.url()).hash, "#reminders");
   await click("#forgot");
   await p.fill("#email", signupEmail);
   await p.fill("#code", recovery);
@@ -485,11 +512,14 @@ try {
   await visible("#new-key");
   assert.notEqual(await p.innerText("#new-key"), recovery);
   await click("#save-key a");
+  await visible("#alarm-center");
+  await click("#close-reminders");
   await visible(".task");
   assert.deepEqual(errors, []);
   console.log("Reconnect, theme, phone layout, confirmations and logout passed");
 } finally {
   await browser?.close();
+  if (preview) await new Promise((resolve) => preview.close(resolve));
   if (server) await new Promise((resolve) => server.close(resolve));
   await db.end();
   try {

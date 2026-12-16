@@ -320,3 +320,29 @@
 #editor:has(.schedule-fields) .actions {
   margin-top: 16px;
 }
+
+.date-shortcuts {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.date-shortcuts button {
+  flex: 1;
+  min-height: 36px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--text);
+}
+.date-shortcuts button[aria-pressed="true"] {
+  background: var(--active);
+  color: var(--accent);
+  border-color: currentColor;
+}
+@media (max-width: 380px) {
+  .date-shortcuts button {
+    font-size: 12px;
+    padding: 6px 3px;
+  }
+}

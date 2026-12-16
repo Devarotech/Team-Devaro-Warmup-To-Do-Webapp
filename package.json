@@ -8,11 +8,13 @@
     "node": ">=22.13"
   },
   "scripts": {
+    "build:netlify": "node deploy/build-netlify.mjs",
     "db:init": "node --env-file-if-exists=.env database/init.js",
     "db:demo": "node --env-file-if-exists=.env database/demo.js",
     "start": "node --env-file-if-exists=.env backend/server.js",
     "dev": "node --env-file-if-exists=.env --watch backend/server.js",
     "test": "node --env-file-if-exists=.env --test",
+    "test:netlify": "npm run build:netlify && node --env-file-if-exists=.env qa/browser.js --netlify",
     "test:browser": "node --env-file-if-exists=.env qa/browser.js"
   },
   "dependencies": {

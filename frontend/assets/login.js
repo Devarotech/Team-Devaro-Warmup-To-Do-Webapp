@@ -1,5 +1,7 @@
 import { request, accountChanged } from "./api.js";
 
+const afterLogin = location.hash === "#reminders" ? "/dashboard#reminders" : "/dashboard";
+document.querySelector("#save-key a").href = afterLogin;
 const form = document.querySelector("#account");
 const password = form.elements.password;
 const reveal = form.querySelector("#reveal");
@@ -120,7 +122,7 @@ form.onsubmit = async (event) => {
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       };
-    } else location.replace("/dashboard");
+    } else location.replace(afterLogin);
   } catch (err) {
     error.textContent = err.message;
     submit.disabled = switchMode.disabled = $("#forgot").disabled = false;

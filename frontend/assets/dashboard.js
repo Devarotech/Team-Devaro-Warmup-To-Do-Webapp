@@ -520,6 +520,40 @@ function openList(list) {
   fields.append(palette);
   show();
 }
+function dateShortcuts(input) {
+  const group = el("div", null, "date-shortcuts");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", "Quick due dates");
+  const buttons = [];
+  function update() {
+    const now = new Date();
+    for (const [button, days] of buttons) {
+      const next = new Date(now);
+      next.setDate(next.getDate() + days);
+      button.dataset.date = todayKey(next);
+      button.setAttribute("aria-pressed", String(input.value === button.dataset.date));
+    }
+  }
+  for (const [label, days] of [
+    ["Today", 0],
+    ["Tomorrow", 1],
+    ["In 7 days", 7],
+  ]) {
+    const button = el("button", label);
+    button.type = "button";
+    button.onclick = () => {
+      update();
+      input.value = button.dataset.date;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    };
+    group.append(button);
+    buttons.push([button, days]);
+  }
+  for (const event of ["input", "change"]) input.addEventListener(event, update);
+  fields.append(group);
+  update();
+}
+
 function openTask(task, draft) {
   if (!data.lists.length) return openList();
   const item = task || draft || {};
@@ -562,13 +596,20 @@ function openTask(task, draft) {
         : query.view === "upcoming"
           ? todayKey(tomorrow)
           : "";
-  input("Due date", "dueDate", task ? task.dueDate : (item.dueDate ?? defaultDate), null, "date");
+  const dueInput = input(
+    "Due date",
+    "dueDate",
+    task ? task.dueDate : (item.dueDate ?? defaultDate),
+    null,
+    "date",
+  );
   select(
     "Priority",
     "priority",
     priorities.map((p) => [p, cap(p)]),
     item.priority || query.priority || "medium",
   );
+  if (!item.done) dateShortcuts(dueInput);
   const readSchedule = item.done ? null : scheduleFields(fields, item, today);
   taskFields(item);
   if (task) {

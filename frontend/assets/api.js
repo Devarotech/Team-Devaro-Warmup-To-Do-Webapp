@@ -4,7 +4,7 @@ export function accountChanged() {
 }
 function resetPage() {
   document.body.hidden = true;
-  location.replace("/");
+  location.replace(location.hash === "#reminders" ? "/#reminders" : "/");
 }
 if (channel) channel.onmessage = resetPage;
 addEventListener("pageshow", (event) => {
@@ -35,7 +35,7 @@ export async function request(path, method = "GET", body = {}, headers = {}) {
   if (!response.ok)
     throw Object.assign(new Error(data.error || "Please try again."), {
       status: response.status,
-      retryable: response.status >= 500,
+      retryable: response.status >= 500 || response.status === 408,
     });
   return data;
 }

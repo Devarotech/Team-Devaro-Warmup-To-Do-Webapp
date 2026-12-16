@@ -1,14 +1,24 @@
 # Devaro Tasks 3.0
 
-[Open the Railway preview](https://devaro-v3-preview-production.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v3-phase-2)
+[Open the Railway preview](https://devaro-v3-preview-production.up.railway.app/) · [Submission and walkthrough](SUBMISSION.md) · [Automated tests](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-netlify)
 
 Team Devaro’s ATF warm-up is a private task manager built with browser JavaScript, HTML, CSS, Node.js 24, Express 5 and PostgreSQL. This preview runs from `devaro-v3-phase-2` in a dedicated Railway service with its own database and persistent volume. Accounts and tasks from earlier versions stay separate. Use **Sign up** or the judge login supplied privately.
 
 [Watch the captioned walkthrough (2m 28s)](https://devaro-v3-preview-production.up.railway.app/demo) or [download the MP4](https://devaro-v3-preview-production.up.railway.app/assets/devaro-tour.mp4).
 
+## Netlify edition
+
+The `devaro-netlify` branch targets `https://devaro-todo.netlify.app`. Netlify serves the frontend, fonts, icons and walkthrough. A Node function handles session-aware pages and forwards the API and calendar feed to the existing Railway 3.0 service. PostgreSQL and the reminder worker stay on Railway. Both sites share the same 3.0 task records. The 2.0 service remains separate.
+
+Sign in with the same 3.0 credentials. Browser sessions, theme, avatar and push permission belong to each address. Enable push separately on each device and site you want to use. A calendar link from either 3.0 site can continue to work. Configured email links still point to the Railway origin. The Netlify site needs the 3.0 Railway service to be available.
+
+Run `npm ci` and `npm run build:netlify` with Node.js 24. The build publishes only the selected public files in `dist`. Deploy from the repository root using the Netlify CLI with `netlify deploy --prod --site devaro-todo` after linking the correct site. Netlify must bundle the function defined in `netlify.toml`. A static drop alone cannot serve private accounts. For another domain, change the trusted origin in `netlify/functions/devaro.mjs` before deploying. Never put database credentials in the publish folder.
+
+Run `npm run test:netlify` with the test database and Chromium described below. It runs the browser suite against the same Netlify function and an isolated local copy of the API.
+
 ## Using the app
 
-- Create a colored list, then **Add task**. Click a task’s name to change its text, due date, priority or list. The checkbox toggles completion.
+- Create a colored list, then **Add task**. Click a task’s name to change its text, due date, priority or list. Use **Today**, **Tomorrow** or **In 7 days** to set the date quickly. The checkbox toggles completion.
 - Choose a dashboard total or date view. Search within the current view using **/** and combine status, priority and due-date filters. **Clear completed** removes only completed tasks visible at confirmation.
 - Drag the dotted handle to reorder. Keyboard users can focus a task and press **Alt + ↑** or **Alt + ↓**. The options menu also offers move buttons.
 - Switch themes with the sun or moon. On a phone the menu opens the lists and account controls.

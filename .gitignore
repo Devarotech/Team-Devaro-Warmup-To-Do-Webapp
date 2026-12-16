@@ -8,3 +8,4 @@ coverage/
 .netlify/
 .vercel/
 pgdata/
+dist/

@@ -405,3 +405,29 @@ small {
     padding-block: 62px 80px;
   }
 }
+
+.connection-page {
+  display: grid;
+  min-height: 100svh;
+  place-items: center;
+  padding: 32px;
+}
+.connection-page section {
+  max-width: 420px;
+}
+.connection-page h1 {
+  font-size: clamp(36px, 7vw, 52px);
+  margin: 32px 0 16px;
+}
+.connection-page p {
+  color: inherit;
+  line-height: 1.6;
+}
+.connection-page a {
+  display: inline-block;
+  margin-top: 24px;
+  padding: 14px 24px;
+  font-weight: 650;
+  text-decoration: none;
+  border-radius: 12px;
+}

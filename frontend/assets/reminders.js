@@ -36,7 +36,10 @@ export function scheduleFields(fields, item, today) {
   function update(event) {
     const enabled = offset.value !== "";
     due.required = enabled || repeat.value !== "none";
-    if (due.required && !due.value && [repeat, offset].includes(event?.target)) due.value = today;
+    if (due.required && !due.value && [repeat, offset].includes(event?.target)) {
+      due.value = today;
+      due.dispatchEvent(new Event("input"));
+    }
     time.disabled = $("#remind-time-field").hidden = $("#zone-note").hidden = !enabled;
     $("#zone-note").textContent = "Reminder time · " + zone.replaceAll("_", " ");
     const anchor =
