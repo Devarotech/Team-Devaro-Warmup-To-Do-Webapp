@@ -8,7 +8,7 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  included_files = ["frontend/index.html", "frontend/dashboard.html","frontend/unavailable.html"]
+  included_files = ["frontend/public/*.html", "frontend/index.html", "frontend/dashboard.html","frontend/unavailable.html"]
 
 [[headers]]
   for = "/*"

@@ -4,7 +4,7 @@ export function accountChanged() {
 }
 function resetPage() {
   document.body.hidden = true;
-  location.replace(location.hash === "#reminders" ? "/#reminders" : "/");
+  location.replace(location.hash === "#reminders" ? "/login#reminders" : "/login");
 }
 if (channel) channel.onmessage = resetPage;
 addEventListener("pageshow", (event) => {

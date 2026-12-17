@@ -1,3 +1,4 @@
+import { publicPage } from "./public-pages.js";
 import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
@@ -55,6 +56,9 @@ export function createApp(
       res.status(503).json({ ready: false });
     }
   });
+  for (const file of ["robots.txt", "sitemap.xml"]) {
+    app.get("/" + file, (_req, res) => res.sendFile(file, { root }));
+  }
   app.get("/sw.js", (_req, res) =>
     res.set("Cache-Control", "no-cache").sendFile("sw.js", { root }),
   );
@@ -79,9 +83,24 @@ export function createApp(
     next();
   });
   app.use(express.json({ limit: "256kb" }), cookieParser(), sessionLookup(pool));
-  app.get("/", (req, res) => res.redirect(req.user ? "/dashboard" : "/login"));
+  app.get(["/", "/privacy", "/terms"], async (req, res) => {
+    if (req.path === "/" && req.user) return res.redirect("/dashboard");
+    const path = req.path.toLowerCase().replace(/\/$/, "") || "/";
+    if (path === "/") res.set("X-Devaro-Page", "home");
+    res
+      .set("Referrer-Policy", "no-referrer")
+      .send(
+        await publicPage(
+          path,
+          origin || "https://devaro-todo.netlify.app",
+          process.env.GOOGLE_SITE_VERIFICATION,
+        ),
+      );
+  });
   app.get("/login", (req, res) =>
-    req.user ? res.redirect("/dashboard") : res.sendFile("index.html", { root }),
+    req.user && !Object.hasOwn(req.query, "callback")
+      ? res.redirect("/dashboard")
+      : res.sendFile("index.html", { root }),
   );
   app.get("/dashboard", (req, res) =>
     req.user ? res.sendFile("dashboard.html", { root }) : res.redirect("/login"),

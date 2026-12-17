@@ -1,7 +1,16 @@
 import { makeHandler } from "../../deploy/netlify-handler.mjs";
 
 export const config = {
-  path: ["/", "/login", "/dashboard", "/api/*", "/healthz", "/calendar/reminders.ics"],
+  path: [
+    "/",
+    "/privacy",
+    "/terms",
+    "/login",
+    "/dashboard",
+    "/api/*",
+    "/healthz",
+    "/calendar/reminders.ics",
+  ],
 };
 
 export default makeHandler({

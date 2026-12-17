@@ -6,13 +6,26 @@ Team Devaro’s ATF warm-up is a private task manager built with browser JavaScr
 
 [Watch the captioned walkthrough (2m 28s)](https://devaro-v3-preview-production.up.railway.app/demo) or [download the MP4](https://devaro-v3-preview-production.up.railway.app/assets/devaro-tour.mp4).
 
+## Public homepage and Google branding
+
+The public [homepage](https://devaro-todo.netlify.app/) includes an interactive sample list. It never reads or saves personal tasks. Signed-in visitors continue to the dashboard. Both the homepage and sign-in screen link to the public [privacy policy](https://devaro-todo.netlify.app/privacy) and [terms of service](https://devaro-todo.netlify.app/terms). The [120 px logo](https://devaro-todo.netlify.app/assets/devaro-120.png) is available for Google branding. Browser and installed-app icons use the same design.
+
+### Verify ownership in Google Search Console
+
+1. Add the URL-prefix property `https://devaro-todo.netlify.app/` in [Search Console](https://search.google.com/search-console/).
+2. Select **HTML tag**. Copy only the value inside the `content` quotes.
+3. In the **devaro-todo** Netlify project, add `GOOGLE_SITE_VERIFICATION` to the production environment with Functions access. Use the public value from step 2. Don't paste an HTML tag or an OAuth secret.
+4. Deploy this branch again. Check the signed-out homepage source for the verification tag, then choose **Verify** in Search Console. Keep the variable for subsequent ownership checks. Submit `sitemap.xml` under **Sitemaps**.
+
+The tag is optional and appears only in the public homepage HTML. The sitemap and robots file refer to the production URL. Update them and the function origin if hosting elsewhere. Ownership verification is separate from Google OAuth branding. Google sign-in continues through Netlify Identity using the existing provider configuration. Changing what Google displays requires a separately configured Google OAuth client and any applicable Google review.
+
 ## Netlify edition
 
 The `devaro-netlify` branch targets `https://devaro-todo.netlify.app`. Netlify serves the frontend, fonts, icons and walkthrough. A Node function handles session-aware pages and forwards the API and calendar feed to the existing Railway 3.0 service. PostgreSQL and the reminder worker stay on Railway. Both sites share the same 3.0 task records. The 2.0 service remains separate.
 
 Sign in with the same 3.0 credentials. Browser sessions, theme, avatar and push permission belong to each address. Enable push separately on each device and site you want to use. A calendar link from either 3.0 site can continue to work. Configured email links still point to the Railway origin. The Netlify site needs the 3.0 Railway service to be available.
 
-Run `npm ci` and `npm run build:netlify` with Node.js 24. The build publishes only the selected public files in `dist`. Deploy from the repository root using the Netlify CLI with `netlify deploy --prod --site devaro-todo` after linking the correct site. Netlify must bundle the function defined in `netlify.toml`. A static drop alone cannot serve private accounts. For another domain, change the trusted origin in `netlify/functions/devaro.mjs` before deploying. Never put database credentials in the publish folder.
+Run `npm ci` and `npm run build:netlify` with Node.js 24. The build publishes only the selected public files in `dist`. Deploy from the repository root using the Netlify CLI with `netlify deploy --prod` after linking the correct site. Netlify must bundle the function defined in `netlify.toml`. A static drop alone cannot serve private accounts. For another domain, change the trusted origin in `netlify/functions/devaro.mjs` before deploying. Never put database credentials in the publish folder.
 
 Run `npm run test:netlify` with the test database and Chromium described below. It runs the browser suite against the same Netlify function and an isolated local copy of the API.
 

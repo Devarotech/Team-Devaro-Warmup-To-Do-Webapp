@@ -1,3 +1,4 @@
+import { publicPage } from "../backend/public-pages.js";
 import { readFile } from "node:fs/promises";
 
 // All dynamic traffic stays on the Netlify origin. There is no browser database key
@@ -33,14 +34,20 @@ const returned = [
   "ratelimit-policy",
 ];
 
-export function makeHandler({ publicOrigin, serviceOrigin, send = fetch }) {
+export function makeHandler({
+  publicOrigin,
+  serviceOrigin,
+  send = fetch,
+  verification = process.env.GOOGLE_SITE_VERIFICATION,
+}) {
   return async (request) => {
     const { pathname, search, origin } = new URL(request.url);
     const method = request.method;
     const reads = method === "GET" || method === "HEAD";
     const api = pathname.startsWith("/api/");
     const calendar = pathname === "/calendar/reminders.ics";
-    const page = pathname === "/" || Object.hasOwn(pages, pathname);
+    const policy = pathname === "/privacy" || pathname === "/terms";
+    const page = policy || pathname === "/" || Object.hasOwn(pages, pathname);
     if (!page && !api && !calendar && pathname !== "/healthz") return fail(404, "Page not found.");
     if (!reads) {
       if (!api || !["POST", "PATCH", "DELETE"].includes(method))
@@ -66,11 +73,23 @@ export function makeHandler({ publicOrigin, serviceOrigin, send = fetch }) {
         let destination = "/login";
         // A recovery email may open in a browser with an existing session.
         const callback = pathname === "/login" && new URLSearchParams(search).has("callback");
-        if (session && !callback) {
+        if (session && !callback && !policy) {
           const check = await send(serviceOrigin + "/", { ...options, method: "HEAD" });
           const location = check.headers.get("location");
-          if (check.status !== 302 || !Object.hasOwn(pages, location)) return reconnect(method);
-          destination = location;
+          if (check.status === 302 && Object.hasOwn(pages, location)) destination = location;
+          else if (check.status !== 200 || check.headers.get("x-devaro-page") !== "home")
+            return reconnect(method);
+        }
+        if (policy || (pathname === "/" && destination === "/login")) {
+          const body =
+            method === "HEAD" ? null : await publicPage(pathname, publicOrigin, verification);
+          return new Response(body, {
+            headers: {
+              ...security,
+              "X-Robots-Tag": "index, follow",
+              "Content-Type": "text/html; charset=utf-8",
+            },
+          });
         }
         if (pathname !== destination) return redirect(destination);
         const content =

@@ -283,5 +283,5 @@ async function handleReturn() {
     error.textContent = err.message;
   }
 }
-render("login", false);
+render(new URLSearchParams(location.search).has("signup") ? "signup" : "login", false);
 handleReturn();

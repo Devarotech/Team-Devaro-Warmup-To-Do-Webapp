@@ -110,6 +110,33 @@ try {
     }),
   );
   await p.goto("/");
+  await visible(".sample");
+  await audit();
+  assert.equal(await p.textContent("#percent"), "40%");
+  await click(".sample li:first-child label");
+  assert.equal(await p.textContent("#percent"), "60%");
+  await click(".sample li:nth-child(2) label");
+  await click(".sample li:nth-child(3) label");
+  assert.equal(await p.textContent("#progress"), "All tasks complete!");
+  await click(".cta .button");
+  await visible("#google");
+  assert.equal(await p.textContent("#submit"), "Create account");
+  await p.setViewportSize({ width: 320, height: 680 });
+  for (const path of ["/privacy", "/terms"]) {
+    await click('small a[href="' + path + '"]');
+    await visible(".legal");
+    assert.equal(new URL(p.url()).pathname, path);
+    await visible('.legal a[href="mailto:omokunmi2017@gmail.com"]');
+    await audit();
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+    await click(".back");
+    await visible(".sample");
+    assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+    await click(".sign");
+    await visible("#google");
+  }
+  console.log("Public pages, sample tasks, mobile navigation and signup passed");
+  await p.setViewportSize({ width: 1366, height: 840 });
   await visible("#google");
   await audit();
   await p.setViewportSize({ width: 320, height: 680 });
@@ -125,6 +152,9 @@ try {
   await visible("#new-key");
   await click("#save-key a");
   await visible("#empty-action");
+  await p.goto("/");
+  await visible("#empty-action");
+  assert.equal(new URL(p.url()).pathname, "/dashboard");
   await p.setViewportSize({ width: 1366, height: 840 });
   await click("#logout");
   await visible("#google");

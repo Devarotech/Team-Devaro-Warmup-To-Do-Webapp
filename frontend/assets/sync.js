@@ -23,7 +23,7 @@ export function connect({ render, status, notice, restored }) {
   function accept(data) {
     if (state && (state.accountId !== data.accountId || data.revision < state.revision)) return;
     clearTimeout(expire);
-    expire = setTimeout(() => location.replace("/"), data.expiresInMs);
+    expire = setTimeout(() => location.replace("/login"), data.expiresInMs);
     if (!data.unchanged) {
       state = data;
       render(data);

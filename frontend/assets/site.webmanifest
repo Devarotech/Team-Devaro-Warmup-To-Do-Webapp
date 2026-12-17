@@ -3,7 +3,7 @@
   "name": "Devaro Tasks",
   "short_name": "Devaro",
   "description": "Organize your private tasks and deadlines.",
-  "start_url": "/",
+  "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f6f8f6",

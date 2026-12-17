@@ -134,3 +134,75 @@ test("Unexpected redirects and outages return a retryable error without backend 
     assert.match(await page.text(), /Try again/);
   }
 });
+
+test("Public pages work without Railway, even for signed-in users reading policies", async () => {
+  let calls = 0;
+  const verification = "A_valid-verification-token";
+  const handler = makeHandler({
+    publicOrigin,
+    serviceOrigin,
+    verification,
+    send: async () => {
+      calls++;
+      throw Error("offline");
+    },
+  });
+  for (const path of ["/", "/privacy", "/terms"]) {
+    const opts = path === "/" ? {} : { headers: { cookie } };
+    const response = await handler(request(path, opts));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("x-robots-tag"), "index, follow");
+    const html = await response.text();
+    assert.ok(html.includes('rel="canonical" href="' + publicOrigin + path + '"'));
+    assert.ok(html.includes('href="mailto:omokunmi2017@gmail.com"'));
+    assert.doesNotMatch(html, /\{\{\w+\}\}/);
+    if (path === "/") {
+      assert.ok(
+        html.includes('<meta name="google-site-verification" content="' + verification + '" />'),
+      );
+      assert.ok(html.includes("/assets/identity-return.js"));
+      assert.ok(html.includes('href="/login?signup=1"'));
+    } else {
+      assert.doesNotMatch(html, /google-site-verification/);
+      assert.match(html, /class="legal wrap"/);
+    }
+    const head = await handler(request(path, { ...opts, method: "HEAD" }));
+    assert.equal(head.status, 200);
+    assert.equal(await head.text(), "");
+  }
+  const login = await handler(request("/login?signup=1"));
+  assert.match(login.headers.get("x-robots-tag"), /noindex/);
+  assert.doesNotMatch(await login.text(), /google-site-verification/);
+  assert.equal(calls, 0);
+});
+
+test("Verification cannot be supplied via query parameters or HTML injection", async () => {
+  for (const verification of [
+    "",
+    'abc123456789"><script>alert(1)</script>',
+    '<meta name="google-site-verification" content="abcdefghijk">',
+  ]) {
+    const handler = makeHandler({ publicOrigin, serviceOrigin, verification });
+    const res = await handler(request("/?google-site-verification=user-supplied-value"));
+    assert.equal(res.status, 200);
+    assert.doesNotMatch(
+      await res.text(),
+      /google-site-verification|user-supplied-value|alert\(1\)/,
+    );
+  }
+});
+test("Expired cookies resolve to the public home with either API version", async () => {
+  for (const [status, headers] of [
+    [302, { location: "/login" }],
+    [200, { "x-devaro-page": "home" }],
+  ]) {
+    const handler = serve(async () => new Response(null, { status, headers }));
+    const res = await handler(request("/", { headers: { cookie } }));
+    assert.equal(res.status, 200);
+    assert.match(await res.text(), /Interactive sample task list/);
+    assert.equal(
+      (await handler(request("/dashboard", { headers: { cookie } }))).headers.get("location"),
+      "/login",
+    );
+  }
+});
