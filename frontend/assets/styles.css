@@ -489,6 +489,7 @@ small {
   font-size: 14px;
 }
 #status:not(:empty) {
+  overflow-wrap: anywhere;
   font-size: 14px;
   padding: 14px;
   border-radius: 10px;

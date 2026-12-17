@@ -1,59 +1,202 @@
-@import "/fonts/index.css";
-body {
-  background: #103e33;
-  color: #fff9ef;
-  font-family: "DM Sans Variable", system-ui, sans-serif;
-  margin: 0;
+.showcase {
+  background: linear-gradient(115deg, #fffcf5, #edf2df);
+  border-bottom: 1px solid var(--line);
 }
-main {
-  margin: 0 auto;
-  padding: 32px 5vw;
-  max-width: 1060px;
-}
-a {
-  display: inline-flex;
-  gap: 10px;
+.overview,
+.review {
+  display: grid;
+  grid-template-columns: 0.85fr 1.3fr;
   align-items: center;
-  font-weight: 700;
-  font-size: 20px;
-  color: inherit;
-  text-decoration: none;
+  gap: 5%;
+  padding-block: clamp(52px, 5.5vw, 84px);
 }
-a:hover {
+.overview-copy h1 {
+  font-size: clamp(52px, 6vw, 84px);
+  margin: 20px 0 15px;
+  text-align: left;
+  white-space: nowrap;
+}
+.overview-copy p {
+  max-width: 24em;
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.55;
+}
+.overview-copy .eyebrow {
+  font-size: 13px;
+  letter-spacing: 0.085em;
+  font-weight: 750;
+  text-transform: uppercase;
+  color: var(--action);
+}
+.create {
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
+.create:hover {
   text-decoration: underline;
 }
-span {
-  color: #ffd17b;
-}
-h1 {
-  font-size: clamp(25px, 3.4vw, 44px);
-  letter-spacing: -0.04em;
+.film {
+  min-width: 0;
 }
 video {
   display: block;
-  aspect-ratio: 16/10;
   width: 100%;
-  border-radius: 14px;
-  background: #0e2922;
+  aspect-ratio: 16/10;
+  background: #103f33;
+  border-radius: 18px;
+  box-shadow: 0 16px 35px -20px #264c3e80;
 }
-nav {
+.video-meta {
   display: flex;
   justify-content: space-between;
-  gap: 14px;
+  gap: 6px 12px;
   flex-wrap: wrap;
-  margin: 20px 0;
+  font-size: 14px;
+  margin-top: 18px;
+  font-weight: 600;
 }
-nav a,
-summary {
-  font-size: 16px;
-  color: #ffda90;
-  cursor: pointer;
+.film details {
+  border: 0;
 }
-p {
-  max-width: 70ch;
+.film summary {
+  padding: 12px 0 0;
+  justify-content: flex-start;
+  font-size: 15px;
+  gap: 10px;
+}
+.film summary::after {
+  font-size: 19px;
+}
+#transcript {
+  max-height: 300px;
+  overflow: auto;
+  padding: 15px 12px 0 0;
+  margin-top: 8px;
+}
+#transcript p {
+  font-size: 15px;
+}
+#transcript strong,
+.review strong {
+  color: var(--pine);
+}
+.overview:has(details[open]) {
+  align-items: start;
+}
+.review {
+  grid-template-columns: 1.1fr 1fr;
+  gap: 10%;
+  align-items: start;
+}
+.review h2 {
+  font-size: clamp(36px, 3.4vw, 50px);
+  margin-bottom: 22px;
+}
+.review ol {
+  margin: 0;
+  padding: 0 0 0 1.55em;
   line-height: 1.6;
+  color: var(--muted);
 }
-:focus-visible {
-  outline: 3px solid #ffda90;
-  outline-offset: 4px;
+.review li {
+  padding: 0 0 12px 6px;
+}
+.review li::marker {
+  font-weight: 750;
+  color: var(--action);
+}
+.reset-note {
+  margin-top: 10px;
+  font-size: 15px;
+}
+.reset-note a {
+  font-weight: 700;
+}
+.project nav {
+  display: block;
+  margin-top: 22px;
+}
+.project a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 16px;
+  gap: 8px;
+  font-weight: 650;
+}
+.project a:first-child {
+  border-top: 1px solid var(--line);
+}
+.project span {
+  font-size: 20px;
+}
+@media (max-width: 1000px) {
+  .overview,
+  .review {
+    gap: 5%;
+  }
+  .overview-copy h1 {
+    font-size: 5.5vw;
+  }
+  .cta {
+    gap: 16px;
+    font-size: 14px;
+  }
+  .cta .button {
+    padding: 0 15px;
+    min-height: 46px;
+    font-size: 15px;
+    gap: 8px;
+  }
+}
+@media (max-width: 820px) {
+  .overview,
+  .review {
+    display: flex;
+    flex-direction: column;
+    gap: 36px;
+    max-width: 620px;
+    align-items: stretch;
+    padding-block: 42px;
+  }
+  .overview-copy {
+    text-align: center;
+  }
+  .overview-copy h1 {
+    font-size: clamp(43px, 12vw, 68px);
+    text-align: center;
+  }
+  .overview-copy p {
+    margin: auto;
+  }
+  .overview-copy .eyebrow {
+    font-size: 12px;
+  }
+  .cta {
+    justify-content: center;
+    margin-top: 21px;
+  }
+  .film {
+    width: 100%;
+  }
+  .video-meta {
+    font-size: 13px;
+  }
+  .project {
+    width: 100%;
+  }
+}
+@media (max-width: 370px) {
+  .cta .button {
+    font-size: 14px;
+    padding: 0 13px;
+  }
+  .cta .button svg {
+    display: none;
+  }
+  .video-meta {
+    font-size: 12px;
+  }
 }

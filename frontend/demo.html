@@ -3,120 +3,209 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Watch the walkthrough | Devaro Tasks 3.0</title>
+    <title>Team Devaro | ATF To-Do List Challenge</title>
+    <meta
+      name="description"
+      content="Try Team Devaro’s to-do app, watch the captioned walkthrough and review the source code and setup guide for the ATF warm-up."
+    />
+    <meta name="theme-color" content="#fffcf5" />
+    <link rel="canonical" href="https://devaro-todo.netlify.app/demo" />
+    <link rel="stylesheet" href="/assets/public.css" />
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/tour.css" />
   </head>
   <body>
+    <header class="mast">
+      <div class="wrap row">
+        <a class="wordmark" href="/"
+          ><img src="/assets/favicon.svg" alt="" width="40" height="40" />Devaro Tasks</a
+        >
+        <a class="sign" href="/login">Sign in</a>
+      </div>
+    </header>
     <main>
-      <a href="/"
-        ><img src="/assets/favicon.svg" alt="" width="36" height="36" />Devaro Tasks
-        <span>3.0</span></a
-      >
-      <h1>Plan a week with Team Devaro</h1>
-      <video
-        poster="/assets/tour-cover.jpg"
-        controls
-        playsinline
-        preload="metadata"
-        aria-label="Devaro Tasks 3.0 walkthrough"
-        src="/assets/devaro-tour.mp4"
-      >
-        <track kind="captions" src="/assets/devaro-tour.vtt" srclang="en" label="English" />
-      </video>
-      <nav aria-label="Walkthrough links">
-        <a href="/login">Open Devaro Tasks →</a
-        ><a download href="/assets/devaro-tour.mp4">Download video</a>
-      </nav>
-      <details>
-        <summary>Read the transcript</summary>
-        <div id="transcript">
-          <p>
-            <strong>Welcome</strong> · Meet Devaro Tasks, built by Team Devaro for the ATF warm-up
-            challenge. Let&#x27;s plan a week together.
-          </p>
-          <p>
-            <strong>Your account</strong> · Create an account with your email and password. Keep the
-            one-time recovery key somewhere safe in case you forget your password.
-          </p>
-          <p>
-            <strong>Sign in</strong> · We&#x27;ll sign in to Alex&#x27;s sample account. Every
-            account has its own private lists and tasks.
-          </p>
-          <p>
-            <strong>Dashboard</strong> · The dashboard shows what&#x27;s due today, what&#x27;s
-            overdue, and how much of the week’s work is complete.
-          </p>
-          <p>
-            <strong>Progress</strong> · The ring tracks tasks due today. Each bar counts tasks
-            completed on that day, and the next deadlines are just a click away.
-          </p>
-          <p>
-            <strong>Create a list</strong> · Let&#x27;s make a list for our team presentation. Give
-            it a name and choose a color to help it stand out.
-          </p>
-          <p>
-            <strong>Create a task</strong> · Now add a task. We&#x27;ll prepare the slides, set a
-            due date, and mark it high priority.
-          </p>
-          <p>
-            <strong>Task details</strong> · Use the description to give the task context. Break it
-            into smaller steps so you can track each part as you go.
-          </p>
-          <p>
-            <strong>Subtasks</strong> · Check off the outline. The checklist updates while the
-            parent task stays open, and the sidebar still shows one item left.
-          </p>
-          <p>
-            <strong>Edit a task</strong> · Click the title to edit it. We can rename this task, move
-            it to another list, or change its deadline.
-          </p>
-          <p>
-            <strong>Completion</strong> · Once the slides are ready, mark the task complete. The
-            open count drops to zero. Click again to reopen it.
-          </p>
-          <p>
-            <strong>Rename a list</strong> · Use the pencil beside a list name to rename it. Its
-            color and the tasks inside stay together.
-          </p>
-          <p>
-            <strong>Calendar</strong> · Open Calendar to see deadlines across lists. Select a day to
-            see its tasks, or use the arrow keys to move through the month.
-          </p>
-          <p>
-            <strong>Plan ahead</strong> · When you add a task from the calendar, the selected date
-            is already filled in.
-          </p>
-          <p>
-            <strong>Search</strong> · Press slash to jump to search. Find a task by its title, list,
-            description, or even a single checklist item.
-          </p>
-          <p>
-            <strong>Filter</strong> · Combine status and priority filters to focus on the most
-            urgent open work. Reset the filters to bring everything back.
-          </p>
-          <p>
-            <strong>Delete and restore</strong> · Deleting a list requires confirmation. If you
-            change your mind, Undo restores the list and its tasks within sixty seconds.
-          </p>
-          <p>
-            <strong>Personalize</strong> · Choose an accent color, switch to dark mode, or collapse
-            the sidebar for more room to work.
-          </p>
-          <p>
-            <strong>On your phone</strong> · On a small screen, open the navigation drawer to switch
-            lists. Task controls and the calendar are still within reach.
-          </p>
-          <p>
-            <strong>Sign out</strong> · Changes are saved to PostgreSQL. When you&#x27;re finished
-            on a shared computer, sign out to leave your workspace private.
-          </p>
-          <p>
-            <strong>Team Devaro</strong> · That&#x27;s Devaro Tasks 3.0. Built with JavaScript,
-            Express, and PostgreSQL, and deployed on Railway. Thanks for watching.
+      <section class="showcase">
+        <div class="wrap overview">
+          <div class="overview-copy">
+            <p class="eyebrow">Team Devaro · ATF warm-up</p>
+            <h1>Devaro <em>Tasks</em></h1>
+            <p>
+              Make a list, check off tasks and see what’s left. Sign in on a second device to pick
+              up where you left off.
+            </p>
+            <div class="cta">
+              <a class="button" href="/login"
+                >Open the app
+                <svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
+              ></a>
+              <a class="create" href="/login?signup=1">Create account</a>
+            </div>
+          </div>
+          <div class="film">
+            <video
+              poster="/assets/tour-cover.jpg"
+              controls
+              playsinline
+              preload="metadata"
+              aria-label="Devaro Tasks 3.0 walkthrough"
+              src="/assets/devaro-tour.mp4"
+            >
+              <track kind="captions" src="/assets/devaro-tour.vtt" srclang="en" label="English" />
+            </video>
+            <div class="video-meta">
+              <span>Walkthrough · 2 min 28 sec</span
+              ><a download href="/assets/devaro-tour.mp4">Download MP4</a>
+            </div>
+            <details>
+              <summary>Read the transcript</summary>
+              <div id="transcript">
+                <p>
+                  <strong>Welcome</strong> · Meet Devaro Tasks, built by Team Devaro for the ATF
+                  warm-up challenge. Let&#x27;s plan a week together.
+                </p>
+                <p>
+                  <strong>Your account</strong> · Create an account with your email and password.
+                  Keep the one-time recovery key somewhere safe in case you forget your password.
+                </p>
+                <p>
+                  <strong>Sign in</strong> · We&#x27;ll sign in to Alex&#x27;s sample account. Every
+                  account has its own private lists and tasks.
+                </p>
+                <p>
+                  <strong>Dashboard</strong> · The dashboard shows what&#x27;s due today,
+                  what&#x27;s overdue, and how much of the week’s work is complete.
+                </p>
+                <p>
+                  <strong>Progress</strong> · The ring tracks tasks due today. Each bar counts tasks
+                  completed on that day, and the next deadlines are just a click away.
+                </p>
+                <p>
+                  <strong>Create a list</strong> · Let&#x27;s make a list for our team presentation.
+                  Give it a name and choose a color to help it stand out.
+                </p>
+                <p>
+                  <strong>Create a task</strong> · Now add a task. We&#x27;ll prepare the slides,
+                  set a due date, and mark it high priority.
+                </p>
+                <p>
+                  <strong>Task details</strong> · Use the description to give the task context.
+                  Break it into smaller steps so you can track each part as you go.
+                </p>
+                <p>
+                  <strong>Subtasks</strong> · Check off the outline. The checklist updates while the
+                  parent task stays open, and the sidebar still shows one item left.
+                </p>
+                <p>
+                  <strong>Edit a task</strong> · Click the title to edit it. We can rename this
+                  task, move it to another list, or change its deadline.
+                </p>
+                <p>
+                  <strong>Completion</strong> · Once the slides are ready, mark the task complete.
+                  The open count drops to zero. Click again to reopen it.
+                </p>
+                <p>
+                  <strong>Rename a list</strong> · Use the pencil beside a list name to rename it.
+                  Its color and the tasks inside stay together.
+                </p>
+                <p>
+                  <strong>Calendar</strong> · Open Calendar to see deadlines across lists. Select a
+                  day to see its tasks, or use the arrow keys to move through the month.
+                </p>
+                <p>
+                  <strong>Plan ahead</strong> · When you add a task from the calendar, the selected
+                  date is already filled in.
+                </p>
+                <p>
+                  <strong>Search</strong> · Press slash to jump to search. Find a task by its title,
+                  list, description, or even a single checklist item.
+                </p>
+                <p>
+                  <strong>Filter</strong> · Combine status and priority filters to focus on the most
+                  urgent open work. Reset the filters to bring everything back.
+                </p>
+                <p>
+                  <strong>Delete and restore</strong> · Deleting a list requires confirmation. If
+                  you change your mind, Undo restores the list and its tasks within sixty seconds.
+                </p>
+                <p>
+                  <strong>Personalize</strong> · Choose an accent color, switch to dark mode, or
+                  collapse the sidebar for more room to work.
+                </p>
+                <p>
+                  <strong>On your phone</strong> · On a small screen, open the navigation drawer to
+                  switch lists. Task controls and the calendar are still within reach.
+                </p>
+                <p>
+                  <strong>Sign out</strong> · Changes are saved to PostgreSQL. When you&#x27;re
+                  finished on a shared computer, sign out to leave your workspace private.
+                </p>
+                <p>
+                  <strong>Team Devaro</strong> · That&#x27;s Devaro Tasks 3.0. Built with
+                  JavaScript, Express, and PostgreSQL, and deployed on Railway. Thanks for watching.
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
+      </section>
+      <section class="wrap review" aria-labelledby="try-title">
+        <div>
+          <h2 id="try-title">Try it yourself</h2>
+          <ol>
+            <li>
+              <strong>Sign in</strong> with the supplied test account or create your own. On a
+              phone, open the menu to see your lists.
+            </li>
+            <li>
+              <strong>Make a list</strong> named “Project”. Add two tasks, rename one, give it a
+              deadline and mark it done. The list count should drop from two to one.
+            </li>
+            <li>
+              <strong>Check your changes.</strong> Filter by Done and reopen the task. Rename your
+              list and refresh the page to see what was saved.
+            </li>
+            <li>
+              <strong>Clean up.</strong> Delete a task, try Undo, then delete your test list. Sign
+              out to protect your workspace.
+            </li>
+          </ol>
+          <p class="reset-note">
+            Using your own email? <a href="/login?forgot=1">Request a reset link</a> if you forget
+            your password.
           </p>
         </div>
-      </details>
+        <div class="project">
+          <h2>Project files</h2>
+          <p>
+            We built Devaro with JavaScript, Node.js, Express and PostgreSQL. Netlify hosts the web
+            app. Railway runs the API and database.
+          </p>
+          <nav aria-label="Project resources">
+            <a
+              href="https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/tree/devaro-netlify"
+              >Source code on GitHub <span aria-hidden="true">↗</span></a
+            >
+            <a
+              href="https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/blob/devaro-netlify/README.md#local-setup"
+              >Setup and known limitations <span aria-hidden="true">↗</span></a
+            >
+            <a
+              href="https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/blob/devaro-netlify/SUBMISSION.md"
+              >ATF submission guide <span aria-hidden="true">↗</span></a
+            >
+          </nav>
+        </div>
+      </section>
     </main>
+    <footer>
+      <div class="wrap row">
+        <a class="wordmark" href="/">Devaro Tasks</a>
+        <nav aria-label="Footer">
+          <a href="/privacy">Privacy policy</a><a href="/terms">Terms of service</a
+          ><a href="mailto:omokunmi2017@gmail.com">Contact</a>
+        </nav>
+        <span>Built by Team Devaro</span>
+      </div>
+    </footer>
   </body>
 </html>

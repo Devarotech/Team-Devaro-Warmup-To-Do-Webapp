@@ -1,29 +1,23 @@
-# Team Devaro · ATF warm-up
+# Team Devaro ATF submission
 
-**Devaro Tasks 3.0** helps people plan work in private lists, prioritize tasks and track deadlines on a phone or desktop.
+[**Launch Devaro Tasks**](https://devaro-todo.netlify.app/) · [Source code](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/tree/devaro-netlify) · [README](README.md) · [Captioned demo](https://devaro-todo.netlify.app/demo)
 
-| Deliverable                     | Location                                                                                                                                                                       |
-| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Public HTTPS app                | [Launch Devaro Tasks](https://devaro-v3-preview-production.up.railway.app/)                                                                                                    |
-| Source                          | [GitHub · devaro-v3-phase-2](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/tree/devaro-v3-phase-2)                                                             |
-| Setup, hosting and known issues | [README](README.md)                                                                                                                                                            |
-| Video                           | [Captioned walkthrough (2m 28s)](https://devaro-v3-preview-production.up.railway.app/demo) · [MP4](https://devaro-v3-preview-production.up.railway.app/assets/devaro-tour.mp4) |
-| Judge account                   | Supplied privately with the submission. Starts with four lists, eight open tasks and four completed tasks.                                                                     |
+Our to-do app keeps each person’s lists and tasks private and synchronized. Netlify serves the web interface, including Google sign-in and email recovery. The Express API and PostgreSQL database run on Railway. See the [setup instructions](README.md#local-setup) and [known limitations](README.md#known-limitations).
 
-## Two-minute live demonstration
+## Judge access
 
-1. **0:00–0:20** Sign in with the supplied judge account. Compare the task totals, open counts beside each list and the overdue view. Open Calendar, then select a day with the arrow keys.
-2. **0:20–0:50** Create a list called “Demo”, add two tasks and give one a due date and high priority. Rename the list. Add a description and checklist to one task, then move it with the handle or the options menu.
-3. **0:50–1:15** Check one task off, switch between Open and Done and reopen it. Search by name and combine filters. Mark a demo task done and clear completed items **within that demo list**.
-4. **1:15–1:40** Refresh or sign in on a second device. Check the saved order and open counts. Cancel a list deletion, then confirm deletion of the temporary demo list. Choose Undo to restore it.
-5. **1:40–2:00** Sign out and revisit the dashboard. It redirects to sign-in. A separate account starts with its own empty workspace.
+Use the email and password provided privately with the submission at [Sign in](https://devaro-todo.netlify.app/login). The shared test account starts with four lists, eight open tasks and four completed tasks. Changes are shared with other reviewers. Please use fictional data. You can also [register separately](https://devaro-todo.netlify.app/login?signup=1) to try a new private workspace.
 
-## Scheduling demonstration
+## Two-minute check
 
-Set **Repeat** to **Every week** and **Remind me** to **On due date**. Pick a reminder time earlier today. Check the bell, snooze the reminder and mark the task complete. Calendar shows the next occurrence one week later. The original entry stays in the completed list.
+1. **Sign in** and compare open counts beside the lists. On a phone, use the menu to open the sidebar.
+2. **Create a list** named “Demo”, rename it and add two tasks. Edit the text of one task. Mark it done, check that it is crossed out and that the count drops to one, then reopen it.
+3. **Test persistence** by refreshing and signing in from a different browser. Both browsers should show the same saved lists and tasks.
+4. **Delete a task** in your test list. Start deleting that list, cancel once, then confirm. Undo is available for the last deletion for 60 seconds.
+5. **Sign out** and open [the dashboard](https://devaro-todo.netlify.app/dashboard). It should send you to the login page. A separate new account starts empty.
 
-## Implementation
+## Extras
 
-Express serves the browser interface and JSON API over a single origin. A dedicated PostgreSQL database holds the preview’s accounts and tasks. The automated tests exercise account isolation, persistence, recovery, undo, accessibility, safe retries, dates, filters, reordering and phone layouts. [View test runs](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-v3-phase-2).
+Try due dates, drag and drop, All, Open and Done filters, Clear completed, calendar view, repeating tasks, reminders, dark mode and keyboard navigation. To test email recovery, use **Forgot password?** with your own registered email. Open the Netlify confirmation or reset link within 15 minutes. Gmail may file it under Updates or Spam.
 
-Keep passwords out of the public repository. Use a separate account for any real work.
+[Watch the 2 minute 28 second walkthrough with captions and transcript](https://devaro-todo.netlify.app/demo) or [download the video](https://devaro-todo.netlify.app/assets/devaro-tour.mp4). The recording shows the core workflow before the latest branding and sign-in updates. [GitHub Actions](https://github.com/Devarotech/Team-Devaro-Warmup-To-Do-Webapp/actions?query=branch%3Adevaro-netlify) runs the test suites on pushes to the submitted branch.

@@ -215,8 +215,28 @@ nav {
   align-items: center;
   padding: 32px 0 clamp(135px, 11.5vw, 185px);
 }
+.team-link {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 16px;
+  color: var(--action);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.team-link:hover {
+  text-decoration: underline;
+}
+.team-link svg {
+  width: 17px;
+  height: 17px;
+  transform: rotate(-35deg);
+}
 .lead {
-  padding-top: 12px;
+  padding-top: 0;
   position: relative;
 }
 h1 {
@@ -687,7 +707,11 @@ footer a:focus-visible {
     flex-direction: column;
     text-align: center;
     gap: 52px;
-    padding: 56px 0 132px;
+    padding: 36px 0 132px;
+  }
+  .team-link {
+    font-size: 12px;
+    margin-bottom: 15px;
   }
   .hero h1 {
     font-size: clamp(48px, 14.8vw, 86px);

@@ -22,7 +22,7 @@ const flows = {
   signup: ["Create account", "Sign up to plan your day.", "Create account"],
   send: [
     "Forgot password?",
-    "Enter the email you use for Devaro. We’ll send a link to choose a new password.",
+    "Enter the email address you used for Devaro. We’ll send a link to choose a new password.",
     "Send reset link",
   ],
   key: [
@@ -181,6 +181,14 @@ function complete(result) {
   } else location.replace(afterLogin);
 }
 
+email.addEventListener("input", () => {
+  if (mode === "send" && status.textContent) {
+    clearTimeout(resendTimer);
+    status.textContent = "";
+    busy(false);
+  }
+});
+
 form.onsubmit = async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
@@ -198,19 +206,21 @@ form.onsubmit = async (event) => {
   busy(true);
   try {
     if (mode === "send") {
-      const result = await request("/auth/send-link", "POST", { email: email.value });
-      status.textContent = result.message;
+      const address = email.value.trim();
+      const result = await request("/auth/send-link", "POST", { email: address });
       busy(false);
-      submit.textContent = "Send again in 60 seconds";
-      submit.disabled = true;
-      clearTimeout(resendTimer);
-      resendTimer = setTimeout(() => {
-        if (mode === "send") {
-          submit.disabled = false;
-          submit.textContent = "Send again";
-        }
-      }, 60000);
-
+      if (email.value.trim() !== address) return;
+      status.textContent = /@(gmail|googlemail)\.com$/i.test(address)
+        ? "If this address is registered, look for an email from no-reply@netlify.com in Gmail. Check Updates and Spam too. Open the reset or confirmation link within 15 minutes."
+        : result.message;
+      const retryAt = Date.now() + 60000;
+      const updateButton = () => {
+        const seconds = Math.ceil((retryAt - Date.now()) / 1000);
+        submit.disabled = seconds > 0;
+        submit.textContent = seconds > 0 ? `Send again in ${seconds}s` : "Send again";
+        if (seconds > 0) resendTimer = setTimeout(updateButton, 1000);
+      };
+      updateButton();
       return;
     }
     if (mode === "google" || mode === "link") {
@@ -283,5 +293,11 @@ async function handleReturn() {
     error.textContent = err.message;
   }
 }
-render(new URLSearchParams(location.search).has("signup") ? "signup" : "login", false);
-handleReturn();
+const params = new URLSearchParams(location.search);
+render(params.has("signup") ? "signup" : "login", false);
+if (params.has("forgot") && !location.hash && !params.has("google")) {
+  history.replaceState(null, "", "/login");
+  forgot.click();
+} else {
+  handleReturn();
+}
