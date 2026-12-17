@@ -178,49 +178,46 @@ nav {
 .hero {
   position: relative;
   isolation: isolate;
-  background: linear-gradient(105deg, #fffcf5 18%, #fbf8e8 65%, #f8f4df);
+  background: #e4f2e8;
   overflow: hidden;
 }
-.valley,
-.hero::after,
-.sun {
+.summit,
+.summit::after {
   position: absolute;
-  z-index: -1;
+  inset: 0;
   pointer-events: none;
 }
-.sun {
-  top: 9%;
-  left: calc(50% + min(36vw, 525px));
-  transform: translateX(-50%);
-  background: linear-gradient(#ffcd66, #ffe4a0);
-  width: clamp(180px, 17vw, 270px);
-  aspect-ratio: 1;
-  border-radius: 50%;
+.summit {
+  z-index: -1;
 }
-.valley {
-  inset: 0;
-  background: url(./valley.svg) no-repeat center bottom/100% 100%;
+.summit img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 68% 70%;
 }
-.hero::after {
+.summit::after {
   content: "";
-  inset: 0;
-  background: url(./grain.svg);
-  opacity: 0.29;
-  mix-blend-mode: multiply;
+  background: radial-gradient(
+    ellipse 52% 58% at 18% 53%,
+    rgba(255, 254, 241, 0.93) 0%,
+    rgba(255, 253, 239, 0.76) 43%,
+    rgba(252, 253, 241, 0) 92%
+  );
 }
 .intro {
-  display: grid;
-  grid-template-columns: 55% 45%;
-  min-height: clamp(625px, 49vw, 760px);
+  display: flex;
   align-items: center;
-  padding: 32px 0 clamp(135px, 11.5vw, 185px);
+  min-height: clamp(556px, 47vw, 790px);
+  padding: 50px 0 clamp(95px, 9vw, 150px);
 }
 .team-link {
   display: inline-flex;
   gap: 6px;
   align-items: center;
   margin-bottom: 16px;
-  color: var(--action);
+  color: #184e3b;
   font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.07em;
@@ -236,8 +233,7 @@ nav {
   transform: rotate(-35deg);
 }
 .lead {
-  padding-top: 0;
-  position: relative;
+  width: 50%;
 }
 h1 {
   font-size: clamp(78px, 7.64vw, 115px);
@@ -250,6 +246,7 @@ h1 em {
   letter-spacing: -0.058em;
 }
 .lead p {
+  color: #2b5045;
   font-size: clamp(18px, 1.45vw, 22px);
   line-height: 1.54;
   max-width: 23em;
@@ -274,6 +271,7 @@ h1 em {
 }
 .tour {
   gap: 10px;
+  text-shadow: 0 0 10px #fffdf2;
   font-size: 16px;
   font-weight: 650;
 }
@@ -286,10 +284,12 @@ h1 em {
   fill: #dcebd8;
 }
 .example {
+  grid-area: example;
   justify-self: center;
+  align-self: center;
   width: min(100%, clamp(392px, 31.2vw, 465px));
   position: relative;
-  margin-top: 27px;
+  margin: 0 0 32px;
 }
 .sample {
   color: #1d382e;
@@ -307,7 +307,7 @@ h1 em {
   padding-bottom: 21px;
   border-bottom: 1px solid #e1e8de;
 }
-.sample h2 {
+.sample h3 {
   font:
     730 31px/1.2 "DM Sans Variable",
     sans-serif;
@@ -435,21 +435,35 @@ h1 em {
   filter: drop-shadow(0 1px 1px #fff5bb);
 }
 .features {
-  padding-block: 90px 100px;
-  text-align: center;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-areas: "title example" "benefits example";
+  column-gap: 7%;
+  padding-block: clamp(76px, 7vw, 110px) clamp(100px, 8vw, 126px);
+}
+.features h2 {
+  grid-area: title;
+  max-width: 16ch;
+  align-self: end;
 }
 .benefits {
-  margin-top: 46px;
+  grid-area: benefits;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: clamp(24px, 4vw, 64px);
+  gap: 27px;
+  margin-top: 38px;
+}
+.benefits article {
+  display: grid;
+  grid-template-columns: 54px 1fr;
+  gap: 5px 19px;
+  align-content: start;
 }
 .feature-icon {
+  grid-row: span 2;
   background: #e3efd8;
-  width: 62px;
-  height: 62px;
+  width: 54px;
+  height: 54px;
   border-radius: 50%;
-  margin: 0 auto 20px;
   display: grid;
   place-items: center;
 }
@@ -471,8 +485,7 @@ h1 em {
   letter-spacing: -0.04em;
 }
 .benefits p {
-  max-width: 350px;
-  margin: 12px auto 0;
+  max-width: 45ch;
   text-wrap: pretty;
 }
 .questions {
@@ -597,8 +610,19 @@ footer a:focus-visible {
   .hero h1 {
     font-size: 7.85vw;
   }
-  .intro {
-    grid-template-columns: 54% 46%;
+  .features {
+    column-gap: 5%;
+  }
+  .summit::after {
+    background: radial-gradient(
+      ellipse 58% 62% at 18% 54%,
+      rgba(255, 253, 242, 0.95) 5%,
+      rgba(255, 253, 242, 0.78) 45%,
+      transparent 90%
+    );
+  }
+  .summit img {
+    object-position: 62% 70%;
   }
   .sample label {
     gap: 11px;
@@ -618,9 +642,20 @@ footer a:focus-visible {
     width: 91%;
   }
   .intro {
-    grid-template-columns: 52% 48%;
-    min-height: 585px;
-    padding-bottom: 125px;
+    min-height: 490px;
+    padding-bottom: 90px;
+  }
+  .benefits article {
+    grid-template-columns: 45px 1fr;
+    column-gap: 12px;
+  }
+  .feature-icon {
+    width: 45px;
+    height: 45px;
+  }
+  .feature-icon svg {
+    width: 24px;
+    height: 24px;
   }
   .lead p {
     max-width: 92%;
@@ -650,7 +685,7 @@ footer a:focus-visible {
     gap: 9px;
     font-size: 14px;
   }
-  .sample h2 {
+  .sample h3 {
     font-size: 27px;
   }
   .sample-head {
@@ -702,12 +737,26 @@ footer a:focus-visible {
   .actions svg {
     display: none;
   }
+  .hero {
+    --scene: clamp(275px, 82vw, 410px);
+    background: linear-gradient(#dff0e9, #f8f5df 68%);
+  }
   .intro {
-    display: flex;
-    flex-direction: column;
+    min-height: 0;
     text-align: center;
-    gap: 52px;
-    padding: 36px 0 132px;
+    padding: 40px 0 calc(var(--scene) - 34px);
+    justify-content: center;
+  }
+  .summit {
+    inset: auto 0 0;
+    height: var(--scene);
+    mask-image: linear-gradient(transparent 0%, black 22%);
+  }
+  .summit img {
+    object-position: 91% 100%;
+  }
+  .summit::after {
+    display: none;
   }
   .team-link {
     font-size: 12px;
@@ -718,7 +767,7 @@ footer a:focus-visible {
     line-height: 1.01;
   }
   .lead {
-    padding: 0;
+    width: 100%;
   }
   .lead p {
     font-size: 17px;
@@ -730,21 +779,17 @@ footer a:focus-visible {
     justify-content: center;
     gap: 21px;
   }
-  .valley {
-    top: auto;
-    height: 665px;
-    width: 145%;
-    left: -22%;
-    background-position: 50% 100%;
+  .features {
+    grid-template-columns: 1fr;
+    grid-template-areas: "title" "example" "benefits";
+    row-gap: 36px;
   }
-  .sun {
-    top: auto;
-    left: 82%;
-    bottom: 395px;
-    width: 140px;
+  .features h2 {
+    text-align: center;
+    margin: auto;
   }
   .example {
-    width: min(100%, 408px);
+    width: min(100%, 430px);
     margin: 0;
     text-align: left;
   }
@@ -767,22 +812,22 @@ footer a:focus-visible {
   .questions {
     padding-block: 62px;
   }
-  .faq-inner,
-  .benefits {
+  .faq-inner {
     display: block;
   }
-  .answers,
-  .benefits {
+  .answers {
     margin-top: 32px;
   }
-  .benefits article + article {
-    margin-top: 35px;
+  .benefits {
+    width: min(100%, 440px);
+    margin: 52px auto 0;
+    gap: 26px;
+  }
+  .benefits article {
+    column-gap: 15px;
   }
   .benefits p {
     font-size: 16px;
-  }
-  .feature-icon {
-    margin-bottom: 14px;
   }
   .legal {
     padding-block: 30px 60px;
@@ -804,16 +849,6 @@ footer a:focus-visible {
     border: 1px solid #b6c9b8;
     border-radius: 28px;
     font-size: 14px;
-  }
-  .valley {
-    height: 603px;
-    width: 174%;
-    left: -32%;
-  }
-  .sun {
-    bottom: 383px;
-    width: 126px;
-    left: 85%;
   }
   footer nav {
     gap: 14px;
@@ -853,12 +888,6 @@ footer a:focus-visible {
   }
   .tour svg {
     width: 21px;
-  }
-  .valley {
-    height: 548px;
-  }
-  .sun {
-    bottom: 349px;
   }
 }
 @media (max-width: 350px) {

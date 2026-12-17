@@ -111,6 +111,17 @@ try {
   );
   await p.goto("/");
   await visible(".sample");
+  const checkArtwork = async (file) => {
+    const art = p.locator(".summit img");
+    await art.evaluate((image) => image.decode());
+    assert.equal(
+      await art.evaluate((image) => new URL(image.currentSrc).pathname),
+      "/assets/" + file,
+    );
+    const { width } = await art.boundingBox();
+    assert.ok(width <= p.viewportSize().width);
+  };
+  await checkArtwork("summit.webp");
   await audit();
   await click(".team-link");
   await visible("video");
@@ -134,6 +145,7 @@ try {
   assert.equal(links.length, 0);
   await click(".brand");
   await visible(".sample");
+  await checkArtwork("summit-small.webp");
   await p.setViewportSize({ width: 1366, height: 840 });
   assert.equal(await p.textContent("#percent"), "40%");
   await click(".sample li:first-child label");

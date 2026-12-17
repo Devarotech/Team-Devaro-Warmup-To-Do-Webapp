@@ -1,6 +1,14 @@
 <section class="hero" aria-labelledby="promise">
-  <div class="sun" aria-hidden="true"></div>
-  <div class="valley" aria-hidden="true"></div>
+  <picture class="summit">
+    <source media="(max-width: 760px)" srcset="/assets/summit-small.webp" />
+    <img
+      src="/assets/summit.webp"
+      alt="Stone steps wind up a green mountainside to a golden flag at sunrise."
+      width="1902"
+      height="827"
+      fetchpriority="high"
+    />
+  </picture>
   <div class="wrap intro">
     <div class="lead">
       <a class="team-link" href="/demo"
@@ -21,79 +29,79 @@
         >
       </div>
     </div>
-    <div class="example">
-      <section class="sample" aria-label="Interactive sample task list">
-        <div class="sample-head">
-          <div>
-            <h2>Today</h2>
-            <p id="progress" role="status">2 of 5 tasks complete</p>
-          </div>
-          <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
-            <circle cx="32" cy="32" r="28" />
-            <circle
-              class="value"
-              cx="32"
-              cy="32"
-              r="28"
-              pathLength="100"
-              stroke-dasharray="40 100"
-              transform="rotate(-90 32 32)"
-            />
-            <text id="percent" x="32" y="37" text-anchor="middle">40%</text>
-          </svg>
-        </div>
-        <ul>
-          <li>
-            <label
-              ><input type="checkbox" /><span class="tick" aria-hidden="true"
-                ><svg><use href="/assets/icons.svg#check" /></svg></span
-              ><span class="sample-title">Prepare project brief</span
-              ><span class="tag lilac">Work</span></label
-            >
-          </li>
-          <li>
-            <label
-              ><input type="checkbox" /><span class="tick" aria-hidden="true"
-                ><svg><use href="/assets/icons.svg#check" /></svg></span
-              ><span class="sample-title">Water the plants</span
-              ><span class="tag sage">Home</span></label
-            >
-          </li>
-          <li>
-            <label
-              ><input type="checkbox" /><span class="tick" aria-hidden="true"
-                ><svg><use href="/assets/icons.svg#check" /></svg></span
-              ><span class="sample-title">Go for an evening walk</span
-              ><span class="tag peach">Personal</span></label
-            >
-          </li>
-          <li>
-            <label
-              ><input type="checkbox" checked /><span class="tick" aria-hidden="true"
-                ><svg><use href="/assets/icons.svg#check" /></svg></span
-              ><span class="sample-title">Review weekly goals</span
-              ><span class="tag lilac">Work</span></label
-            >
-          </li>
-          <li>
-            <label
-              ><input type="checkbox" checked /><span class="tick" aria-hidden="true"
-                ><svg><use href="/assets/icons.svg#check" /></svg></span
-              ><span class="sample-title">Buy groceries</span
-              ><span class="tag sage">Home</span></label
-            >
-          </li>
-        </ul>
-      </section>
-      <div class="hint" aria-hidden="true">
-        <svg viewBox="0 0 55 42"><path d="M52 34Q8 41 6 5m-4 13L6 4l12 9" /></svg>
-        <span>Try checking one off!</span>
-      </div>
-    </div>
   </div>
 </section>
 <section class="features wrap" id="features" aria-labelledby="feature-title">
   <h2 id="feature-title">A little structure for your day.</h2>
+  <div class="example">
+    <section class="sample" aria-label="Interactive sample task list">
+      <div class="sample-head">
+        <div>
+          <h3>Today</h3>
+          <p id="progress" role="status">2 of 5 tasks complete</p>
+        </div>
+        <svg class="ring" viewBox="0 0 64 64" aria-hidden="true">
+          <circle cx="32" cy="32" r="28" />
+          <circle
+            class="value"
+            cx="32"
+            cy="32"
+            r="28"
+            pathLength="100"
+            stroke-dasharray="40 100"
+            transform="rotate(-90 32 32)"
+          />
+          <text id="percent" x="32" y="37" text-anchor="middle">40%</text>
+        </svg>
+      </div>
+      <ul>
+        <li>
+          <label
+            ><input type="checkbox" /><span class="tick" aria-hidden="true"
+              ><svg><use href="/assets/icons.svg#check" /></svg></span
+            ><span class="sample-title">Prepare project brief</span
+            ><span class="tag lilac">Work</span></label
+          >
+        </li>
+        <li>
+          <label
+            ><input type="checkbox" /><span class="tick" aria-hidden="true"
+              ><svg><use href="/assets/icons.svg#check" /></svg></span
+            ><span class="sample-title">Water the plants</span
+            ><span class="tag sage">Home</span></label
+          >
+        </li>
+        <li>
+          <label
+            ><input type="checkbox" /><span class="tick" aria-hidden="true"
+              ><svg><use href="/assets/icons.svg#check" /></svg></span
+            ><span class="sample-title">Go for an evening walk</span
+            ><span class="tag peach">Personal</span></label
+          >
+        </li>
+        <li>
+          <label
+            ><input type="checkbox" checked /><span class="tick" aria-hidden="true"
+              ><svg><use href="/assets/icons.svg#check" /></svg></span
+            ><span class="sample-title">Review weekly goals</span
+            ><span class="tag lilac">Work</span></label
+          >
+        </li>
+        <li>
+          <label
+            ><input type="checkbox" checked /><span class="tick" aria-hidden="true"
+              ><svg><use href="/assets/icons.svg#check" /></svg></span
+            ><span class="sample-title">Buy groceries</span
+            ><span class="tag sage">Home</span></label
+          >
+        </li>
+      </ul>
+    </section>
+    <div class="hint" aria-hidden="true">
+      <svg viewBox="0 0 55 42"><path d="M52 34Q8 41 6 5m-4 13L6 4l12 9" /></svg>
+      <span>Try checking one off!</span>
+    </div>
+  </div>
   <div class="benefits">
     <article>
       <div class="feature-icon">
