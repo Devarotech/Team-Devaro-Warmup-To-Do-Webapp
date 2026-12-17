@@ -47,6 +47,15 @@ CREATE INDEX IF NOT EXISTS tasks_manual_order ON tasks(list_id,position);
 ALTER TABLE users ADD COLUMN IF NOT EXISTS recovery_hash text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_hash text;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS mail_expires timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS reset_requested_at timestamptz;
+ALTER TABLE users ADD COLUMN IF NOT EXISTS google_identity uuid;
+CREATE UNIQUE INDEX IF NOT EXISTS google_account ON users(google_identity) WHERE google_identity IS NOT NULL;
+
+-- Never persist the provider's access or refresh token.
+CREATE TABLE IF NOT EXISTS identity_exchanges (
+  token_hash text PRIMARY KEY,
+  used_at timestamptz NOT NULL DEFAULT now()
+);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS description text NOT NULL DEFAULT '' CHECK(length(description)<=1500);
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS subtasks jsonb NOT NULL DEFAULT '[]'
  CHECK (jsonb_typeof(subtasks)='array' AND jsonb_array_length(subtasks)<=30);

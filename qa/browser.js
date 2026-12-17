@@ -31,7 +31,23 @@ try {
     mail: async (mail) => emailOut.push(mail),
     sendPush: async (_, message) => pushOut.push(message),
   });
-  server = createApp(db, { delivery }).listen(0, "127.0.0.1");
+  const googleUser = { id: randomUUID(), email: randomUUID() + "@example.test" };
+  const links = [];
+  const identity = {
+    async google(access) {
+      assert.equal(access, "test-google-return");
+      return googleUser;
+    },
+    async sendLink(email) {
+      links.push(email);
+    },
+    async verify(type, token) {
+      assert.equal(type, "recovery");
+      assert.equal(token, "test-mail-return");
+      return { email: links.shift(), sentAt: new Date() };
+    },
+  };
+  server = createApp(db, { delivery, identity }).listen(0, "127.0.0.1");
   await once(server, "listening");
   // Use full Chromium in headless mode. The standalone headless shell can
   // lack desktop notification support even with permission granted.
@@ -46,6 +62,7 @@ try {
     preview = await startPreview(baseURL);
     baseURL = "http://127.0.0.1:" + preview.address().port;
   }
+  identity.origin = baseURL;
   const context = await browser.newContext({
     baseURL,
     viewport: { width: 1366, height: 840 },
@@ -86,7 +103,54 @@ try {
     });
     assert.deepEqual(issues, []);
   }
+  await p.route("**/.netlify/identity/authorize?provider=google", (route) =>
+    route.fulfill({
+      status: 302,
+      headers: { location: baseURL + "/#access_token=test-google-return&refresh_token=discard" },
+    }),
+  );
   await p.goto("/");
+  await visible("#google");
+  await audit();
+  await p.setViewportSize({ width: 320, height: 680 });
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
+  if (process.env.QA_SHOTS) await p.screenshot({ path: "../signin-small.png", fullPage: true });
+  await click("#switch");
+  await click("#google");
+  await p.getByRole("button", { name: "Create account with Google" }).waitFor();
+  assert.equal(await p.inputValue("#email"), googleUser.email);
+  assert.equal(new URL(p.url()).hash, "");
+  await audit();
+  await click("#submit");
+  await visible("#new-key");
+  await click("#save-key a");
+  await visible("#empty-action");
+  await p.setViewportSize({ width: 1366, height: 840 });
+  await click("#logout");
+  await visible("#google");
+  if (process.env.QA_SHOTS) await p.screenshot({ path: "../signin-wide.png" });
+  await click("#forgot");
+  await p.fill("#email", googleUser.email);
+  await click("#submit");
+  await p.locator("#status").filter({ hasText: "15 minutes" }).waitFor();
+  await audit();
+  assert.deepEqual(links, [googleUser.email]);
+  await p.goto("/#recovery_token=test-mail-return");
+  await visible("#confirm");
+  assert.equal(await p.inputValue("#email"), googleUser.email);
+  assert.equal(new URL(p.url()).hash, "");
+  await p.fill("#password", "a unique new password");
+  await p.fill("#confirm", "different");
+  await click("#submit");
+  await p.locator("#error").filter({ hasText: "match" }).waitFor();
+  await p.fill("#confirm", "a unique new password");
+  await click("#submit");
+  await visible("#new-key");
+  await click("#save-key a");
+  await visible("#empty-action");
+  await click("#logout");
+  await visible("#google");
+  console.log("Google sign-up, email reset and fragment cleanup passed");
   await audit();
   await click("#switch");
   await p.fill("#displayName", "Amara");
@@ -505,9 +569,12 @@ try {
   await visible("#account");
   assert.equal(new URL(p.url()).hash, "#reminders");
   await click("#forgot");
+  await click("#other-recovery");
   await p.fill("#email", signupEmail);
   await p.fill("#code", recovery);
-  await p.fill("#password", randomUUID());
+  const newPassword = randomUUID();
+  await p.fill("#password", newPassword);
+  await p.fill("#confirm", newPassword);
   await click("#submit");
   await visible("#new-key");
   assert.notEqual(await p.innerText("#new-key"), recovery);

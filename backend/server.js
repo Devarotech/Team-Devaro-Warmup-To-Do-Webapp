@@ -1,3 +1,4 @@
+import { netlifyIdentity } from "./identity.js";
 import { createDelivery, runWorker } from "./delivery.js";
 import { openDatabase } from "./database.js";
 import { createApp } from "./app.js";
@@ -15,6 +16,7 @@ try {
   const app = createApp(pool, {
     delivery,
     production,
+    identity: netlifyIdentity(process.env.NETLIFY_IDENTITY_ORIGIN),
     origin: process.env.APP_ORIGIN,
     railway: Boolean(process.env.RAILWAY_SERVICE_ID),
   });

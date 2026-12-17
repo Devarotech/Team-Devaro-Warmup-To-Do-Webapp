@@ -1,3 +1,4 @@
+import { identityRoutes } from "../identity.js";
 import { createKey, keyHash, emailSender, recoveryRoutes } from "../recovery.js";
 import { Router } from "express";
 import { rateLimit } from "express-rate-limit";
@@ -9,7 +10,7 @@ import { issueSession, setSession } from "../session.js";
 
 export const hashPassword = (password) => bcrypt.hash(password, 12);
 
-export function accounts(pool, secure, send = emailSender()) {
+export function accounts(pool, secure, send = emailSender(), identity) {
   const router = Router();
   recoveryRoutes(router, pool, secure, hashPassword, send);
   const limit = rateLimit({
@@ -20,6 +21,7 @@ export function accounts(pool, secure, send = emailSender()) {
     skipSuccessfulRequests: true,
     message: { error: "Too many attempts. Try again in 15 minutes." },
   });
+  identityRoutes(router, pool, secure, identity, hashPassword, limit);
   const dummyHash = hashPassword(randomBytes(24).toString("hex"));
 
   router.post("/signup", limit, async (req, res) => {

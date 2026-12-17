@@ -25,8 +25,14 @@
           <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
         </button>
         <form id="account" method="post" novalidate>
-          <h2 id="heading">Welcome back</h2>
+          <h2 id="heading" tabindex="-1">Welcome back</h2>
           <p id="description">Sign in to manage your lists and tasks.</p>
+          <div id="social" hidden>
+            <button id="google" type="button">
+              <img src="/assets/google-g.png" width="20" height="20" alt="" />Continue with Google
+            </button>
+            <div class="divider">or use email</div>
+          </div>
           <div id="name-field" hidden>
             <label for="displayName">First name <span>(optional)</span></label>
             <div class="field">
@@ -41,18 +47,20 @@
               />
             </div>
           </div>
-          <label for="email">Email address</label>
-          <div class="field">
-            <svg aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="you@example.com"
-              autocomplete="email"
-              maxlength="254"
-              required
-            />
+          <div id="email-field">
+            <label for="email">Email address</label>
+            <div class="field">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#mail"></use></svg>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                placeholder="you@example.com"
+                autocomplete="email"
+                maxlength="254"
+                required
+              />
+            </div>
           </div>
           <div id="recovery" hidden>
             <button type="button" id="mail-code" hidden>Email me a code</button>
@@ -69,24 +77,42 @@
               />
             </div>
           </div>
-          <label for="password" id="pass-title">Password</label>
-          <div class="field">
-            <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              autocomplete="current-password"
-              placeholder="Enter your password"
-              required
-            />
-            <button id="reveal" type="button" aria-label="Show password">
-              <svg aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
-            </button>
+          <div id="password-field">
+            <label for="password" id="pass-title">Password</label>
+            <div class="field">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
+              <input
+                id="password"
+                name="password"
+                type="password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+              />
+              <button id="reveal" type="button" aria-label="Show password">
+                <svg aria-hidden="true"><use href="/assets/icons.svg#eye"></use></svg>
+              </button>
+            </div>
+          </div>
+          <div id="confirm-field" hidden>
+            <label for="confirm">Confirm new password</label>
+            <div class="field">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
+              <input
+                id="confirm"
+                type="password"
+                autocomplete="new-password"
+                placeholder="Repeat your new password"
+                disabled
+                required
+              />
+            </div>
           </div>
           <button type="button" id="forgot">Forgot password?</button>
+          <p role="status" id="status"></p>
           <p role="alert" id="error" class="error"></p>
           <button id="submit" class="primary wide">Sign in</button>
+          <button type="button" id="other-recovery" hidden>Use a recovery key instead</button>
           <div class="switch">
             <span id="question">Don’t have an account?</span>
             <button type="button" id="switch">Sign up</button>
@@ -95,8 +121,8 @@
         <section id="save-key" hidden>
           <h2 tabindex="-1">Save your recovery key</h2>
           <p>
-            Keep this key somewhere private. You’ll need it to reset a forgotten password. It’s
-            shown only once.
+            Keep this key somewhere private. It’s shown only once and can help you reset your
+            password if you lose access to your email.
           </p>
           <code id="new-key"></code>
           <button type="button" id="download-key">Download key</button>

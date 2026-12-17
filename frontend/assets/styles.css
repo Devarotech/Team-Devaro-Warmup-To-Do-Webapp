@@ -431,3 +431,76 @@ small {
   text-decoration: none;
   border-radius: 12px;
 }
+
+/* Account options */
+#account > #description {
+  margin-bottom: 22px;
+}
+#heading:focus {
+  outline: none;
+}
+#google {
+  width: 100%;
+  min-height: 48px;
+  background: white;
+  color: #1f1f1f;
+  border: 1px solid #747775;
+  border-radius: 12px;
+  font-family: Arial, sans-serif;
+  font-weight: 500;
+  gap: 12px;
+}
+#google:hover {
+  background: #f1f5fb;
+}
+#google img {
+  object-fit: contain;
+}
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 17px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.divider::before,
+.divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+#account label {
+  margin: 16px 0 7px;
+}
+#account .field {
+  height: 49px;
+}
+#account .wide {
+  min-height: 49px;
+  margin: 22px 0 13px;
+}
+#account input[readonly] {
+  font-weight: 600;
+}
+#other-recovery {
+  margin: 0 auto 6px;
+  color: var(--green);
+  font-size: 14px;
+}
+#status:not(:empty) {
+  font-size: 14px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #1264480c;
+  border: 1px solid var(--line);
+  margin-top: 18px;
+}
+#account:has(#social:not([hidden])) #heading {
+  font-size: clamp(30px, 3vw, 38px);
+}
+@media (min-width: 761px) {
+  .right {
+    padding-block: 66px 78px;
+  }
+}

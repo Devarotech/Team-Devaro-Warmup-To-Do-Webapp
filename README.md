@@ -90,11 +90,17 @@ Sign up with an inbox you control. Open the bell → **Push & email** → **Veri
 
 The Express process checks PostgreSQL about every 20 seconds. It rechecks task state before delivery and skips completed, deleted and dismissed tasks. It records delivery attempts per reminder and channel, retries temporary failures and removes expired subscriptions. After a restart it can catch up on eligible reminders up to 24 hours old. Providers may delay or reject messages. The test suites simulate external providers so they can run without secrets or real recipients.
 
-## Account recovery
+## Google sign-in and account recovery
 
-Save the one-use key displayed at registration. On the sign-in screen choose **Forgot password?**, enter your email, key and a new password, then save your replacement key. Resetting ends existing sessions. Only digests of recovery keys are stored.
+On [Devaro Tasks](https://devaro-todo.netlify.app/login), choose **Continue with Google** to register or sign in. Netlify Identity handles the Google consent screen. Confirm the email shown before continuing. For an existing Devaro account the first connection requires its current password. A password reset disconnects Google until the account is linked again. Google sign-in from the Railway site continues on Netlify.
 
-Email recovery is optional. A service owner can set `RESEND_API_KEY` and `RECOVERY_FROM` for a verified sender in the private Railway service variables to enable **Email me a code**. Email codes last 15 minutes. Without a configured sender or a saved key, an account cannot be recovered. The local database demo generator bypasses sign-up, so use an ordinary registration to try key recovery.
+Use **Forgot password? → Send reset link**. Netlify sends a verification email the first time a local account uses Identity, then a recovery email on later requests. Follow the link, confirm the address shown and enter a new password twice within 15 minutes. The old password cannot be retrieved. This process signs out other sessions, revokes calendar subscriptions and rotates the backup key without deleting lists. For a Netlify record originally registered with email, use the password form if the provider does not identify it as Google.
+
+For deployments, enable Identity on your own Netlify site with open registration, email confirmations and Google via the default configuration. Set `NETLIFY_IDENTITY_ORIGIN` on the API to that exact HTTPS Netlify origin and run the schema migration. Never point a separate installation at another project's identity service. The API verifies the confirmed account and provider directly with Netlify. Google credentials and session tokens are never saved in the app database. Recovery emails are separate from optional task reminder emails.
+
+Save the one-use key displayed at registration. On the sign-in screen choose **Forgot password? → Use a recovery key instead**, enter your email, key and a new password, then save your replacement key. Resetting ends existing sessions. Only digests of recovery keys are stored.
+
+Self-hosted deployments without Identity can also use email codes. A service owner can set `RESEND_API_KEY` and `RECOVERY_FROM` for a verified sender in the private Railway service variables to enable **Email me a code**. Email codes last 15 minutes. Without Identity, a configured sender or a saved key, an account cannot be recovered. The local database demo generator bypasses sign-up, so use an ordinary registration to try key recovery.
 
 ## Local setup
 

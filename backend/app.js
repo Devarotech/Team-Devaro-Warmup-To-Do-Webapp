@@ -16,7 +16,7 @@ const fonts = fileURLToPath(
 
 export function createApp(
   pool,
-  { production = false, origin, sendRecovery, delivery, railway = false } = {},
+  { production = false, origin, sendRecovery, identity, delivery, railway = false } = {},
 ) {
   if (
     production &&
@@ -86,7 +86,7 @@ export function createApp(
   app.get("/dashboard", (req, res) =>
     req.user ? res.sendFile("dashboard.html", { root }) : res.redirect("/login"),
   );
-  app.use("/api/auth", accounts(pool, production, sendRecovery));
+  app.use("/api/auth", accounts(pool, production, sendRecovery, identity));
   app.use("/api/notifications", notifications(pool, delivery));
   app.use("/api", lists(pool));
   app.use((req, res) => res.status(404).json({ error: "Page not found." }));

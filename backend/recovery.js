@@ -69,7 +69,8 @@ export function recoveryRoutes(router, pool, secure, hashPassword, send) {
       const {
         rows: [user],
       } = await db.query(
-        `UPDATE users SET password_hash=$3,recovery_hash=$4,mail_hash=NULL,mail_expires=NULL
+        `UPDATE users SET password_hash=$3,recovery_hash=$4,mail_hash=NULL,mail_expires=NULL,
+      reset_requested_at=NULL,google_identity=NULL
       WHERE email=$1 AND (recovery_hash=$2 OR (mail_hash=$2 AND mail_expires>now())) RETURNING id`,
         [email, keyHash(code), hash, keyHash(recoveryCode)],
       );

@@ -52,13 +52,13 @@ after(async () => {
   }
 });
 
-function browser() {
+function browser(origin = base) {
   let cookie;
   return async (method, path, body, expected = 200, extra = {}) => {
-    const headers = { origin: base, ...extra };
+    const headers = { origin, ...extra };
     if (cookie) headers.cookie = cookie;
     if (body !== undefined) headers["Content-Type"] = "application/json";
-    const res = await fetch(base + path, {
+    const res = await fetch(origin + path, {
       method,
       headers,
       body: JSON.stringify(body),
@@ -992,4 +992,81 @@ test("Late browser confirmation prevents duplicate retries and history reflects 
     "Permanent rejection": "failed",
   });
   assert.equal(recent.find((row) => row.status === "confirmed").retryAt, null);
+});
+
+async function identityServer(t, identity) {
+  const host = createApp(db, { identity }).listen(0, "127.0.0.1");
+  await once(host, "listening");
+  t.after(() => new Promise((resolve) => host.close(resolve)));
+  return () => browser("http://127.0.0.1:" + host.address().port);
+}
+
+test("Google sign-up verifies the provider, binds its id and rejects a replay", async (t) => {
+  const data = account(),
+    id = randomUUID(),
+    access = randomUUID();
+  const open = await identityServer(t, { google: async () => ({ email: data.email, id }) });
+  const first = open(),
+    next = open();
+  const body = { access, email: "spoof@example.com", userId: randomUUID() };
+  const created = await first("POST", "/api/auth/google", body, 201);
+  assert.equal(created.email, data.email);
+  assert.ok(created.recoveryCode);
+  await first("POST", "/api/lists", { name: "Mine" }, 201);
+  await next("POST", "/api/auth/google", body, 401);
+  await next("GET", "/api/lists", undefined, 401);
+  await next("POST", "/api/auth/google", { access: randomUUID() });
+  assert.equal((await next("GET", "/api/lists")).lists[0].name, "Mine");
+});
+test("Google cannot claim an existing local account with a matching email", async (t) => {
+  const data = account(),
+    id = randomUUID(),
+    access = randomUUID();
+  const open = await identityServer(t, { google: async () => ({ email: data.email, id }) });
+  const local = open(),
+    other = open();
+  await local("POST", "/api/auth/signup", data, 201);
+  await local("POST", "/api/lists", { name: "Existing list" }, 201);
+  assert.equal((await other("POST", "/api/auth/google/preview", { access })).link, true);
+  await other("POST", "/api/auth/google", { access }, 401);
+  await other("POST", "/api/auth/google", { access, password: randomUUID() }, 401);
+  await other("GET", "/api/lists", undefined, 401);
+  await other("POST", "/api/auth/google", { access, password: data.password });
+  assert.equal((await other("GET", "/api/lists")).lists[0].name, "Existing list");
+  await open()("POST", "/api/auth/google", { access: randomUUID() });
+});
+test("Email reset proofs expire, cannot be replayed and preserve lists while revoking sessions", async (t) => {
+  const data = account(),
+    delivered = [];
+  const open = await identityServer(t, {
+    sendLink: async (email) => delivered.push(email),
+    verify: async () => ({ email: data.email, sentAt: new Date() }),
+  });
+  const old = open(),
+    next = open();
+  await old("POST", "/api/auth/signup", data, 201);
+  await old("POST", "/api/lists", { name: "Keep this" }, 201);
+  const ask = (email) => next("POST", "/api/auth/send-link", { email }, 202);
+  const verify = (status) =>
+    next("POST", "/api/auth/verify-link", { token: randomUUID(), type: "recovery" }, status);
+  await verify(400);
+  const unknown = await ask(account().email);
+  assert.deepEqual(await ask(data.email), unknown);
+  await ask(data.email);
+  assert.deepEqual(delivered, [data.email]);
+  await db.query("UPDATE users SET reset_requested_at=now()-interval '16 minutes' WHERE email=$1", [
+    data.email,
+  ]);
+  await verify(400);
+  await ask(data.email);
+  const proof = await verify(200);
+  assert.equal(proof.email, data.email);
+  await verify(400);
+  const reset = { ...proof, password: randomUUID() };
+  await next("POST", "/api/auth/recover", reset);
+  await old("GET", "/api/lists", undefined, 401);
+  await old("POST", "/api/auth/recover", reset, 400);
+  await old("POST", "/api/auth/login", data, 401);
+  await old("POST", "/api/auth/login", reset);
+  assert.equal((await next("GET", "/api/lists")).lists[0].name, "Keep this");
 });

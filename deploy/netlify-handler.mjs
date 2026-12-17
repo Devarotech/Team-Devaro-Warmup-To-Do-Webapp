@@ -64,7 +64,9 @@ export function makeHandler({ publicOrigin, serviceOrigin, send = fetch }) {
     try {
       if (page) {
         let destination = "/login";
-        if (session) {
+        // A recovery email may open in a browser with an existing session.
+        const callback = pathname === "/login" && new URLSearchParams(search).has("callback");
+        if (session && !callback) {
           const check = await send(serviceOrigin + "/", { ...options, method: "HEAD" });
           const location = check.headers.get("location");
           if (check.status !== 302 || !Object.hasOwn(pages, location)) return reconnect(method);

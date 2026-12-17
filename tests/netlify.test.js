@@ -26,6 +26,9 @@ test("Netlify serves sign-in privately and checks a session before serving the d
     (await handler(request("/", { headers: { cookie } }))).headers.get("location"),
     "/dashboard",
   );
+  const reset = await handler(request("/login?callback=1", { headers: { cookie } }));
+  assert.equal(reset.status, 200);
+  assert.match(await reset.text(), /id="confirm"/);
   const page = await handler(request("/dashboard", { headers: { cookie } }));
   assert.equal(page.status, 200);
   assert.match(await page.text(), /id="alarm-center"/);
