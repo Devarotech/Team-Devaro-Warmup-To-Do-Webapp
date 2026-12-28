@@ -1,3 +1,4 @@
+import { todayKey } from "./model.js";
 import { request, accountChanged } from "./api.js";
 
 const $ = (s) => document.querySelector(s);
@@ -14,11 +15,12 @@ let mode = "login",
   resendTimer,
   access,
   resetCode,
+  demo = false,
   identityOrigin;
 let afterLogin = location.hash === "#reminders" ? "/dashboard#reminders" : "/dashboard";
 const googleAttempt = "devaro.google.start";
 const flows = {
-  login: ["Welcome back", "Sign in to manage your lists and tasks.", "Sign in"],
+  login: ["Welcome back", "Sign in to your Devaro workspace.", "Sign in"],
   signup: ["Create account", "Sign up to plan your day.", "Create account"],
   send: [
     "Forgot password?",
@@ -73,9 +75,10 @@ function render(next, focus = true) {
   const [title, description] = flows[next];
   $("#heading").textContent = title;
   $("#description").textContent = description;
-  document.title = "Devaro Tasks 3.0 | " + (next === "login" ? "Sign in" : title);
+  document.title = "Devaro Tasks | " + (next === "login" ? "Sign in" : title);
   error.textContent = status.textContent = $("#mail-status").textContent = "";
-  $("#social").hidden = !identityOrigin || !(signup || next === "login");
+  $("#remember-row").hidden = next !== "login";
+  alternatives();
   $("#name-field").hidden = $("#displayName").disabled = !signup;
   $("#recovery").hidden = $("#code").disabled = !key;
   $("#password-field").hidden = password.disabled = send || next === "google";
@@ -85,7 +88,7 @@ function render(next, focus = true) {
     reset || key ? "New password" : next === "link" ? "Devaro password" : "Password";
   email.readOnly = google || reset;
   password.autocomplete = isNew ? "new-password" : "current-password";
-  password.placeholder = isNew ? "At least 8 characters" : "Enter your password";
+  password.placeholder = isNew ? "At least 8 characters" : "Password";
   showPassword(false);
   forgot.hidden = next !== "login" && next !== "link";
   $("#question").textContent =
@@ -98,12 +101,29 @@ function render(next, focus = true) {
   busy(false);
   if (focus) $("#heading").focus();
 }
+function alternatives() {
+  const main = mode === "login" || mode === "signup";
+  $("#social").hidden = !main || !identityOrigin;
+  $("#explore").hidden = !demo || mode !== "login";
+  $("#alternative").hidden = $("#social").hidden && $("#explore").hidden;
+}
+$("#explore").onclick = async () => {
+  busy(true);
+  try {
+    complete(await request("/auth/try", "POST", { day: todayKey() }));
+  } catch (err) {
+    error.textContent = err.message;
+    busy(false);
+  }
+};
 const methods = request("/auth/identity")
-  .then(({ origin }) => {
+  .then(({ origin, demo: enabled, download }) => {
+    if (download) $("#download-source").hidden = false;
+    demo = enabled;
     if (origin) {
       identityOrigin = new URL(origin).origin;
-      $("#social").hidden = mode !== "login" && mode !== "signup";
     }
+    alternatives();
   })
   .catch(() => {});
 switchMode.onclick = () => render(mode === "login" ? "signup" : "login");
@@ -164,7 +184,7 @@ function complete(result) {
       a.href = URL.createObjectURL(
         new Blob(
           [
-            "Devaro Tasks 3.0 • " +
+            "Devaro Tasks • " +
               location.origin +
               "\n" +
               result.email +
@@ -233,6 +253,7 @@ form.onsubmit = async (event) => {
       return;
     }
     const values = Object.fromEntries(new FormData(form));
+    if (mode === "login") values.remember = $("#remember").checked;
     if (mode === "reset") values.code = resetCode;
     const path = mode === "key" || mode === "reset" ? "recover" : mode;
     complete(await request("/auth/" + path, "POST", values));

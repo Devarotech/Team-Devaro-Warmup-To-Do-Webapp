@@ -15,7 +15,8 @@
     "dev": "node --env-file-if-exists=.env --watch backend/server.js",
     "test": "node --env-file-if-exists=.env --test",
     "test:netlify": "npm run build:netlify && node --env-file-if-exists=.env qa/browser.js --netlify",
-    "test:browser": "node --env-file-if-exists=.env qa/browser.js"
+    "test:browser": "node --env-file-if-exists=.env qa/browser.js",
+    "test:studio": "node --env-file-if-exists=.env qa/studio.js"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

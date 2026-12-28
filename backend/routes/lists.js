@@ -1,3 +1,5 @@
+import { plannerRoutes } from "../planner.js";
+import { weatherRoutes } from "../weather.js";
 import { scheduleFor, nextOccurrence, reminderChange } from "../scheduling.js";
 import { Router } from "express";
 import { transaction } from "../database.js";
@@ -86,6 +88,9 @@ async function workspace(db, user) {
   } = await db.query(
     `
     SELECT u.revision,
+      (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,
+        'day',p.day,'start',p.starts,'end',p.ends,'checks',p.checks) ORDER BY p.created_at,p.id),'[]')
+        FROM planner_entries p WHERE p.user_id=u.id) AS planner,
       (SELECT json_build_object('id',d.id,'title',d.title,'ms',floor(1000*extract(epoch from d.expires_at-now())))
        FROM deletions d WHERE d.user_id=u.id AND d.expires_at>now()) AS undo, coalesce(json_agg(data ORDER BY l.created_at, l.id)
       FILTER (WHERE l.id IS NOT NULL), '[]') AS lists
@@ -93,7 +98,7 @@ async function workspace(db, user) {
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
-        'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
+        'starred',t.starred,'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
       FROM tasks t WHERE t.list_id=l.id
@@ -151,6 +156,9 @@ export function lists(pool) {
     };
   }
 
+  plannerRoutes(router, write);
+  weatherRoutes(router);
+
   function change(sql, params, status) {
     return write(async (db, account, id, body) => {
       const { rows } = await db.query(sql, [account, ...params(id, body)]);
@@ -205,9 +213,10 @@ export function lists(pool) {
         await db.query("INSERT INTO lists SELECT * FROM jsonb_populate_record(NULL::lists,$1)", [
           snap.deleted_list,
         ]);
-      await db.query("INSERT INTO tasks SELECT * FROM jsonb_populate_recordset(NULL::tasks,$1)", [
-        JSON.stringify(snap.tasks),
-      ]);
+      await db.query(
+        `INSERT INTO tasks SELECT * FROM jsonb_populate_recordset(jsonb_populate_record(NULL::tasks,'{"starred":false}'),$1)`,
+        [JSON.stringify(snap.tasks)],
+      );
       return snap.deleted_list?.id ?? snap.tasks[0].id;
     }),
   );
@@ -316,9 +325,12 @@ export function lists(pool) {
           "description",
           "subtasks",
           "schedule",
+          "starred",
         ].some((k) => Object.hasOwn(b, k))
       )
         throw new RequestError(400, "Provide task details.");
+      if (b.starred !== undefined && typeof b.starred !== "boolean")
+        throw new RequestError(400, "Choose a valid star status.");
       if (b.done !== undefined && typeof b.done !== "boolean")
         throw new RequestError(400, "Select a valid completion status.");
       if (b.listId !== undefined && (typeof b.listId !== "string" || !uuid.test(b.listId)))
@@ -337,7 +349,7 @@ export function lists(pool) {
        due_date=$5,priority=coalesce($6,t.priority),list_id=coalesce($7::uuid,t.list_id),
        description=coalesce($8,t.description),subtasks=coalesce($9::jsonb,t.subtasks),
        completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
-       schedule=$10
+       schedule=$10,starred=coalesce($11,t.starred)
        WHERE t.id=$2 AND ($7::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$7 AND dest.user_id=$1))
        RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,to_char(t.due_date,'YYYY-MM-DD') AS due`,
         [
@@ -351,6 +363,7 @@ export function lists(pool) {
           description(b.description),
           steps(b.subtasks),
           done ? null : schedule,
+          b.starred ?? null,
         ],
       );
       if (!saved) throw unavailable();

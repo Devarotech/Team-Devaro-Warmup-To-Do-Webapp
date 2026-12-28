@@ -22,11 +22,11 @@
   box-sizing: border-box;
 }
 :root {
-  --paper: #fffcf5;
-  --pine: #103f33;
-  --muted: #415d54;
-  --action: #15593f;
-  --line: #d9e2d6;
+  --paper: #f4f8ff;
+  --pine: #132752;
+  --muted: #485e82;
+  --action: #144edb;
+  --line: #d5e3fc;
   font:
     16px "DM Sans Variable",
     sans-serif;
@@ -69,12 +69,12 @@ nav a,
 }
 a:hover,
 summary:hover {
-  color: #1c7652;
+  color: #1b51c2;
 }
 a:focus-visible,
 summary:focus-visible,
 .sample input:focus-visible + .tick {
-  outline: 3px solid #237e60;
+  outline: 3px solid #115adf;
   outline-offset: 5px;
 }
 svg {
@@ -120,7 +120,7 @@ nav,
   gap: 24px;
 }
 .mast {
-  background: #fffcf5;
+  background: #f4f8ff;
   border-bottom: 1px solid #2049321a;
 }
 .mast .row {
@@ -168,7 +168,7 @@ nav {
 }
 .button:hover {
   color: white;
-  background: #083a2d;
+  background: #0f329c;
   transform: translateY(-2px);
 }
 .button svg {
@@ -178,7 +178,7 @@ nav {
 .hero {
   position: relative;
   isolation: isolate;
-  background: #e4f2e8;
+  background: #ddebff;
   overflow: hidden;
 }
 .summit,
@@ -217,7 +217,7 @@ nav {
   gap: 6px;
   align-items: center;
   margin-bottom: 16px;
-  color: #184e3b;
+  color: #143a82;
   font-size: 13px;
   font-weight: 750;
   letter-spacing: 0.07em;
@@ -242,11 +242,11 @@ h1 {
 }
 h1 em {
   font-weight: 450;
-  color: #217250;
+  color: #164ee3;
   letter-spacing: -0.058em;
 }
 .lead p {
-  color: #2b5045;
+  color: #253e69;
   font-size: clamp(18px, 1.45vw, 22px);
   line-height: 1.54;
   max-width: 23em;
@@ -292,8 +292,8 @@ h1 em {
   margin: 0 0 32px;
 }
 .sample {
-  color: #1d382e;
-  background: #fffefa;
+  color: #102349;
+  background: #f8fbff;
   border-radius: 25px;
   box-shadow:
     0 2px 2px #143b2010,
@@ -305,7 +305,7 @@ h1 em {
 .sample-head {
   justify-content: space-between;
   padding-bottom: 21px;
-  border-bottom: 1px solid #e1e8de;
+  border-bottom: 1px solid #d6e1f3;
 }
 .sample h3 {
   font:
@@ -325,14 +325,14 @@ h1 em {
   stroke-width: 5;
 }
 .ring circle {
-  stroke: #e4ecde;
+  stroke: #d6e3ff;
 }
 .ring .value {
-  stroke: #267855;
+  stroke: #295fed;
   transition: stroke-dasharray 0.35s;
 }
 .ring text {
-  fill: #1e6146;
+  fill: #1b45c5;
   font-weight: 750;
   font-size: 14px;
 }
@@ -341,7 +341,7 @@ h1 em {
   padding: 0;
 }
 .sample li + li {
-  border-top: 1px solid #e8ede5;
+  border-top: 1px solid #e8eeff;
 }
 .sample label {
   display: flex;
@@ -376,17 +376,17 @@ h1 em {
   stroke-width: 3;
 }
 .sample label:hover .tick {
-  border-color: #1d7652;
+  border-color: #1e55eb;
   box-shadow: 0 0 0 4px #e6efe5;
 }
 .sample input:checked + .tick {
-  background: #27795a;
-  border-color: #27795a;
+  background: #1e55eb;
+  border-color: #1e55eb;
   color: white;
 }
 .sample input:checked ~ .sample-title {
   text-decoration: line-through;
-  color: #64746c;
+  color: #4b5c82;
 }
 .tag {
   border-radius: 20px;
@@ -417,12 +417,12 @@ h1 em {
     cursive;
   gap: 10px;
   transform: rotate(-4deg);
-  color: #164831;
+  color: #1d3b68;
   white-space: nowrap;
 }
 .hint span {
   background: #fff4c4;
-  color: #143d2a;
+  color: #172e67;
   box-shadow: 0 2px 6px #0e40211a;
   padding: 1px 12px 4px;
   border-radius: 3px;
@@ -460,7 +460,7 @@ h1 em {
 }
 .feature-icon {
   grid-row: span 2;
-  background: #e3efd8;
+  background: #e5efff;
   width: 54px;
   height: 54px;
   border-radius: 50%;
@@ -489,7 +489,7 @@ h1 em {
   text-wrap: pretty;
 }
 .questions {
-  background: #f0f4e9;
+  background: #e7efff;
   padding-block: 88px;
 }
 .faq-inner {
@@ -506,10 +506,10 @@ h1 em {
   color: var(--action);
 }
 details {
-  border-bottom: 1px solid #cedaca;
+  border-bottom: 1px solid #d7e3f7;
 }
 details:first-child {
-  border-top: 1px solid #cedaca;
+  border-top: 1px solid #d7e3f7;
 }
 summary {
   display: flex;
@@ -546,8 +546,8 @@ details p {
   margin-bottom: 24px;
 }
 footer {
-  background: #103f33;
-  color: #fffcf5;
+  background: #132752;
+  color: #f4f8ff;
   padding: 35px 0;
 }
 footer .wordmark {
@@ -555,7 +555,7 @@ footer .wordmark {
 }
 footer span {
   font-size: 14px;
-  color: #c9ddd1;
+  color: #cdddfc;
 }
 footer a:hover {
   color: #ffda87;
@@ -739,7 +739,7 @@ footer a:focus-visible {
   }
   .hero {
     --scene: clamp(275px, 82vw, 410px);
-    background: linear-gradient(#dff0e9, #f8f5df 68%);
+    background: linear-gradient(#eaf3ff, #eef4ff 68%);
   }
   .intro {
     min-height: 0;
@@ -916,3 +916,14 @@ footer a:focus-visible {
     transition: none !important;
   }
 }
+
+/* Keep the ATF walkthrough and step-by-step scene in the new palette. */
+h1,h2{font-family:"DM Sans Variable",system-ui,sans-serif;font-weight:720}
+h1 em{font-weight:730;font-style:normal}
+.hero h1{font-size:clamp(54px,6.6vw,101px)}
+.summit{background:#a9cfff}
+.summit img{mix-blend-mode:luminosity;opacity:.8}
+.summit::after{background:linear-gradient(90deg,#f3f8ffed,#eef5ffc4 36%,transparent 69%)}
+.button{background:linear-gradient(153deg,#186ffa,#153cd6);box-shadow:inset 0 2px 3px #ffffff42,0 6px 14px #4c80ff33}
+.sample{box-shadow:inset 0 2px 4px white,0 16px 36px #4167b72b}
+@media(max-width:760px){.hero h1{font-size:clamp(40px,13vw,74px)}}

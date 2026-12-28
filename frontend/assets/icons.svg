@@ -197,4 +197,11 @@
   <path d="m22 15-3 3-3-3" />
   <path d="M11 6h6a2 2 0 0 1 2 2v10" />
 </symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></symbol>
+<symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.08 6.39L22 9.4l-5 4.93L18.21 21 12 17.73 5.79 21 7 14.33 2 9.4l6.92-1.01Z"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z" fill="currentColor"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path d="M8 5V19M16 5V19" stroke-width="4"/></symbol>
+<symbol id="skip" viewBox="0 0 24 24"><path d="M5 5V19L16 12Z" fill="currentColor"/><path d="M19 5V19"/></symbol>
+<symbol id="music" viewBox="0 0 24 24"><circle cx="6" cy="17" r="3"/><circle cx="17" cy="15" r="3"/><path d="M9 17V5l11-2v12"/></symbol>
+<symbol id="headphones" viewBox="0 0 24 24"><path d="M3 16v-4a9 9 0 1 1 18 0v4M3 14h4v7H5a2 2 0 0 1-2-2Zm18 0h-4v7h2a2 2 0 0 0 2-2Z"/></symbol>
 </svg>

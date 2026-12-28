@@ -1,3 +1,4 @@
+import { createStudio } from "./studio.js";
 import { setupCalendarSubscription } from "./calendar-subscription.js";
 import { setupDelivery } from "./notifications.js";
 import { setupReminders, scheduleFields, scheduleTags } from "./reminders.js";
@@ -27,7 +28,8 @@ for (const parent of [document, $("#task-row").content]) {
   for (const node of parent.querySelectorAll("[data-icon]")) node.append(icon(node.dataset.icon));
 }
 const views = [
-  ["all", "All tasks", "layout-grid"],
+  ["overview", "Overview", "layout-grid"],
+  ["all", "All tasks", "list-checks"],
   ["today", "Today", "calendar-check"],
   ["upcoming", "Upcoming", "calendar-days"],
   ["overdue", "Overdue", "clock-3"],
@@ -42,7 +44,7 @@ const dialog = $("#dialog"),
   editor = $("#editor");
 const query = {
   selected: todayKey(),
-  view: "all",
+  view: "overview",
   status: "All",
   priority: "",
   date: "",
@@ -85,6 +87,24 @@ const reminders = setupReminders({
   openTask,
   change: (id, action) => sync.save("/tasks/" + id + "/reminder", "POST", { action }),
 });
+const studio = createStudio({
+  el,
+  icon,
+  notice,
+  openTask,
+  choose,
+  commit,
+  edit: {
+    begin,
+    show,
+    fields,
+    field,
+    input,
+    select,
+    dialog,
+    save: (...args) => sync.save(...args, revision),
+  },
+});
 const sync = connect({ render, status, notice, restored });
 $("#retry").onclick = sync.retry;
 
@@ -105,7 +125,7 @@ $("#close-side").onclick = $("#shade").onclick = () => {
 mobile.onchange = () => drawer(false);
 drawer(false);
 document.addEventListener("keydown", (e) => {
-  if (dialog.open || $("#alarm-center").open) return;
+  if (document.querySelector("dialog[open]")) return;
   if (
     (e.ctrlKey || e.metaKey) &&
     !e.shiftKey &&
@@ -148,10 +168,17 @@ function choose(view = "all", status = "All") {
   drawer(false);
   paint();
 }
+for (const link of document.querySelectorAll("#dock [data-go]")) {
+  link.onclick = () => {
+    choose(link.dataset.go);
+    scrollTo(0, 0);
+  };
+}
+$("#dock-add").onclick = () => openTask();
 function render(state) {
   if (!data) {
     try {
-      query.view = sessionStorage.getItem("view." + state.accountId) || "all";
+      query.view = sessionStorage.getItem("view." + state.accountId) || "overview";
     } catch {}
   }
   data = state;
@@ -165,8 +192,8 @@ function render(state) {
     .sort((a, b) => a.position - b.position);
   const name = data.displayName || cap(data.email.split("@")[0].split(/[._+-]/)[0]) || "there";
   $("#name").textContent = name;
-  $("#email").textContent = data.email;
-  $("#email").title = data.email;
+  $("#email").textContent = data.email.endsWith("@preview.invalid") ? "Demo workspace" : data.email;
+  $("#email").title = $("#email").textContent;
   if (!$("#avatar img")) $("#avatar").textContent = name.slice(0, 1).toUpperCase();
   $("#loading").hidden = true;
   $("#dashboard").hidden = false;
@@ -181,16 +208,22 @@ function navButton(id, title, graphic, count) {
   if (id === query.view) button.setAttribute("aria-current", "page");
   const badge = el("span", count, "badge");
   badge.append(el("span", count === 1 ? " open task" : " open tasks", "visually-hidden"));
-  button.append(graphic, label, badge);
+  button.append(graphic, label);
+  if (id !== "overview" && id !== "calendar") button.append(badge);
   button.onclick = () => {
     choose(id);
-    if (id === "calendar") $("#days [aria-pressed=true]").focus();
+    if (id === "overview") $("#greeting").focus({ preventScroll: true });
+    else if (id === "calendar") $("#days [aria-pressed=true]").focus();
     else $("#task-heading").focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
   };
   return button;
 }
 function paint() {
+  $("#dock").hidden = false;
+  for (const link of document.querySelectorAll("#dock [data-go]")) {
+    link.setAttribute("aria-pressed", String(query.view === link.dataset.go));
+  }
   const open = tasks.filter((t) => !t.done);
   const due = open.filter((t) => matchesDate(t, "today", today)).length;
   const late = open.filter((t) => matchesDate(t, "overdue", today)).length;
@@ -249,14 +282,29 @@ function paint() {
   const list = current();
   $("#task-heading").textContent = list?.name ?? views.find((v) => v[0] === query.view)[1];
   $("#calendar").hidden = query.view !== "calendar";
-  $(".welcome").hidden = $("#metrics").hidden = query.view === "calendar";
+  const home = query.view === "overview";
+  $("#studio").hidden = !home;
+  $(".board").hidden = home;
+  $(".welcome").hidden = query.view === "calendar";
+  $("#metrics").hidden = home || query.view === "calendar";
+  $("#clock").hidden = !home;
+  if (home) {
+    $("#greeting").replaceChildren(
+      "Good " + (hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening") + ", ",
+      el("span", $("#name").textContent),
+      " 👋",
+    );
+    studio.render(data, tasks, today);
+  }
+  if (home && !data.lists.length) $("#start-list").append($("#empty"));
+  else $(".board footer").before($("#empty"));
   $("#insights").hidden = query.view !== "all";
   if (query.view === "all") insights();
   if (query.view === "calendar") drawMonth();
   $("#rename").hidden = $("#del-list").hidden = !list;
   $("#add span").textContent = data.lists.length ? "Add task" : "New list";
   $("#add").hidden = !data.lists.length;
-  paintRows();
+  if (!home || !data.lists.length) paintRows();
 }
 function taskRow(task) {
   const row = $("#task-row").content.firstElementChild.cloneNode(true);
@@ -388,6 +436,11 @@ async function reorder(from, to) {
   if (await commit("/tasks/order", "POST", { ids }, "Task moved")) focusRow(from, ".grip");
 }
 $("#search").oninput = (e) => {
+  if (data && query.view === "overview") {
+    const value = e.target.value;
+    choose("all");
+    e.target.value = value;
+  }
   query.query = e.target.value;
   if (data) paintRows();
 };
@@ -450,7 +503,7 @@ function begin(title, button, submit, danger = false) {
 }
 function show() {
   dialog.showModal();
-  const target = fields.querySelector("input,select,button") || $("#cancel");
+  const target = fields.querySelector("input,select,textarea,button") || $("#cancel");
   target.focus();
   if (target.type === "text") target.select();
 }
@@ -477,6 +530,7 @@ editor.onsubmit = async (e) => {
   for (const b of editor.querySelectorAll("button")) b.disabled = true;
   try {
     const result = await dialogAction(form);
+    if (result === false) return;
     dialog.close();
     if (result === null) notice("Change pending. We’ll retry when connected.");
   } catch (err) {
@@ -574,7 +628,8 @@ function openTask(task, draft) {
       revision,
     );
     if (result) {
-      if (!visible.some((t) => t.id === result.changedId)) choose(dest);
+      if (query.view !== "overview" && !visible.some((t) => t.id === result.changedId))
+        choose(dest);
       notice(task ? "Task updated" : "Task added");
     }
     return result;
@@ -750,6 +805,10 @@ function drawMonth() {
   const d = localDay(query.selected);
   $("#month").textContent = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   $("#task-heading").textContent = dayTitle(query.selected);
+  studio.calendarEvents(data, query.selected);
+  const eventDates = new Set(
+    (data.planner || []).filter((e) => e.kind === "event").map((e) => e.day),
+  );
   const dates = $("#days");
   dates.replaceChildren();
   const month = d.getMonth();
@@ -792,6 +851,10 @@ function drawMonth() {
         ),
       );
       btn.title = group.map((t) => t.label).join("\n");
+    }
+    if (eventDates.has(key)) {
+      btn.classList.add("has-event");
+      btn.append(el("span", ", scheduled events", "visually-hidden"));
     }
     btn.onclick = () => pickDay(key);
     dates.append(btn);
@@ -997,7 +1060,7 @@ try {
 function preferences() {
   try {
     document.documentElement.dataset.accent =
-      localStorage.getItem("accent." + data.accountId) || "forest";
+      localStorage.getItem("accent." + data.accountId) || "sky";
     const src = localStorage.getItem("photo." + data.accountId);
     if (src?.startsWith("data:image/jpeg;base64,")) {
       const img = el("img");
@@ -1043,12 +1106,13 @@ $("#avatar").onclick = $("#customize").onclick = () => {
     "Accent color",
     "accent",
     [
+      ["sky", "Sky blue"],
       ["forest", "Forest"],
       ["indigo", "Indigo"],
       ["berry", "Berry"],
       ["ocean", "Ocean"],
     ],
-    document.documentElement.dataset.accent || "forest",
+    document.documentElement.dataset.accent || "sky",
   );
   const file = input("Profile photo", "photo", null, null, "file");
   file.accept = "image/jpeg,image/png,image/webp";

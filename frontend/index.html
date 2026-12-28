@@ -3,36 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#114739" />
+    <meta name="theme-color" content="#e8f1ff" />
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
-    <title>Devaro Tasks 3.0 | Sign in</title>
+    <title>Devaro Tasks | Sign in</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="/assets/entry.css" />
   </head>
   <body>
+    <header>
+      <a class="brand" href="/?about=1"
+        ><img src="/assets/favicon.svg" width="46" height="46" alt="" />Devaro</a
+      >
+      <button class="theme" type="button" aria-label="Switch theme">
+        <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
+      </button>
+    </header>
     <main class="auth">
-      <section class="scene">
-        <a class="brand" href="/">
-          <img src="/assets/favicon.svg" width="39" height="39" alt="" /> Devaro Tasks
-        </a>
+      <section class="scene" aria-label="Devaro Tasks">
+        <img src="/assets/sky-calendar.webp" alt="" fetchpriority="high" />
         <h1>Small steps.<br /><em>Big progress.</em></h1>
-        <p>One list, one task, one day at a time.</p>
       </section>
       <section class="right">
-        <button class="theme" type="button" aria-label="Switch theme">
-          <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
-        </button>
+        <div class="tile"><img src="/assets/favicon.svg" width="76" height="76" alt="" /></div>
         <form id="account" method="post" novalidate>
           <h2 id="heading" tabindex="-1">Welcome back</h2>
-          <p id="description">Sign in to manage your lists and tasks.</p>
-          <div id="social" hidden>
-            <button id="google" type="button">
-              <img src="/assets/google-g.png" width="20" height="20" alt="" />Continue with Google
-            </button>
-            <div class="divider">or use email</div>
-          </div>
+          <p id="description">Sign in to your Devaro workspace.</p>
           <div id="name-field" hidden>
             <label for="displayName">First name <span>(optional)</span></label>
             <div class="field">
@@ -55,7 +52,7 @@
                 id="email"
                 name="email"
                 type="email"
-                placeholder="you@example.com"
+                placeholder="Email address"
                 autocomplete="email"
                 maxlength="254"
                 required
@@ -86,7 +83,7 @@
                 name="password"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Enter your password"
+                placeholder="Password"
                 required
               />
               <button id="reveal" type="button" aria-label="Show password">
@@ -108,11 +105,28 @@
               />
             </div>
           </div>
-          <button type="button" id="forgot">Forgot password?</button>
+          <div class="options">
+            <label id="remember-row"
+              ><input type="checkbox" id="remember" checked />Remember me</label
+            >
+            <button type="button" id="forgot">Forgot password?</button>
+          </div>
           <p role="status" id="status"></p>
           <p role="alert" id="error" class="error"></p>
           <button id="submit" class="primary wide">Sign in</button>
           <button type="button" id="other-recovery" hidden>Use a recovery key instead</button>
+          <div id="alternative" hidden>
+            <div class="divider">or</div>
+            <div id="social" hidden>
+              <button id="google" type="button">
+                <img src="/assets/google-g.png" width="20" height="20" alt="" />Continue with Google
+              </button>
+            </div>
+            <button type="button" id="explore" hidden>
+              <svg aria-hidden="true"><use href="/assets/icons.svg#layout-grid"></use></svg> Explore
+              demo workspace
+            </button>
+          </div>
           <div class="switch">
             <span id="question">Don’t have an account?</span>
             <button type="button" id="switch">Sign up</button>
@@ -128,13 +142,14 @@
           <button type="button" id="download-key">Download key</button>
           <a href="/dashboard" class="primary wide">Continue to dashboard</a>
         </section>
-        <a class="watch" href="/demo">Team Devaro · ATF walkthrough</a>
-        <small
-          ><a href="/privacy">Privacy policy</a> <span>•</span>
-          <a href="/terms">Terms of service</a></small
-        >
       </section>
     </main>
+    <footer>
+      <small
+        ><a href="/privacy">Privacy policy</a><span>·</span
+        ><a href="/terms">Terms of service</a></small
+      ><a id="download-source" href="/devaro-studio.zip" download hidden>Download source</a>
+    </footer>
     <script type="module" src="/assets/login.js"></script>
   </body>
 </html>

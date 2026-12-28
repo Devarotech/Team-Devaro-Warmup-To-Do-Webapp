@@ -8,6 +8,7 @@
   document.documentElement.dataset.theme = theme;
   addEventListener("DOMContentLoaded", () => {
     const button = document.querySelector(".theme");
+    if (!button) return;
     function update() {
       const dark = theme === "dark";
       document.documentElement.dataset.theme = theme;

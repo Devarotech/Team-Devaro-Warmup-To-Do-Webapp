@@ -1,5 +1,5 @@
 .showcase {
-  background: linear-gradient(115deg, #fffcf5, #edf2df);
+  background: linear-gradient(115deg, #f4f8ff, #dceaff);
   border-bottom: 1px solid var(--line);
 }
 .overview,
@@ -42,7 +42,7 @@ video {
   display: block;
   width: 100%;
   aspect-ratio: 16/10;
-  background: #103f33;
+  background: #132752;
   border-radius: 18px;
   box-shadow: 0 16px 35px -20px #264c3e80;
 }

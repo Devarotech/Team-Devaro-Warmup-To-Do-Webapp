@@ -1,3 +1,4 @@
+import { previewRoutes } from "./preview.js";
 import { publicPage } from "./public-pages.js";
 import express from "express";
 import cookieParser from "cookie-parser";
@@ -17,7 +18,15 @@ const fonts = fileURLToPath(
 
 export function createApp(
   pool,
-  { production = false, origin, sendRecovery, identity, delivery, railway = false } = {},
+  {
+    production = false,
+    preview = false,
+    origin,
+    sendRecovery,
+    identity,
+    delivery,
+    railway = false,
+  } = {},
 ) {
   if (
     production &&
@@ -47,8 +56,8 @@ export function createApp(
     res.set("Cache-Control", "no-store");
     try {
       await pool.query(
-        `SELECT t.subtasks, t.schedule, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
-          FROM tasks t CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c
+        `SELECT t.subtasks, t.schedule, t.starred, pe.checks, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
+          FROM tasks t CROSS JOIN planner_entries pe CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c
           CROSS JOIN push_tests p LIMIT 0`,
       );
       res.json({ ready: true });
@@ -85,6 +94,8 @@ export function createApp(
   app.use(express.json({ limit: "256kb" }), cookieParser(), sessionLookup(pool));
   app.get(["/", "/privacy", "/terms"], async (req, res) => {
     if (req.path === "/" && req.user) return res.redirect("/dashboard");
+    if (preview && !production && req.path === "/" && !req.query.about)
+      return res.redirect("/login");
     const path = req.path.toLowerCase().replace(/\/$/, "") || "/";
     if (path === "/") res.set("X-Devaro-Page", "home");
     res
@@ -105,7 +116,11 @@ export function createApp(
   app.get("/dashboard", (req, res) =>
     req.user ? res.sendFile("dashboard.html", { root }) : res.redirect("/login"),
   );
-  app.use("/api/auth", accounts(pool, production, sendRecovery, identity));
+  if (preview && !production) previewRoutes(app, pool, origin?.startsWith("https:") ?? false);
+  app.use(
+    "/api/auth",
+    accounts(pool, production || origin?.startsWith("https:") === true, sendRecovery, identity),
+  );
   app.use("/api/notifications", notifications(pool, delivery));
   app.use("/api", lists(pool));
   app.use((req, res) => res.status(404).json({ error: "Page not found." }));

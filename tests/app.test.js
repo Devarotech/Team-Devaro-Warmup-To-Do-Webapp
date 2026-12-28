@@ -167,6 +167,7 @@ test("lists and task edits persist across devices with accurate open counts", as
   assert.ok(position > 0);
   assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    starred: false,
     schedule: null,
     description: "",
     subtasks: [],
@@ -1069,4 +1070,43 @@ test("Email reset proofs expire, cannot be replayed and preserve lists while rev
   await old("POST", "/api/auth/login", data, 401);
   await old("POST", "/api/auth/login", reset);
   assert.equal((await next("GET", "/api/lists")).lists[0].name, "Keep this");
+});
+
+test("Planner entries and task stars follow the account and reject cross-account writes", async () => {
+  const me = browser(),
+    elsewhere = browser(),
+    other = browser(),
+    user = account();
+  await me("POST", "/api/auth/signup", user, 201);
+  await elsewhere("POST", "/api/auth/login", user);
+  await other("POST", "/api/auth/signup", account(), 201);
+  await browser()("POST", "/api/planner", { kind: "note", title: "private" }, 401);
+  const day = "2028-02-29";
+  const event = { kind: "event", title: "Review", day, start: "09:00", end: "10:00" };
+  await me("POST", "/api/planner", { ...event, end: "08:00" }, 400);
+  await me("POST", "/api/planner", { ...event, day: "2027-02-29" }, 400);
+  for (const entry of [
+    event,
+    { kind: "habit", title: "Walk" },
+    { kind: "note", title: "Read notes" },
+  ]) {
+    const { changedId } = await me("POST", "/api/planner", entry, 201);
+    const path = "/api/planner/" + changedId;
+    await other("DELETE", path, {}, 404);
+    await other("PATCH", path, entry, 404);
+    await other("POST", path + "/check", { day, checked: true }, 404);
+    if (entry.kind === "habit") {
+      for (let i = 0; i < 2; i++) await me("POST", path + "/check", { day, checked: true });
+      assert.deepEqual((await elsewhere("GET", "/api/lists")).planner[0].checks, [day]);
+    }
+    await me("PATCH", path, { ...entry, title: "New title" });
+    assert.equal((await elsewhere("GET", "/api/lists")).planner[0].title, "New title");
+    assert.deepEqual((await other("GET", "/api/lists")).planner, []);
+    await me("DELETE", path, {});
+  }
+  const list = await me("POST", "/api/lists", { name: "Ideas" }, 201);
+  const task = await me("POST", "/api/lists/" + list.changedId + "/tasks", { label: "Pin" }, 201);
+  await other("PATCH", "/api/tasks/" + task.changedId, { starred: true }, 404);
+  await me("PATCH", "/api/tasks/" + task.changedId, { starred: true });
+  assert.equal((await elsewhere("GET", "/api/lists")).lists[0].tasks[0].starred, true);
 });

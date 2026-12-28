@@ -3,20 +3,21 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#114739" />
+    <meta name="theme-color" content="#e6eeff" />
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Tasks 3.0 | Dashboard</title>
+    <title>Devaro Tasks | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/dashboard.css" />
     <link rel="stylesheet" href="/assets/v3.css" />
     <link rel="stylesheet" href="/assets/reminders.css" />
+    <link rel="stylesheet" href="/assets/studio.css" />
   </head>
   <body>
-    <a href="#task-heading" class="skip">Skip to tasks</a>
+    <a href="#greeting" class="skip">Skip to tasks</a>
     <div id="shade" hidden></div>
     <aside id="side" aria-label="Workspace">
       <div class="side-top">
@@ -45,6 +46,13 @@
         </div>
         <nav aria-label="My lists" id="my-lists"></nav>
         <button id="add-list" class="soft"><i data-icon="plus"></i> Add list</button>
+        <div class="list-head"><h2 class="eyebrow">Tools</h2></div>
+        <nav id="shortcuts" aria-label="Productivity tools">
+          <button data-target="timer"><i data-icon="clock-3"></i>Focus timer</button>
+          <button data-target="notes"><i data-icon="pencil"></i>Quick notes</button>
+          <button data-target="habits"><i data-icon="check-check"></i>Habit tracker</button>
+          <button data-target="player"><i data-icon="headphones"></i>Focus playlist</button>
+        </nav>
       </div>
       <div class="profile">
         <button
@@ -128,10 +136,211 @@
           </div>
           <section class="welcome">
             <div>
-              <h1 id="greeting"></h1>
+              <h1 tabindex="-1" id="greeting"></h1>
               <p id="intro"></p>
             </div>
+            <time id="clock"></time>
           </section>
+          <div id="studio" hidden>
+            <section class="pane mini-calendar" aria-labelledby="mini-month">
+              <div class="pane-head">
+                <h2 id="mini-month"></h2>
+                <button
+                  class="tool"
+                  id="mini-back"
+                  data-icon="chevron-left"
+                  aria-label="Previous month"
+                ></button>
+                <button
+                  class="tool"
+                  id="mini-forward"
+                  data-icon="chevron-right"
+                  aria-label="Next month"
+                ></button>
+              </div>
+              <div class="mini-week" aria-hidden="true">
+                <span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span
+                ><span>Sa</span><span>Su</span>
+              </div>
+              <div id="mini-days"></div>
+            </section>
+            <section class="pane agenda">
+              <div class="pane-head">
+                <h2 id="agenda-title">Today’s schedule</h2>
+                <button class="tool" id="back-today" hidden>Today</button
+                ><button
+                  class="tool"
+                  aria-label="Add event"
+                  data-icon="plus"
+                  id="new-event"
+                ></button>
+              </div>
+              <div id="events" class="entries"></div>
+            </section>
+            <section class="pane weather" aria-label="Weather">
+              <div class="pane-head">
+                <button id="city" title="Change city">
+                  <i data-icon="pin"></i><span>Lagos</span><i data-icon="chevron-down"></i></button
+                ><button id="unit" title="Change temperature unit">°C</button>
+              </div>
+              <div id="conditions" role="status">Getting forecast…</div>
+              <div id="forecast"></div>
+              <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer"
+                >Open-Meteo</a
+              >
+            </section>
+            <section class="pane overview-tasks" aria-label="My tasks">
+              <div class="pane-head">
+                <h2>My tasks</h2>
+                <button id="fresh-task" class="blue-btn">
+                  <i data-icon="plus"></i><span>Add task</span>
+                </button>
+              </div>
+              <div id="quick-filters" role="group" aria-label="Filter tasks"></div>
+              <div class="entries" id="quick-tasks"></div>
+              <div id="start-list"></div>
+            </section>
+            <section class="pane timer">
+              <div class="pane-head">
+                <h2>Focus timer</h2>
+                <button
+                  class="tool"
+                  id="timer-settings"
+                  aria-label="Timer settings"
+                  data-icon="sliders-horizontal"
+                ></button>
+              </div>
+              <div class="dial">
+                <svg viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="ocean" x1="0%" y1="0%" x2="95%" y2="100%">
+                      <stop stop-color="#6cceff" />
+                      <stop offset="0.5" stop-color="#2c71ff" />
+                      <stop offset="1" stop-color="#3540df" />
+                    </linearGradient>
+                  </defs>
+                  <circle cx="100" cy="100" r="87" />
+                  <circle
+                    id="timer-progress"
+                    cx="100"
+                    cy="100"
+                    r="87"
+                    stroke="url(#ocean)"
+                    pathLength="100"
+                  />
+                </svg>
+                <div>
+                  <time id="time-left" role="timer">25:00</time><span id="session-name">Focus</span>
+                </div>
+              </div>
+              <div class="playback">
+                <button
+                  class="tool"
+                  aria-label="Reset timer"
+                  id="timer-reset"
+                  data-icon="refresh-cw"
+                ></button
+                ><button
+                  class="round-play"
+                  aria-label="Start timer"
+                  id="timer-play"
+                  data-icon="play"
+                ></button
+                ><button
+                  class="tool"
+                  id="timer-next"
+                  aria-label="Switch to break"
+                  data-icon="skip"
+                ></button>
+              </div>
+            </section>
+            <section class="pane deadlines">
+              <div class="pane-head">
+                <h2>Upcoming deadlines</h2>
+                <button class="text-btn" id="view-deadlines">View all</button>
+              </div>
+              <div id="due-list" class="entries"></div>
+            </section>
+            <section class="pane notes">
+              <div class="pane-head">
+                <h2>Quick notes</h2>
+                <button class="tool" id="new-note" aria-label="Add note" data-icon="plus"></button>
+              </div>
+              <div id="notes" class="entries"></div>
+            </section>
+            <section class="pane habits">
+              <div class="pane-head">
+                <h2>Habit tracker</h2>
+                <button
+                  class="tool"
+                  id="week-before"
+                  aria-label="Previous week"
+                  data-icon="chevron-left"
+                ></button>
+                <button id="week-label" title="Go to this week">This week</button>
+                <button
+                  class="tool"
+                  id="week-after"
+                  aria-label="Next week"
+                  data-icon="chevron-right"
+                ></button>
+                <button
+                  class="tool"
+                  id="new-habit"
+                  aria-label="Add habit"
+                  data-icon="plus"
+                ></button>
+              </div>
+              <div id="habits"></div>
+            </section>
+            <section class="pane player">
+              <div class="pane-head">
+                <h2>Focus playlist</h2>
+                <i data-icon="headphones"></i>
+              </div>
+              <div class="now-playing">
+                <span class="album" data-icon="music"></span>
+                <div><strong id="track"></strong><small id="artist"></small></div>
+                <button
+                  class="tool"
+                  id="loop"
+                  aria-label="Repeat track"
+                  aria-pressed="false"
+                  data-icon="repeat-2"
+                ></button>
+              </div>
+              <input
+                aria-label="Seek"
+                type="range"
+                min="0"
+                max="100"
+                step="0.1"
+                value="0"
+                id="seek"
+              />
+              <div class="playback">
+                <button
+                  class="tool"
+                  id="prev-track"
+                  aria-label="Previous track"
+                  data-icon="skip"
+                ></button
+                ><button
+                  class="round-play"
+                  id="play-song"
+                  aria-label="Play audio"
+                  data-icon="play"
+                ></button
+                ><button
+                  class="tool"
+                  id="next-track"
+                  aria-label="Next track"
+                  data-icon="skip"
+                ></button>
+              </div>
+              <audio id="audio" preload="none"></audio>
+            </section>
+          </div>
           <section id="metrics" aria-label="Workspace totals"></section>
           <section id="insights" aria-label="Progress and deadlines" hidden>
             <div>
@@ -187,6 +396,11 @@
               role="group"
               aria-label="Select a day. Use arrow keys to move by day or week."
             ></div>
+            <div class="calendar-label">
+              <h3>Events</h3>
+              <button class="text-btn" id="calendar-add">+ Add event</button>
+            </div>
+            <div id="calendar-events"></div>
           </section>
           <section class="board" aria-labelledby="task-heading">
             <div class="board-head">
@@ -234,6 +448,13 @@
             </footer>
           </section>
         </div>
+      </div>
+      <div id="dock" role="group" aria-label="Quick access" hidden>
+        <button data-go="overview" data-icon="layout-grid" aria-label="Go to overview"></button>
+        <button data-go="all" data-icon="list-checks" aria-label="Show tasks"></button>
+        <button id="dock-add" data-icon="plus" aria-label="Add task or list"></button>
+        <button data-go="calendar" data-icon="calendar-days" aria-label="Open calendar"></button>
+        <button data-target="timer" data-icon="clock-3" aria-label="Jump to timer"></button>
       </div>
     </main>
     <dialog id="alarm-center" aria-labelledby="alarm-heading">

@@ -142,4 +142,21 @@ CREATE TABLE IF NOT EXISTS calendar_subscriptions (
   titles boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+ALTER TABLE users ADD COLUMN IF NOT EXISTS demo_expires timestamptz;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS starred boolean NOT NULL DEFAULT false;
+
+CREATE TABLE IF NOT EXISTS planner_entries (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  kind text NOT NULL CHECK(kind IN ('event','note','habit')),
+  title text NOT NULL CHECK(length(btrim(title)) BETWEEN 1 AND 1500),
+  day date,
+  starts text,
+  ends text,
+  checks date[] NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT clock_timestamp(),
+  CHECK (kind <> 'event' OR (day IS NOT NULL AND starts IS NOT NULL AND ends IS NOT NULL AND starts < ends))
+);
+CREATE INDEX IF NOT EXISTS planner_owner ON planner_entries(user_id,created_at);
+
 COMMIT;

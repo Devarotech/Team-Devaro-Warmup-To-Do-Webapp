@@ -1,9 +1,9 @@
 name: Devaro 3.0 tests
 on:
   push:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio]
   pull_request:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio]
 
 permissions:
   contents: read
@@ -39,6 +39,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:browser
       - run: npm run test:netlify
+      - run: npm run test:studio
 
   preview-container:
     runs-on: ubuntu-latest

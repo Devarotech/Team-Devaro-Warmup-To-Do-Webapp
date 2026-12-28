@@ -520,3 +520,6 @@ small {
     gap: 7px;
   }
 }
+
+:root{color:#122146;background:#edf3ff;--green:#1643da;--line:#daebff}
+.connection-page .primary{background:#1643da;color:white}

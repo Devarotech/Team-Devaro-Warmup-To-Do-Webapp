@@ -65,7 +65,7 @@ export function accounts(pool, secure, send = emailSender(), identity) {
       if (!verified.rowCount) throw new RequestError(401, "Sign in again with your new password.");
       return issueSession(db, user.id, req.sessionHash);
     });
-    setSession(res, token, secure);
+    setSession(res, token, secure, req.body.remember !== false);
     res.json({ email });
   });
 

@@ -6,8 +6,8 @@
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f6f8f6",
-  "theme_color": "#114739",
+  "background_color": "#edf3ff",
+  "theme_color": "#174ae5",
   "icons": [
     { "src": "/assets/devaro-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/assets/devaro-512.png", "sizes": "512x512", "type": "image/png" }

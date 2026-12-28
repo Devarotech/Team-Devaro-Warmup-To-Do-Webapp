@@ -32,7 +32,8 @@ export async function issueSession(db, userId, oldHash) {
   return token;
 }
 
-export function setSession(res, token, secure) {
-  if (token) res.cookie(cookieName, token, { ...flags(secure), maxAge: week });
+export function setSession(res, token, secure, remember = true) {
+  if (token)
+    res.cookie(cookieName, token, { ...flags(secure), maxAge: remember ? week : undefined });
   else res.clearCookie(cookieName, flags(secure));
 }

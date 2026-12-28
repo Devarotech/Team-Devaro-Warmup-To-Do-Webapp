@@ -16,6 +16,7 @@ try {
   const app = createApp(pool, {
     delivery,
     production,
+    preview: process.env.STUDIO_PREVIEW === "true" && !process.env.NETLIFY_IDENTITY_ORIGIN,
     identity: netlifyIdentity(process.env.NETLIFY_IDENTITY_ORIGIN),
     origin: process.env.APP_ORIGIN,
     railway: Boolean(process.env.RAILWAY_SERVICE_ID),
