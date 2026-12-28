@@ -80,6 +80,9 @@ function render(next, focus = true) {
   document.title = "Devaro Studio | " + (next === "login" ? "Sign in" : title);
   error.textContent = status.textContent = $("#mail-status").textContent = "";
   $("#remember-row").hidden = next !== "login";
+  $("#password-hint").hidden = !signup;
+  if (signup) password.setAttribute("aria-describedby", "password-hint");
+  else password.removeAttribute("aria-describedby");
   alternatives();
   $("#name-field").hidden = $("#displayName").disabled = !signup;
   $("#recovery").hidden = $("#code").disabled = !key;
@@ -89,7 +92,7 @@ function render(next, focus = true) {
   $("#pass-title").textContent = isNew ? "New Studio password" : "Studio password";
   email.readOnly = google || reset;
   password.autocomplete = isNew ? "new-password" : "current-password";
-  password.placeholder = isNew ? "New Studio password (8+ characters)" : "Studio password";
+  password.placeholder = reset || key ? "New password" : "Studio password";
   showPassword(false);
   forgot.hidden = !["login", "signup", "link"].includes(next);
   $("#question").textContent =

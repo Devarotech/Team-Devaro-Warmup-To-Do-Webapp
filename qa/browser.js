@@ -32,10 +32,11 @@ try {
     sendPush: async (_, message) => pushOut.push(message),
   });
   const googleUser = { id: randomUUID(), email: randomUUID() + "@example.test" };
+  let googleToken;
   const links = [];
   const identity = {
     async google(access) {
-      assert.equal(access, "test-google-return");
+      assert.equal(access, googleToken);
       return googleUser;
     },
     async sendLink(email) {
@@ -103,12 +104,13 @@ try {
     });
     assert.deepEqual(issues, []);
   }
-  await p.route("**/.netlify/identity/authorize?provider=google", (route) =>
-    route.fulfill({
+  await p.route("**/.netlify/identity/authorize?provider=google", (route) => {
+    googleToken = randomUUID();
+    return route.fulfill({
       status: 302,
-      headers: { location: baseURL + "/#access_token=test-google-return&refresh_token=discard" },
-    }),
-  );
+      headers: { location: baseURL + "/#access_token=" + googleToken + "&refresh_token=discard" },
+    });
+  });
   // A single lost settings request must not lock the tab into key-only recovery.
   await p.route("**/api/auth/identity", (route) => route.abort(), { times: 1 });
   await p.goto("/login");
@@ -199,6 +201,9 @@ try {
   if (process.env.QA_SHOTS) await p.screenshot({ path: "../signin-small.png", fullPage: true });
   await click("#switch");
   await visible("#forgot");
+  await visible("#password-hint");
+  assert.equal(await p.getAttribute("#password", "placeholder"), "Studio password");
+  assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
   assert.ok(
     (await p.locator("#google").boundingBox()).y < (await p.locator("#email").boundingBox()).y,
   );
@@ -240,6 +245,25 @@ try {
   await click("#logout");
   await visible("#google");
   console.log("Google sign-up, email reset and fragment cleanup passed");
+  await p.goto("/login?google=1");
+  await p.getByRole("button", { name: "Connect and sign in" }).waitFor();
+  await visible("#forgot");
+  assert.equal(await p.inputValue("#email"), googleUser.email);
+  await p.fill("#password", "incorrect Studio password");
+  await click("#submit");
+  await p.locator("#error").filter({ hasText: "Studio password" }).waitFor();
+  await p.fill("#password", "a unique new password");
+  await click("#submit");
+  await visible("#empty-action");
+  await click("#logout");
+  await click("#google");
+  await p.getByRole("button", { name: "Continue", exact: true }).waitFor();
+  assert.ok(await p.isHidden("#password"));
+  await click("#submit");
+  await visible("#empty-action");
+  await click("#logout");
+  await visible("#google");
+  console.log("Google linking after a reset and returning without a password passed");
   await audit();
   await click("#switch");
   await p.fill("#displayName", "Amara");

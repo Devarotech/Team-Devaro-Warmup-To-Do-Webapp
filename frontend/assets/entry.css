@@ -310,8 +310,11 @@ input::placeholder {
   justify-content: space-between;
   font-size: 14px;
 }
-.options:has(> [hidden] + [hidden]) {
+.options:not(:has(> :not([hidden]))) {
   margin: 19px auto 0;
+}
+#password-hint {
+  color: var(--sub);
 }
 #remember-row {
   gap: 9px;
