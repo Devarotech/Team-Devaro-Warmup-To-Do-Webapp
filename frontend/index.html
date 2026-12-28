@@ -29,7 +29,23 @@
         <div class="tile"><img src="/assets/favicon.svg" width="76" height="76" alt="" /></div>
         <form id="account" method="post" novalidate>
           <h2 id="heading" tabindex="-1">Welcome back</h2>
-          <p id="description">Sign in to your Devaro workspace.</p>
+          <p id="description">Sign in to your Studio workspace.</p>
+          <div id="alternative" hidden>
+            <div id="social" hidden>
+              <button id="google" type="button">
+                <img src="/assets/google-g.png" width="20" height="20" alt="" />Continue with Google
+              </button>
+            </div>
+            <button type="button" id="explore" hidden>
+              <svg aria-hidden="true"><use href="/assets/icons.svg#layout-grid"></use></svg> Explore
+              demo workspace
+            </button>
+            <div class="divider">or use email</div>
+          </div>
+          <div id="provider-notice" hidden>
+            <p role="status">Google and email reset options couldn’t load.</p>
+            <button type="button" id="retry-methods">Try again</button>
+          </div>
           <div id="name-field" hidden>
             <label for="displayName">First name <span>(optional)</span></label>
             <div class="field">
@@ -75,7 +91,7 @@
             </div>
           </div>
           <div id="password-field">
-            <label for="password" id="pass-title">Password</label>
+            <label for="password" id="pass-title">Studio password</label>
             <div class="field">
               <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
               <input
@@ -83,7 +99,7 @@
                 name="password"
                 type="password"
                 autocomplete="current-password"
-                placeholder="Password"
+                placeholder="Studio password"
                 required
               />
               <button id="reveal" type="button" aria-label="Show password">
@@ -115,18 +131,6 @@
           <p role="alert" id="error" class="error"></p>
           <button id="submit" class="primary wide">Sign in</button>
           <button type="button" id="other-recovery" hidden>Use a recovery key instead</button>
-          <div id="alternative" hidden>
-            <div class="divider">or</div>
-            <div id="social" hidden>
-              <button id="google" type="button">
-                <img src="/assets/google-g.png" width="20" height="20" alt="" />Continue with Google
-              </button>
-            </div>
-            <button type="button" id="explore" hidden>
-              <svg aria-hidden="true"><use href="/assets/icons.svg#layout-grid"></use></svg> Explore
-              demo workspace
-            </button>
-          </div>
           <div class="switch">
             <span id="question">Don’t have an account?</span>
             <button type="button" id="switch">Sign up</button>

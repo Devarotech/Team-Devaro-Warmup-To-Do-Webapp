@@ -8,6 +8,11 @@ import { createKey, keyHash } from "./recovery.js";
 
 const unavailable = () =>
   new RequestError(503, "Sign-in service unavailable. Try again or use your recovery key.");
+const mailUnavailable = () =>
+  new RequestError(
+    503,
+    "We couldn’t send a reset email. Wait a minute and try again, or use your saved recovery key.",
+  );
 const expired = () =>
   new RequestError(400, "This link is invalid or expired. Request a new email.");
 const rejected = () =>
@@ -80,7 +85,9 @@ export function netlifyIdentity(origin, send = fetch) {
           emailEnabled,
         };
       } catch {
-        capabilities = { origin: null, googleEnabled: false, emailEnabled: false };
+        // A temporary settings outage is different from a disabled provider.
+        // Don't cache it. The next request can recover immediately.
+        return { origin: null, googleEnabled: false, emailEnabled: false, unavailable: true };
       }
       refreshAt = Date.now() + 30000;
       return capabilities;
@@ -159,7 +166,7 @@ export function identityRoutes(router, pool, secure, identity, hashPassword, lim
       )
         throw new RequestError(
           401,
-          "Enter your existing Devaro password to connect Google, or reset it first.",
+          "Enter your existing Studio password to connect Google, or reset it first.",
         );
     }
     const code = existing ? null : createKey();
@@ -193,21 +200,34 @@ export function identityRoutes(router, pool, secure, identity, hashPassword, lim
     res.status(existing ? 200 : 201).json({ email, ...(code ? { recoveryCode: code } : {}) });
   });
   router.post("/send-link", recoveryLimit, async (req, res) => {
-    if (identity.methods && !(await identity.methods()).emailEnabled) throw unavailable();
+    if (identity.methods && !(await identity.methods()).emailEnabled) throw mailUnavailable();
     const email = emailOf(req.body?.email);
-    const { rowCount } = await pool.query(
-      `UPDATE users SET reset_requested_at=now()
-      WHERE email=$1 AND (reset_requested_at IS NULL OR reset_requested_at < now()-interval '1 minute')`,
+    const {
+      rows: [attempt],
+    } = await pool.query(
+      `UPDATE users SET reset_requested_at=date_trunc('milliseconds', now())
+      WHERE email=$1 AND (reset_requested_at IS NULL OR reset_requested_at < now()-interval '1 minute')
+      RETURNING reset_requested_at`,
       [email],
     );
-    if (rowCount) {
-      // Keep delivery alive beyond the HTTP response on Netlify. Both existing
-      // and unknown addresses still receive the same immediate 202 response.
-      const delivery = Promise.resolve()
-        .then(() => identity.sendLink(email))
-        .catch(() => console.warn("Identity email delivery failed"));
-      req.apiGateway?.context?.waitUntil?.(delivery);
+    // Keep the normal reply and a minimum wait the same for unknown addresses,
+    // recent requests and successful sends. A serverless invocation must not
+    // finish before Identity accepts the email request.
+    const minimumWait = new Promise((resolve) => setTimeout(resolve, 1000));
+    if (attempt) {
+      try {
+        await identity.sendLink(email);
+      } catch {
+        console.warn("Identity email delivery failed");
+        await pool.query(
+          "UPDATE users SET reset_requested_at=NULL WHERE email=$1 AND reset_requested_at=$2",
+          [email, attempt.reset_requested_at],
+        );
+        await minimumWait;
+        throw mailUnavailable();
+      }
     }
+    await minimumWait;
     res.status(202).json({
       message:
         "If an account exists, check your inbox and spam folder for a reset or confirmation link from Netlify. Open it within 15 minutes.",

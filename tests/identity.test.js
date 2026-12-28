@@ -73,6 +73,24 @@ test("A first-time email sends verification, a registered account gets recovery"
   assert.deepEqual(paths, [base + "signup", base + "signup", base + "recover"]);
 });
 
+test("A first-time Netlify confirmation can open a Studio password reset", async () => {
+  const token = randomUUID();
+  const api = netlifyIdentity(origin, async (url, options) => {
+    if (url === base + "verify") {
+      assert.deepEqual(JSON.parse(options.body), { type: "signup", token });
+      return Response.json({ access_token: access });
+    }
+    assert.equal(url, base + "user");
+    return Response.json({
+      ...profile,
+      app_metadata: { provider: "email" },
+      recovery_sent_at: undefined,
+      confirmation_sent_at: new Date().toISOString(),
+    });
+  });
+  assert.equal((await api.verify("signup", token)).email, email);
+});
+
 test("Only advertise the sign-in and recovery methods enabled on Studio", async () => {
   const options = {
     disable_signup: false,
@@ -97,5 +115,22 @@ test("Only advertise the sign-in and recovery methods enabled on Studio", async 
     origin: null,
     googleEnabled: false,
     emailEnabled: false,
+    unavailable: true,
   });
+});
+
+test("A temporary provider outage does not hide Google or email for the next request", async () => {
+  let calls = 0;
+  const identity = netlifyIdentity(origin, async () => {
+    if (++calls === 1) throw Error("offline");
+    return Response.json({
+      disable_signup: false,
+      autoconfirm: false,
+      external: { google: true, email: true },
+    });
+  });
+  assert.equal((await identity.methods()).unavailable, true);
+  assert.deepEqual(await identity.methods(), { origin, googleEnabled: true, emailEnabled: true });
+  await identity.methods();
+  assert.equal(calls, 2);
 });

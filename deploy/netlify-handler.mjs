@@ -72,7 +72,9 @@ export function makeHandler({
       if (page) {
         let destination = "/login";
         // A recovery email may open in a browser with an existing session.
-        const callback = pathname === "/login" && new URLSearchParams(search).has("callback");
+        const params = new URLSearchParams(search);
+        const callback =
+          pathname === "/login" && ["callback", "forgot", "google"].some((key) => params.has(key));
         if (session && !callback && !policy) {
           const check = await send(serviceOrigin + "/", { ...options, method: "HEAD" });
           const location = check.headers.get("location");

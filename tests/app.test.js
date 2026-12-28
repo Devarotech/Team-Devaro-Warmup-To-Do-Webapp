@@ -1036,6 +1036,26 @@ test("Google cannot claim an existing local account with a matching email", asyn
   assert.equal((await other("GET", "/api/lists")).lists[0].name, "Existing list");
   await open()("POST", "/api/auth/google", { access: randomUUID() });
 });
+test("Failed recovery delivery permits retry and never leaves an active reset request", async (t) => {
+  const data = account();
+  let attempts = 0;
+  const open = await identityServer(t, {
+    sendLink: async () => {
+      if (++attempts === 1) throw Error("temporary provider outage");
+    },
+    verify: async () => ({ email: data.email, sentAt: new Date() }),
+  });
+  const local = open();
+  await local("POST", "/api/auth/signup", data, 201);
+  assert.match(await local("GET", "/login?forgot=1"), /id="forgot"/);
+  const request = { email: data.email };
+  const failure = await open()("POST", "/api/auth/send-link", request, 503);
+  assert.match(failure.error, /reset email/);
+  await open()("POST", "/api/auth/verify-link", { type: "signup", token: randomUUID() }, 400);
+  await open()("POST", "/api/auth/send-link", request, 202);
+  assert.equal(attempts, 2);
+  await open()("POST", "/api/auth/verify-link", { type: "signup", token: randomUUID() });
+});
 test("Email reset proofs expire, cannot be replayed and preserve lists while revoking sessions", async (t) => {
   const data = account(),
     delivered = [];

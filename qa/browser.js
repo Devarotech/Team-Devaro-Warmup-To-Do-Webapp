@@ -109,6 +109,25 @@ try {
       headers: { location: baseURL + "/#access_token=test-google-return&refresh_token=discard" },
     }),
   );
+  // A single lost settings request must not lock the tab into key-only recovery.
+  await p.route("**/api/auth/identity", (route) => route.abort(), { times: 1 });
+  await p.goto("/login");
+  await visible("#retry-methods");
+  await click("#retry-methods");
+  await visible("#google");
+  await click("#switch");
+  await p.fill("#email", "studio@example.test");
+  await click("#forgot");
+  await p.getByRole("button", { name: "Send reset link" }).waitFor();
+  assert.equal(await p.inputValue("#email"), "studio@example.test");
+  await p.goto("/login#access_token=unrequested");
+  await p.locator("#error").filter({ hasText: "this tab" }).waitFor();
+  assert.equal(new URL(p.url()).hash, "");
+  await visible("#google");
+  await p.goto("/login#error=access_denied");
+  await p.locator("#error").filter({ hasText: "cancelled" }).waitFor();
+  assert.equal(new URL(p.url()).hash, "");
+  console.log("Retry after discovery failure, signup recovery and Google callback errors passed");
   await p.goto("/");
   await visible(".sample");
   const checkArtwork = async (file) => {
@@ -179,6 +198,10 @@ try {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === window.innerWidth));
   if (process.env.QA_SHOTS) await p.screenshot({ path: "../signin-small.png", fullPage: true });
   await click("#switch");
+  await visible("#forgot");
+  assert.ok(
+    (await p.locator("#google").boundingBox()).y < (await p.locator("#email").boundingBox()).y,
+  );
   await click("#google");
   await p.getByRole("button", { name: "Create account with Google" }).waitFor();
   assert.equal(await p.inputValue("#email"), googleUser.email);

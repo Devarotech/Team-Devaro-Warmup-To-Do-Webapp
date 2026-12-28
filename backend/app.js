@@ -109,7 +109,7 @@ export function createApp(
       );
   });
   app.get("/login", (req, res) =>
-    req.user && !Object.hasOwn(req.query, "callback")
+    req.user && !["callback", "forgot", "google"].some((key) => Object.hasOwn(req.query, key))
       ? res.redirect("/dashboard")
       : res.sendFile("index.html", { root }),
   );

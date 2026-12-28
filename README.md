@@ -6,6 +6,9 @@ This development branch extends Team Devaro’s [ATF app](https://devaro-todo.ne
 
 Studio has separate accounts. Your ATF password, tasks and recovery key do not carry over. Save the new recovery key when you register.
 
+- [Continue with Google](https://devaro-studio.netlify.app/login?google=1) works for both registration and sign-in. Finish in the same browser tab and confirm the account. If you have an existing Studio password for that address, enter it once to link Google. Only enter your Google password on Google's own site.
+- [Forgot password](https://devaro-studio.netlify.app/login?forgot=1) accepts the address used for Studio. The first email from Netlify may say “Verify your email”. Use the confirmation or reset link within 15 minutes. Check Updates and Spam in Gmail. A saved recovery key is another way to reset your Studio password.
+
 ## Try it locally
 
 Install Node.js 24, npm and PostgreSQL 17. Start PostgreSQL and use a local database role with permission to create databases. From the extracted source directory, run the following.

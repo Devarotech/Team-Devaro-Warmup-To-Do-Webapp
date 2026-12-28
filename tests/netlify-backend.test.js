@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import pg from "pg";
 import { makeLocalHandler } from "../deploy/netlify-express.mjs";
 
-test("Studio's Netlify function runs in its own schema, passes session cookies and schedules recovery", async (t) => {
+test("Studio's Netlify function passes session cookies and waits for recovery even without waitUntil", async (t) => {
   const connectionString = process.env.TEST_DATABASE_URL;
   assert.ok(connectionString && connectionString !== process.env.DATABASE_URL);
   const schema = "serverless_" + randomUUID().replaceAll("-", "");
@@ -18,14 +18,21 @@ test("Studio's Netlify function runs in its own schema, passes session cookies a
   const sql = await readFile("database/schema.sql", "utf8");
   await db.query(sql);
   const origin = "https://devaro-studio.netlify.app";
-  const sent = [],
-    work = [];
+  const sent = [];
+  let accepted = false;
   const handler = makeLocalHandler({
     publicOrigin: origin,
     database: () => db,
-    identity: { origin, sendLink: async (email) => sent.push(email) },
+    identity: {
+      origin,
+      sendLink: async (email) => {
+        sent.push(email);
+        await new Promise((resolve) => setTimeout(resolve, 1100));
+        accepted = true;
+      },
+    },
   });
-  const context = { ip: "192.0.2.4", waitUntil: (task) => work.push(task) };
+  const context = { ip: "192.0.2.4" };
   const headers = { origin, "content-type": "application/json" };
   const invoke = async (path, body, expected = 200) => {
     const response = await handler(
@@ -51,8 +58,7 @@ test("Studio's Netlify function runs in its own schema, passes session cookies a
   const saved = await (await invoke("/api/lists")).json();
   assert.equal(saved.lists[0].name, "Studio");
   await invoke("/api/auth/send-link", { email: data.email }, 202);
-  assert.equal(work.length, 1);
-  await Promise.all(work);
+  assert.ok(accepted);
   assert.deepEqual(sent, [data.email]);
   await invoke("/api/auth/logout", {});
   await invoke("/api/lists", undefined, 401);

@@ -17,15 +17,16 @@ let mode = "login",
   resetCode,
   demo = false,
   emailLinks = false,
+  methodsFailed = false,
   identityOrigin;
 let afterLogin = location.hash === "#reminders" ? "/dashboard#reminders" : "/dashboard";
 const googleAttempt = "devaro.google.start";
 const flows = {
-  login: ["Welcome back", "Sign in to your Devaro workspace.", "Sign in"],
-  signup: ["Create account", "Sign up to plan your day.", "Create account"],
+  login: ["Welcome back", "Sign in to your Studio workspace.", "Sign in"],
+  signup: ["Create account", "Create your own Studio workspace.", "Create account"],
   send: [
     "Forgot password?",
-    "Enter the email address you used for Devaro. We’ll send a link to choose a new password.",
+    "Enter your Studio email address. We’ll send you a link to choose a new Studio password.",
     "Send reset link",
   ],
   key: [
@@ -40,7 +41,7 @@ const flows = {
   ],
   link: [
     "Connect Google",
-    "You already have a Devaro account with this email. Enter your Devaro password once to connect Google.",
+    "This email already has a Studio workspace. Enter your Studio password once to connect Google. Keep your Google password private.",
     "Connect and sign in",
   ],
   google: [
@@ -85,17 +86,16 @@ function render(next, focus = true) {
   $("#password-field").hidden = password.disabled = send || next === "google";
   $("#confirm-field").hidden = $("#confirm").disabled = !(reset || key);
   $("#code").value = password.value = $("#confirm").value = "";
-  $("#pass-title").textContent =
-    reset || key ? "New password" : next === "link" ? "Devaro password" : "Password";
+  $("#pass-title").textContent = isNew ? "New Studio password" : "Studio password";
   email.readOnly = google || reset;
   password.autocomplete = isNew ? "new-password" : "current-password";
-  password.placeholder = isNew ? "At least 8 characters" : "Password";
+  password.placeholder = isNew ? "New Studio password (8+ characters)" : "Studio password";
   showPassword(false);
-  forgot.hidden = next !== "login" && next !== "link";
+  forgot.hidden = !["login", "signup", "link"].includes(next);
   $("#question").textContent =
     next === "login" ? "Don’t have an account?" : signup ? "Already have an account?" : "";
   switchMode.textContent = next === "login" ? "Sign up" : signup ? "Sign in" : "Back to sign in";
-  $("#other-recovery").hidden = !send && !(key && emailLinks);
+  $("#other-recovery").hidden = !send && !(key && (emailLinks || methodsFailed));
   $("#other-recovery").textContent = send
     ? "Use a recovery key instead"
     : "Send me a reset link instead";
@@ -107,6 +107,7 @@ function alternatives() {
   $("#social").hidden = !main || !identityOrigin;
   $("#explore").hidden = !demo || mode !== "login";
   $("#alternative").hidden = $("#social").hidden && $("#explore").hidden;
+  $("#provider-notice").hidden = !methodsFailed || !(main || mode === "key" || mode === "send");
 }
 $("#explore").onclick = async () => {
   busy(true);
@@ -117,23 +118,62 @@ $("#explore").onclick = async () => {
     busy(false);
   }
 };
-const methods = request("/auth/identity")
-  .then(({ origin, demo: enabled, download, googleEnabled = true, emailEnabled = true }) => {
+async function discoverMethods() {
+  try {
+    const config = await request("/auth/identity");
+    if (!config.unavailable) return config;
+  } catch {
+    // A cold function or a lost response must not permanently hide both options.
+  }
+  if (location.origin !== "https://devaro-studio.netlify.app")
+    throw Error("Provider settings unavailable");
+  const response = await fetch("/.netlify/identity/settings", {
+    cache: "no-store",
+    signal: AbortSignal.timeout(4500),
+  });
+  if (!response.ok) throw Error("Provider settings unavailable");
+  const settings = await response.json();
+  const open = settings.disable_signup === false;
+  return {
+    origin: location.origin,
+    googleEnabled: open && settings.external?.google === true,
+    emailEnabled: open && settings.external?.email === true && settings.autoconfirm === false,
+  };
+}
+async function loadMethods() {
+  try {
+    const {
+      origin,
+      demo: enabled,
+      download,
+      googleEnabled = true,
+      emailEnabled = true,
+    } = await discoverMethods();
     if (download) $("#download-source").hidden = false;
     demo = enabled;
     emailLinks = Boolean(origin && emailEnabled);
-    if (origin && googleEnabled) {
-      identityOrigin = new URL(origin).origin;
-    }
-    alternatives();
-  })
-  .catch(() => {});
+    identityOrigin = origin && googleEnabled ? new URL(origin).origin : null;
+    methodsFailed = false;
+  } catch {
+    methodsFailed = true;
+  }
+  alternatives();
+}
+let methods = loadMethods();
+$("#retry-methods").onclick = async () => {
+  busy(true);
+  methods = loadMethods();
+  await methods;
+  busy(false);
+  if (mode === "key" && emailLinks) render("send");
+};
 switchMode.onclick = () => render(mode === "login" ? "signup" : "login");
 $("#other-recovery").onclick = () => render(mode === "send" ? "key" : "send");
 forgot.onclick = async () => {
   busy(true);
   await methods;
-  render(emailLinks ? "send" : "key");
+  if (methodsFailed) await (methods = loadMethods());
+  render(emailLinks || methodsFailed ? "send" : "key");
 };
 request("/auth/recovery")
   .then(({ emailEnabled }) => ($("#mail-code").hidden = !emailEnabled))
@@ -233,7 +273,7 @@ form.onsubmit = async (event) => {
       busy(false);
       if (email.value.trim() !== address) return;
       status.textContent = /@(gmail|googlemail)\.com$/i.test(address)
-        ? "If this address is registered, look for an email from no-reply@netlify.com in Gmail. Check Updates and Spam too. Open the reset or confirmation link within 15 minutes."
+        ? "If this address is registered in Studio, check Gmail for a Netlify email. Open “Confirm your mail” or “Reset Password” within 15 minutes. Check Updates and Spam too."
         : result.message;
       const retryAt = Date.now() + 60000;
       const updateButton = () => {
@@ -262,6 +302,12 @@ form.onsubmit = async (event) => {
   } catch (err) {
     busy(false);
     error.textContent = err.message;
+    if (mode === "login" && err.status === 401 && identityOrigin)
+      error.textContent =
+        "Incorrect email or Studio password. If you signed up with Google, choose Continue with Google.";
+    if (mode === "signup" && err.status === 409)
+      error.textContent =
+        "There’s already a Studio account for this email. Sign in or choose Forgot password.";
     if (mode === "reset" && err.message.includes("expired")) {
       render("send");
       error.textContent = "Your link expired. Request a new one.";
@@ -284,6 +330,8 @@ async function handleReturn() {
       history.replaceState(null, "", "/login" + location.hash);
       await methods;
       if (identityOrigin === location.origin) $("#google").click();
+      else
+        error.textContent = "Google sign-in is unavailable. Try again or use your Studio password.";
     }
     return;
   }
@@ -302,8 +350,14 @@ async function handleReturn() {
     } else {
       const attempt = JSON.parse(sessionStorage.getItem(googleAttempt) || "null");
       sessionStorage.removeItem(googleAttempt);
-      if (!hasGoogle || !attempt || Date.now() - attempt.time > 600000)
-        throw Error("Google sign-in was cancelled or expired. Please try again.");
+      if (!hasGoogle)
+        throw Error(
+          hash.get("error") === "access_denied"
+            ? "Google sign-in was cancelled. Choose Continue with Google to try again."
+            : "Google couldn’t finish signing you in. Try again in your browser or use your Studio password.",
+        );
+      if (!attempt || !Number.isFinite(attempt.time) || Date.now() - attempt.time > 600000)
+        throw Error("Start Google sign-in again in this tab and finish within 10 minutes.");
       if (attempt.reminders) afterLogin = "/dashboard#reminders";
       access = hash.get("access_token");
       const result = await request("/auth/google/preview", "POST", { access });
@@ -317,6 +371,9 @@ async function handleReturn() {
   }
 }
 const params = new URLSearchParams(location.search);
+// Some mobile browsers return to an already-open document, changing only
+// the fragment. Reuse the same verification and one-use attempt checks.
+addEventListener("hashchange", handleReturn);
 render(params.has("signup") ? "signup" : "login", false);
 if (params.has("forgot") && !location.hash && !params.has("google")) {
   history.replaceState(null, "", "/login");
