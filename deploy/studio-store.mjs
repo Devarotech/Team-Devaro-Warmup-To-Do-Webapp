@@ -48,8 +48,13 @@ export function snapshotDatabase(store) {
     if (version && current?.etag === version) return;
     if (!db) {
       const { PGlite } = await import("@electric-sql/pglite");
-      const next = new PGlite();
-      await next.exec(await readFile("database/schema.sql", "utf8"));
+      const template = await readFile("database/studio-empty.tar.gz").catch((error) => {
+        if (error.code !== "ENOENT") throw error;
+        return null;
+      });
+      const next = new PGlite(template ? { loadDataDir: new Blob([template]) } : {});
+      if (!template) await next.exec(await readFile("database/schema.sql", "utf8"));
+      await next.waitReady;
       db = next;
     }
     await db.transaction(async (tx) => {

@@ -9,3 +9,4 @@ coverage/
 .vercel/
 pgdata/
 dist/
+database/studio-empty.tar.gz

@@ -1,4 +1,4 @@
-import { mkdir, copyFile, cp, rm } from "node:fs/promises";
+import { mkdir, copyFile, cp, rm, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 
@@ -19,3 +19,21 @@ for (const name of [
 ])
   await copyFile(join(font, name), join(out, "fonts", name));
 console.log("Built public Devaro files in dist/");
+
+// Initialize a fresh, empty cluster at build time. Never use a workspace
+// database or publish this server-only template to the static asset directory.
+if (process.env.STUDIO_BACKEND === "netlify") {
+  const { PGlite } = await import("@electric-sql/pglite");
+  const empty = new PGlite();
+  try {
+    await empty.exec(await readFile(join(root, "database/schema.sql"), "utf8"));
+    const snapshot = await empty.dumpDataDir("gzip");
+    await writeFile(
+      join(root, "database/studio-empty.tar.gz"),
+      Buffer.from(await snapshot.arrayBuffer()),
+    );
+  } finally {
+    await empty.close();
+  }
+  console.log("Prepared empty Studio database");
+}

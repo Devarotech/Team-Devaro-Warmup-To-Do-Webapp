@@ -33,8 +33,13 @@ export function makeLocalHandler({
         options.method === "GET" &&
         ["/api/auth/identity", "/api/auth/recovery"].includes(url.pathname);
       if (discovery) delete event.headers.cookie;
-      const result =
-        pool.execute && !discovery ? await pool.execute(event, invoke) : await invoke();
+      let result;
+      try {
+        result = pool.execute && !discovery ? await pool.execute(event, invoke) : await invoke();
+      } catch (error) {
+        console.error("Studio request failed", error.name, error.code);
+        throw error;
+      }
       const headers = new Headers(result.headers);
       for (const cookie of result.cookies || []) headers.append("set-cookie", cookie);
       const empty = options.method === "HEAD" || [204, 304].includes(result.statusCode);
