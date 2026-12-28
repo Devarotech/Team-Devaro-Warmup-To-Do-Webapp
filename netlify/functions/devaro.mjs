@@ -1,3 +1,5 @@
+import { getDatabase } from "@netlify/database";
+import { makeLocalHandler } from "../../deploy/netlify-express.mjs";
 import { makeHandler } from "../../deploy/netlify-handler.mjs";
 
 export const config = {
@@ -25,6 +27,28 @@ function isOrigin(value) {
     return false;
   }
 }
-export default isOrigin(publicOrigin) && isOrigin(serviceOrigin) && publicOrigin !== serviceOrigin
-  ? makeHandler({ publicOrigin, serviceOrigin })
-  : () => Response.json({ error: "Studio deployment origins are missing." }, { status: 503 });
+function configure() {
+  const unavailable = () =>
+    Response.json({ error: "Studio deployment is not configured." }, { status: 503 });
+  if (!isOrigin(publicOrigin) || publicOrigin === "https://devaro-todo.netlify.app")
+    return unavailable;
+  if (process.env.STUDIO_BACKEND === "netlify" && !serviceOrigin) {
+    return makeLocalHandler({
+      publicOrigin,
+      database: () => {
+        // Netlify attaches only the database belonging to this site and deploy.
+        const { pool } = getDatabase();
+        pool.on("error", (error) => console.error("Studio database connection error", error.code));
+        return pool;
+      },
+    });
+  }
+  if (
+    !isOrigin(serviceOrigin) ||
+    publicOrigin === serviceOrigin ||
+    serviceOrigin === "https://devaro-v3-preview-production.up.railway.app"
+  )
+    return unavailable;
+  return makeHandler({ publicOrigin, serviceOrigin });
+}
+export default configure();

@@ -55,6 +55,15 @@ try {
   const fill = (name, v) => p.fill("#editor [name=" + name + "]", v);
   const axe = await readFile("node_modules/axe-core/axe.min.js", "utf8");
   async function audit() {
+    await p.evaluate(async () => {
+      await document.fonts.ready;
+      await Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((a) => Number.isFinite(a.effect?.getComputedTiming().endTime))
+          .map((a) => a.finished),
+      );
+    });
     await p.evaluate(axe);
     const failures = await p.evaluate(async () => {
       const result = await window.axe.run(document, {

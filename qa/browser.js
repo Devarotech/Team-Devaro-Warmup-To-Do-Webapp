@@ -127,7 +127,8 @@ try {
   await visible("video");
   assert.equal(new URL(p.url()).pathname, "/demo");
   assert.equal(await p.locator("video track[kind=captions]").count(), 1);
-  assert.equal(await p.locator('.project a[href*="/devaro-netlify"]').count(), 3);
+  assert.equal(await p.locator('.project a[href*="/devaro-studio"]').count(), 2);
+  assert.equal(await p.locator('.project a[href*="/devaro-netlify/SUBMISSION.md"]').count(), 1);
   await audit();
   await p.setViewportSize({ width: 320, height: 680 });
   await click("summary");

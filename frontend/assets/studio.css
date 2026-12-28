@@ -19,6 +19,11 @@
   --side: 222px;
   --gutter: clamp(20px, 2.4vw, 47px);
 }
+:root:not([data-theme="dark"]) {
+  --red: #982c29;
+  --gold: #784406;
+  --blue: #205483;
+}
 :root[data-theme="dark"] {
   --bg: #0e172c;
   --paper: #172744;

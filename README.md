@@ -2,6 +2,10 @@
 
 This development branch extends Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) with a daily planner. The ATF website and its walkthrough show the earlier version. Studio runs separately.
 
+[Open Studio](https://devaro-studio.netlify.app/login) · [Create a Studio account](https://devaro-studio.netlify.app/login?signup=1)
+
+Studio has separate accounts. Your ATF password, tasks and recovery key do not carry over. Save the new recovery key when you register.
+
 ## Try it locally
 
 Install Node.js 24, npm and PostgreSQL 17. Start PostgreSQL and use a local database role with permission to create databases. From the extracted source directory, run the following.
@@ -36,7 +40,14 @@ The interface uses HTML, CSS, SVG and JavaScript modules. A Node.js and Express 
 
 The server retrieves forecasts and city matches from [Open-Meteo](https://open-meteo.com/), with a 15-minute cache. The weather panel is optional and needs internet access. Check provider terms before commercial use. Google and email reset links require a configured Netlify Identity project. Local password recovery uses the saved key. In-app reminders and calendar downloads work without an email provider. Task email reminders require a separate sender.
 
-The original deployment uses a Netlify frontend and same-origin function with an Express API on Railway. **Use separate hosting and a separate database for Studio.** For a separate deployment, set the Netlify function variables `STUDIO_PUBLIC_ORIGIN` to the new site’s HTTPS origin and `STUDIO_API_ORIGIN` to the new Express HTTPS origin, each without a trailing slash. The function refuses to run without these values. Initialize the new database schema and configure a separate Identity project if desired. See [the existing deployment notes](GUIDE.md) for the earlier release.
+## Deploy Studio separately
+
+Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
+
+- **Netlify Functions and Netlify Database** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. Netlify applies the PostgreSQL migrations under `netlify/database/migrations`. This mode supports in-app and calendar reminders. It has no continuous background push worker. Database compute, requests and deploys share the team's Netlify credit allowance.
+- **Railway API** — Use a dedicated service from the `devaro-studio` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
+
+In the Studio Netlify dashboard, enable Identity with registration open, email confirmation required and Google added under external providers. With default Google credentials, the consent screen identifies Netlify Identity. Check `/api/auth/identity` for `googleEnabled` and `emailEnabled`. Disabled methods stay hidden. The first reset email may ask the user to confirm the address. The link can be used once within 15 minutes. A saved recovery key works even if Identity is unavailable.
 
 ## Tests
 

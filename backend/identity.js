@@ -60,8 +60,31 @@ export function netlifyIdentity(origin, send = fetch) {
       recoveredAt: user.recovery_sent_at,
     };
   };
+  // Check this site's public settings before offering the corresponding actions.
+  // Cache briefly so dashboard changes take effect without another deployment.
+  let capabilities;
+  let refreshAt = 0;
   return {
     origin,
+    async methods() {
+      if (Date.now() < refreshAt) return capabilities;
+      try {
+        const settings = await read(await call("settings"), unavailable);
+        const open = settings?.disable_signup === false;
+        const googleEnabled = open && settings.external?.google === true;
+        const emailEnabled =
+          open && settings.external?.email === true && settings.autoconfirm === false;
+        capabilities = {
+          origin: googleEnabled || emailEnabled ? origin : null,
+          googleEnabled,
+          emailEnabled,
+        };
+      } catch {
+        capabilities = { origin: null, googleEnabled: false, emailEnabled: false };
+      }
+      refreshAt = Date.now() + 30000;
+      return capabilities;
+    },
     async google(access) {
       const user = await profile(access);
       if (user.provider !== "google")
@@ -99,7 +122,9 @@ export function netlifyIdentity(origin, send = fetch) {
 }
 
 export function identityRoutes(router, pool, secure, identity, hashPassword, limit) {
-  router.get("/identity", (_req, res) => res.json({ origin: identity?.origin || null }));
+  router.get("/identity", async (_req, res) => {
+    res.json(identity?.methods ? await identity.methods() : { origin: identity?.origin || null });
+  });
   if (!identity) return;
   const recoveryLimit = rateLimit({
     windowMs: 900000,
@@ -168,25 +193,25 @@ export function identityRoutes(router, pool, secure, identity, hashPassword, lim
     res.status(existing ? 200 : 201).json({ email, ...(code ? { recoveryCode: code } : {}) });
   });
   router.post("/send-link", recoveryLimit, async (req, res) => {
+    if (identity.methods && !(await identity.methods()).emailEnabled) throw unavailable();
     const email = emailOf(req.body?.email);
     const { rowCount } = await pool.query(
       `UPDATE users SET reset_requested_at=now()
       WHERE email=$1 AND (reset_requested_at IS NULL OR reset_requested_at < now()-interval '1 minute')`,
       [email],
     );
-    res
-      .status(202)
-      .json({
-        message:
-          "If an account exists, check your inbox and spam folder for a reset or confirmation link from Netlify. Open it within 15 minutes.",
-      });
     if (rowCount) {
-      try {
-        await identity.sendLink(email);
-      } catch {
-        console.warn("Identity email delivery failed");
-      }
+      // Keep delivery alive beyond the HTTP response on Netlify. Both existing
+      // and unknown addresses still receive the same immediate 202 response.
+      const delivery = Promise.resolve()
+        .then(() => identity.sendLink(email))
+        .catch(() => console.warn("Identity email delivery failed"));
+      req.apiGateway?.context?.waitUntil?.(delivery);
     }
+    res.status(202).json({
+      message:
+        "If an account exists, check your inbox and spam folder for a reset or confirmation link from Netlify. Open it within 15 minutes.",
+    });
   });
   router.post("/verify-link", recoveryLimit, async (req, res) => {
     // Only a one-use email link can mint this short-lived local reset proof.

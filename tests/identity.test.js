@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { netlifyIdentity } from "../backend/identity.js";
 
-const origin = "https://devaro-todo.netlify.app",
+const origin = "https://devaro-studio.netlify.app",
   base = origin + "/.netlify/identity/";
 const access = randomUUID(),
   email = "test@example.org",
@@ -71,4 +71,31 @@ test("A first-time email sends verification, a registered account gets recovery"
   existing = true;
   await api.sendLink(email);
   assert.deepEqual(paths, [base + "signup", base + "signup", base + "recover"]);
+});
+
+test("Only advertise the sign-in and recovery methods enabled on Studio", async () => {
+  const options = {
+    disable_signup: false,
+    autoconfirm: false,
+    external: { google: true, email: true },
+  };
+  const discover = (settings) =>
+    netlifyIdentity(origin, async (url) => {
+      assert.equal(url, base + "settings");
+      return Response.json(settings);
+    }).methods();
+  assert.deepEqual(await discover(options), { origin, googleEnabled: true, emailEnabled: true });
+  assert.deepEqual(await discover({ ...options, external: { email: true } }), {
+    origin,
+    googleEnabled: false,
+    emailEnabled: true,
+  });
+  assert.equal((await discover({ ...options, autoconfirm: true })).emailEnabled, false);
+  assert.equal((await discover({ ...options, disable_signup: true })).origin, null);
+  const offline = netlifyIdentity(origin, async () => new Response(null, { status: 404 }));
+  assert.deepEqual(await offline.methods(), {
+    origin: null,
+    googleEnabled: false,
+    emailEnabled: false,
+  });
 });

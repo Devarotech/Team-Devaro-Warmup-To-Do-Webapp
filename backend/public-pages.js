@@ -5,24 +5,24 @@ const pages = new Map([
     "/",
     [
       "home",
-      "Devaro Tasks | A personal to-do list and daily planner",
-      "Make lists, plan your week and get reminders with Devaro Tasks, a private to-do list for your phone and computer.",
+      "Devaro Studio | A personal to-do list and daily planner",
+      "Make lists, plan your week and get reminders with Devaro Studio, a private to-do list for your phone and computer.",
     ],
   ],
   [
     "/privacy",
     [
       "privacy",
-      "Privacy policy | Devaro Tasks",
-      "How Devaro Tasks uses Google account information, task data, reminders and local storage, and how to request deletion.",
+      "Privacy policy | Devaro Studio",
+      "How Devaro Studio uses Google account information, task data, reminders and local storage, and how to request deletion.",
     ],
   ],
   [
     "/terms",
     [
       "terms",
-      "Terms of service | Devaro Tasks",
-      "Read the terms for creating an account, keeping your tasks private and using Devaro Tasks.",
+      "Terms of service | Devaro Studio",
+      "Read the terms for creating an account, keeping your tasks private and using Devaro Studio.",
     ],
   ],
 ]);

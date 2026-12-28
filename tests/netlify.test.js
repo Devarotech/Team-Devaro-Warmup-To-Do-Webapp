@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { makeHandler } from "../deploy/netlify-handler.mjs";
-const publicOrigin = "https://devaro-todo.netlify.app";
-const serviceOrigin = "https://devaro-v3-preview-production.up.railway.app";
+const publicOrigin = "https://devaro-studio.netlify.app";
+const serviceOrigin = "https://studio-api.example.org";
 const cookie = "devaro_session=" + "a".repeat(43);
 const request = (path, opts) => new Request(publicOrigin + path, opts);
 const json = { origin: publicOrigin, "content-type": "application/json" };

@@ -103,7 +103,7 @@ export function createApp(
       .send(
         await publicPage(
           path,
-          origin || "https://devaro-todo.netlify.app",
+          origin || "https://devaro-studio.netlify.app",
           process.env.GOOGLE_SITE_VERIFICATION,
         ),
       );

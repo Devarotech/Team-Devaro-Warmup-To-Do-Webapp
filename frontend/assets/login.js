@@ -16,6 +16,7 @@ let mode = "login",
   access,
   resetCode,
   demo = false,
+  emailLinks = false,
   identityOrigin;
 let afterLogin = location.hash === "#reminders" ? "/dashboard#reminders" : "/dashboard";
 const googleAttempt = "devaro.google.start";
@@ -94,7 +95,7 @@ function render(next, focus = true) {
   $("#question").textContent =
     next === "login" ? "Don’t have an account?" : signup ? "Already have an account?" : "";
   switchMode.textContent = next === "login" ? "Sign up" : signup ? "Sign in" : "Back to sign in";
-  $("#other-recovery").hidden = !send && !(key && identityOrigin);
+  $("#other-recovery").hidden = !send && !(key && emailLinks);
   $("#other-recovery").textContent = send
     ? "Use a recovery key instead"
     : "Send me a reset link instead";
@@ -117,10 +118,11 @@ $("#explore").onclick = async () => {
   }
 };
 const methods = request("/auth/identity")
-  .then(({ origin, demo: enabled, download }) => {
+  .then(({ origin, demo: enabled, download, googleEnabled = true, emailEnabled = true }) => {
     if (download) $("#download-source").hidden = false;
     demo = enabled;
-    if (origin) {
+    emailLinks = Boolean(origin && emailEnabled);
+    if (origin && googleEnabled) {
       identityOrigin = new URL(origin).origin;
     }
     alternatives();
@@ -131,7 +133,7 @@ $("#other-recovery").onclick = () => render(mode === "send" ? "key" : "send");
 forgot.onclick = async () => {
   busy(true);
   await methods;
-  render(identityOrigin ? "send" : "key");
+  render(emailLinks ? "send" : "key");
 };
 request("/auth/recovery")
   .then(({ emailEnabled }) => ($("#mail-code").hidden = !emailEnabled))
