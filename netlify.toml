@@ -8,8 +8,8 @@
 [functions]
   directory = "netlify/functions"
   node_bundler = "esbuild"
-  external_node_modules = ["bcrypt", "pg", "express", "serverless-http", "@netlify/database"]
-  included_files = ["frontend/public/*.html", "frontend/index.html", "frontend/dashboard.html","frontend/unavailable.html"]
+  external_node_modules = ["bcrypt", "pg", "express", "serverless-http", "@electric-sql/pglite", "@netlify/blobs"]
+  included_files = ["database/schema.sql", "frontend/public/*.html", "frontend/index.html", "frontend/dashboard.html","frontend/unavailable.html"]
 
 [[headers]]
   for = "/*"

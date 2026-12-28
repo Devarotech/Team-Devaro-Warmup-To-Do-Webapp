@@ -76,7 +76,7 @@ function render(next, focus = true) {
   const [title, description] = flows[next];
   $("#heading").textContent = title;
   $("#description").textContent = description;
-  document.title = "Devaro Tasks | " + (next === "login" ? "Sign in" : title);
+  document.title = "Devaro Studio | " + (next === "login" ? "Sign in" : title);
   error.textContent = status.textContent = $("#mail-status").textContent = "";
   $("#remember-row").hidden = next !== "login";
   alternatives();
@@ -186,7 +186,7 @@ function complete(result) {
       a.href = URL.createObjectURL(
         new Blob(
           [
-            "Devaro Tasks • " +
+            "Devaro Studio • " +
               location.origin +
               "\n" +
               result.email +

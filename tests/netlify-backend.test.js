@@ -15,8 +15,8 @@ test("Studio's Netlify function runs in its own schema, passes session cookies a
     await db.query("DROP SCHEMA " + schema + " CASCADE");
     await db.end();
   });
-  const sql = await readFile("netlify/database/migrations/20261228020000_studio.sql", "utf8");
-  await db.query("BEGIN;\n" + sql + "\nCOMMIT;");
+  const sql = await readFile("database/schema.sql", "utf8");
+  await db.query(sql);
   const origin = "https://devaro-studio.netlify.app";
   const sent = [],
     work = [];

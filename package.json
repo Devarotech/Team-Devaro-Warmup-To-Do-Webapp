@@ -19,8 +19,9 @@
     "test:studio": "node --env-file-if-exists=.env qa/studio.js"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.6.4",
     "@fontsource-variable/dm-sans": "5.3.1",
-    "@netlify/database": "2.0.6",
+    "@netlify/blobs": "11.1.15",
     "bcrypt": "6.0.0",
     "cookie-parser": "1.4.7",
     "express": "5.3.0",

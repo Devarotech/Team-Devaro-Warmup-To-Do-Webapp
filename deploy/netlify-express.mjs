@@ -10,11 +10,11 @@ export function makeLocalHandler({
   database,
   identity = netlifyIdentity(publicOrigin),
 }) {
-  let api;
+  let api, pool;
   return (request, context = {}) => {
     const send = async (target, options) => {
       if (!api) {
-        const pool = database();
+        pool = database();
         api = serverless(createApp(pool, { production: true, origin: publicOrigin, identity }));
       }
       const url = new URL(target);
@@ -26,7 +26,15 @@ export function makeLocalHandler({
         headers: { host: url.host, ...Object.fromEntries(options.headers) },
         body: options.body ? Buffer.from(options.body) : "",
       };
-      const result = await api(event, context);
+      const invoke = () => api(event, context);
+      // Public provider discovery has no user data. Never forward a session
+      // when it can be handled without loading the private workspace.
+      const discovery =
+        options.method === "GET" &&
+        ["/api/auth/identity", "/api/auth/recovery"].includes(url.pathname);
+      if (discovery) delete event.headers.cookie;
+      const result =
+        pool.execute && !discovery ? await pool.execute(event, invoke) : await invoke();
       const headers = new Headers(result.headers);
       for (const cookie of result.cookies || []) headers.append("set-cookie", cookie);
       const empty = options.method === "HEAD" || [204, 304].includes(result.statusCode);

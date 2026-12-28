@@ -1,4 +1,5 @@
-import { getDatabase } from "@netlify/database";
+import { getStore } from "@netlify/blobs";
+import { snapshotDatabase } from "../../deploy/studio-store.mjs";
 import { makeLocalHandler } from "../../deploy/netlify-express.mjs";
 import { makeHandler } from "../../deploy/netlify-handler.mjs";
 
@@ -35,12 +36,7 @@ function configure() {
   if (process.env.STUDIO_BACKEND === "netlify" && !serviceOrigin) {
     return makeLocalHandler({
       publicOrigin,
-      database: () => {
-        // Netlify attaches only the database belonging to this site and deploy.
-        const { pool } = getDatabase();
-        pool.on("error", (error) => console.error("Studio database connection error", error.code));
-        return pool;
-      },
+      database: () => snapshotDatabase(getStore({ name: "studio-private", consistency: "strong" })),
     });
   }
   if (
