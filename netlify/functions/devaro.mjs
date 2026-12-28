@@ -1,3 +1,4 @@
+import { studioPostgres } from "../../deploy/studio-postgres.mjs";
 import { getStore } from "@netlify/blobs";
 import { snapshotDatabase } from "../../deploy/studio-store.mjs";
 import { makeLocalHandler } from "../../deploy/netlify-express.mjs";
@@ -33,6 +34,13 @@ function configure() {
     Response.json({ error: "Studio deployment is not configured." }, { status: 503 });
   if (!isOrigin(publicOrigin) || publicOrigin === "https://devaro-todo.netlify.app")
     return unavailable;
+  if (process.env.STUDIO_BACKEND === "neon") {
+    if (serviceOrigin || !process.env.STUDIO_DATABASE_URL) return unavailable;
+    return makeLocalHandler({
+      publicOrigin,
+      database: () => studioPostgres(process.env.STUDIO_DATABASE_URL),
+    });
+  }
   if (process.env.STUDIO_BACKEND === "netlify" && !serviceOrigin) {
     return makeLocalHandler({
       publicOrigin,

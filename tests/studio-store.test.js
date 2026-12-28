@@ -1,3 +1,7 @@
+import { importStudioSnapshot } from "../database/import-studio.mjs";
+import { studioPostgres } from "../deploy/studio-postgres.mjs";
+import { initialize } from "../backend/database.js";
+import pg from "pg";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
@@ -59,6 +63,42 @@ test("Studio's embedded Postgres survives a cold start and fails closed on write
   collision = true;
   await call("/lists", { name: "Lost edit" }, 409);
   assert.equal((await call("/lists")).lists.length, 1);
+  const connectionString = process.env.TEST_DATABASE_URL;
+  assert.ok(connectionString && connectionString !== process.env.DATABASE_URL);
+  const schema = "studio_migration_" + randomUUID().replaceAll("-", "");
+  const dest = new pg.Pool({ connectionString, options: "-c search_path=" + schema });
+  await dest.query("CREATE SCHEMA " + schema);
+  t.after(async () => {
+    await dest.query("DROP SCHEMA " + schema + " CASCADE");
+    await dest.end();
+  });
+  await initialize(dest);
+  data = JSON.stringify({ ...JSON.parse(data), migrationFrozen: true });
+  version = randomUUID();
+  await call("/lists", { name: "Do not save while migrating" }, 503);
+  assert.equal((await call("/lists")).lists.length, 1);
+  const snapshot = JSON.parse(data);
+  await assert.rejects(importStudioSnapshot(dest, { ...snapshot, lists: null }), /Incomplete/);
+  const broken = structuredClone(snapshot);
+  broken.planner_entries[0].user_id = randomUUID();
+  await assert.rejects(importStudioSnapshot(dest, broken), { code: "23503" });
+  assert.equal((await dest.query("SELECT 1 FROM users")).rowCount, 0);
+  const counts = await importStudioSnapshot(dest, snapshot);
+  assert.equal(counts.users, 1);
+  assert.equal(counts.sessions, 1);
+  assert.equal(counts.tasks, 1);
+  assert.equal(counts.planner_entries, 1);
+  await assert.rejects(importStudioSnapshot(dest, snapshot), /not empty/);
+  const embedded = handle;
+  handle = makeLocalHandler({ publicOrigin: origin, database: () => dest, identity: null });
+  const migrated = await call("/lists");
+  assert.equal(migrated.lists[0].tasks[0].label, "Practice");
+  assert.equal(migrated.planner[0].title, "Read");
+  await call("/auth/login", user);
+  handle = embedded;
+  data = JSON.stringify({ ...snapshot, migrationFrozen: false });
+  version = randomUUID();
+  await call("/auth/login", user);
   const previous = headers.cookie;
   const reset = { email: user.email, code: created.recoveryCode, password: randomUUID() };
   await call("/auth/recover", reset);
@@ -69,4 +109,19 @@ test("Studio's embedded Postgres survives a cold start and fails closed on write
   await call("/auth/login", reset);
   await call("/auth/logout", {});
   await call("/lists", undefined, 401);
+});
+
+test("Studio Neon mode requires a pooled Neon host and forces verified TLS", async () => {
+  for (const host of [
+    "localhost",
+    "ep-example.region.neon.tech",
+    "ep-demo-pooler.region.neon.tech.example.org",
+  ]) {
+    assert.throws(() => studioPostgres("postgresql://test:test@" + host + "/studio"));
+  }
+  const pool = studioPostgres(
+    "postgresql://test:test@ep-demo-pooler.region.neon.tech/studio?sslmode=disable",
+  );
+  assert.equal(new URL(pool.options.connectionString).searchParams.get("sslmode"), "verify-full");
+  await pool.end();
 });

@@ -48,7 +48,12 @@ export async function publicPage(path, origin, verification) {
     description,
     url: origin + path,
     origin,
-    content,
+    content: content.replace(
+      "{{studioStorage}}",
+      process.env.STUDIO_BACKEND === "neon"
+        ? "Studio stores its data in Neon PostgreSQL. A private copy of data from before the migration may remain in Netlify Blobs for recovery."
+        : "Studio saves its PostgreSQL data in private Netlify Blobs storage.",
+    ),
     verification: path === "/" ? ownershipTag(verification) : "",
     scripts:
       path === "/"

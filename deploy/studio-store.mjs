@@ -1,30 +1,17 @@
+import { tables } from "../database/studio-tables.mjs";
 import { readFile } from "node:fs/promises";
 
 // A low-traffic preview on plans without managed Postgres. Use a single private,
 // site-scoped snapshot so a session rotation and its related writes are atomic.
 // Publication must succeed BEFORE any new cookie or recovery key reaches a client.
 const key = "studio-v1";
-const tables = [
-  "users",
-  "sessions",
-  "lists",
-  "tasks",
-  "identity_exchanges",
-  "deletions",
-  "push_identity",
-  "reminder_channels",
-  "reminder_verifications",
-  "reminder_deliveries",
-  "push_tests",
-  "calendar_subscriptions",
-  "planner_entries",
-];
 const dump =
   "SELECT json_build_object(" +
   tables.map((t) => `'${t}', (SELECT coalesce(json_agg(r), '[]'::json) FROM ${t} r)`).join(",") +
   ")::text AS snapshot";
 
 export function snapshotDatabase(store) {
+  let frozen = false;
   let db,
     version,
     queue = Promise.resolve();
@@ -70,11 +57,19 @@ export function snapshotDatabase(store) {
           );
       }
     });
+    frozen = current?.data?.migrationFrozen === true;
     version = current?.etag;
   }
   async function run(event, invoke) {
     await load();
     const writes = !["GET", "HEAD"].includes(event.requestContext.http.method);
+    if (writes && frozen) {
+      return {
+        statusCode: 503,
+        headers: { "content-type": "application/json", "retry-after": "30" },
+        body: JSON.stringify({ error: "Studio is updating storage. Try saving again shortly." }),
+      };
+    }
     const previous = version;
     // A thrown error, failed publish, or rejected request must force a reload.
     if (writes) version = undefined;
