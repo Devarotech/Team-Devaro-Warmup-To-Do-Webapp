@@ -16,7 +16,10 @@ let key,
   busy = false,
   saved = true,
   conflict,
-  idle;
+  idle,
+  retry,
+  backoff = 4000,
+  reconnected = false;
 function locked() {
   key = state = remote = null;
   location.replace("/assets/pocket.html");
@@ -50,6 +53,10 @@ async function run(fn) {
   } finally {
     busy = false;
     enable();
+    if (reconnected) {
+      reconnected = false;
+      if (navigator.onLine && state && !conflict) void run(sync);
+    }
   }
 }
 async function persist() {
@@ -73,6 +80,10 @@ async function commit() {
   paint();
   if (navigator.onLine && !conflict) await sync();
 }
+function pending() {
+  const count = changes().length;
+  return count ? count + " pending change" + (count === 1 ? "" : "s") : "No pending changes";
+}
 function paint() {
   $("workspace").hidden = false;
   $("access").hidden = true;
@@ -83,12 +94,7 @@ function paint() {
     "Private list · " + state.items.filter((t) => !t.done).length + " open";
   const rows = $("rows");
   rows.replaceChildren();
-  const count = changes().length;
-  message(
-    (navigator.onLine ? "Online" : "Offline") +
-      " · " +
-      (count ? count + " pending change" + (count === 1 ? "" : "s") : "No pending changes"),
-  );
+  message((navigator.onLine ? "Online" : "Offline") + " · " + pending());
   if (conflict) {
     const { local, server } = conflict,
       box = element("div");
@@ -160,10 +166,16 @@ function paint() {
   enable();
 }
 async function sync() {
+  clearTimeout(retry);
   if (!state || !key || conflict) return;
+  if ($("rows").querySelector('input:not([type="checkbox"])')) {
+    message("Finish editing to sync your changes.");
+    retry = setTimeout(() => run(sync), 4000);
+    return;
+  }
   if (!saved) await persist();
   if (!navigator.onLine) {
-    message("Offline · Your changes are saved on this device.");
+    message("Offline · " + pending() + " · Saved on this device.");
     return;
   }
   message("Syncing…");
@@ -235,14 +247,21 @@ async function sync() {
     state.base = state.items.map(slim);
     await persist();
     paint();
+    backoff = 4000;
     message("Synced · " + new Date().toLocaleTimeString());
   } catch (error) {
     paint();
+    // A browser can still report online when Wi-Fi loses internet access.
+    // Retry the same mutation ID even when there is no new online event.
+    if (error.retryable && navigator.onLine) {
+      retry = setTimeout(() => run(sync), backoff);
+      backoff = Math.min(60000, backoff * 2);
+    }
     message(
       error.status === 401
         ? "Sign in to the original account to sync. Your changes are still on this device."
         : error.retryable
-          ? "Connection lost. Changes saved locally. Sync again when connected."
+          ? "Connection lost · " + pending() + " · Saved here. Will retry."
           : error.message,
     );
   }
@@ -296,9 +315,12 @@ $("access").onsubmit = (e) => {
     if (navigator.onLine) await sync();
   });
 };
-addEventListener("online", () => run(sync));
+addEventListener("online", () => {
+  if (busy) reconnected = true;
+  else void run(sync);
+});
 addEventListener("offline", () => {
-  if (state && !busy) paint();
+  if (state && !busy) message("Offline · " + pending());
 });
 run(async () => {
   record = await vault();

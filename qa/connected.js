@@ -171,14 +171,17 @@ try {
   await p.waitForSelector("#label");
   await p.fill("#label", "Offline brief");
   await click(p, "#add button");
-  await click(p, ".item input[type=checkbox]");
-  await p.waitForSelector("#status:text('pending')");
+  const brief = p.locator(".item").filter({ hasText: "Offline brief" });
+  await brief.locator("input[type=checkbox]").check();
+  await p.waitForSelector("#sync:enabled");
+  await p.waitForSelector("#status:text('1 pending change')");
   await snap(p, "offline");
   await p.reload();
   await p.fill("#pass", pass);
   await click(p, "#enter");
   await p.waitForSelector("#rows :text('Offline brief')");
-  assert.equal(await p.locator(".item input").first().isChecked(), true);
+  await p.waitForSelector("#sync:enabled");
+  assert.equal(await brief.locator("input").isChecked(), true);
   await p.context().setOffline(false);
   await p.waitForSelector("#status:text('Synced')");
   const remote = (await getLists()).lists
@@ -206,7 +209,7 @@ try {
   await row.locator("button").first().click();
   await p.fill(".item input[type=text], .item input:not([type])", "My local change");
   await click(p, ".item button:text('Save')");
-  await p.waitForSelector("#status:text('pending')");
+  await p.waitForSelector("#status:text('1 pending change')");
   await p.context().setOffline(false);
   await p.waitForSelector(".conflict");
   await click(p, ".conflict button:text('Keep both')");
@@ -214,6 +217,17 @@ try {
   const copies = (await getLists()).lists.flatMap((l) => l.tasks);
   for (const name of ["My local change", "Changed online"])
     assert.equal(copies.filter((t) => t.label === name).length, 1);
+  // Wi-Fi can stay connected even when the API is unreachable.
+  await p.route("**/api/lists", (r) => r.abort("internetdisconnected"));
+  await p.fill("#label", "Weak connection");
+  await click(p, "#add button");
+  await p.waitForSelector("#status:text('Connection lost')");
+  assert.match(await p.innerText("#status"), /1 pending change/);
+  assert.equal(await p.evaluate(() => navigator.onLine), true);
+  await p.unroute("**/api/lists");
+  await p.waitForSelector("#status:text('Synced')", { timeout: 15000 });
+  const retried = (await getLists()).lists.flatMap((l) => l.tasks);
+  assert.equal(retried.filter((t) => t.label === "Weak connection").length, 1);
   await p.goto("/dashboard");
   await click(p, "#menu");
   await click(p, "#logout");
