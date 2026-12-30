@@ -7,7 +7,7 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Studio 3.0 | Dashboard</title>
+    <title>Devaro Studio 4.0 | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -17,6 +17,7 @@
     <link rel="stylesheet" href="/assets/studio.css" />
     <link rel="stylesheet" href="/assets/day.css" />
     <link rel="stylesheet" href="/assets/coach.css" />
+    <link rel="stylesheet" href="/assets/connections.css" />
   </head>
   <body>
     <a href="#greeting" class="skip">Skip to tasks</a>
@@ -37,6 +38,12 @@
       <div class="nav-scroll">
         <p class="eyebrow">Workspace</p>
         <nav id="views" aria-label="Task views"></nav>
+        <nav id="connect-nav" aria-label="Studio connections">
+          <button id="team-open"><i data-icon="team"></i>Shared boards</button>
+          <button id="calendar-sync"><i data-icon="calendar-clock"></i>Calendar sync</button>
+          <button id="pocket-open"><i data-icon="cloud-off"></i>Offline tasks</button>
+          <button id="install-open"><i data-icon="device"></i>Install Studio</button>
+        </nav>
         <div class="list-head">
           <h2 class="eyebrow">My lists</h2>
           <button

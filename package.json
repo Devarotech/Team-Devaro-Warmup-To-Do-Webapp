@@ -16,6 +16,7 @@
     "test": "node --env-file-if-exists=.env --test",
     "test:netlify": "npm run build:netlify && node --env-file-if-exists=.env qa/browser.js --netlify",
     "test:browser": "node --env-file-if-exists=.env qa/browser.js",
+    "test:connected": "node --env-file-if-exists=.env qa/connected.js",
     "test:studio": "node --env-file-if-exists=.env qa/studio.js"
   },
   "dependencies": {
@@ -27,6 +28,7 @@
     "express": "5.3.0",
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
+    "ical.js": "^2.2.1",
     "pg": "8.23.1",
     "serverless-http": "4.0.0",
     "web-push": "3.6.7"

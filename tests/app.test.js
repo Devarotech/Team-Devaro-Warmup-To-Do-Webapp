@@ -1297,3 +1297,76 @@ test("Studio 3 counts elapsed focus once, excluding breaks", async () => {
   const restart = await a("POST", "/api/focus", timer);
   assert.deepEqual(restart.focusLog, stop.focusLog);
 });
+
+test("One-use board codes, membership, assignments, stale edits, removal and revocation", async () => {
+  const owner = browser(),
+    friend = browser(),
+    stranger = browser();
+  await owner("GET", "/api/boards", undefined, 401);
+  for (const who of [owner, friend, stranger])
+    await who("POST", "/api/auth/signup", account(), 201);
+  const { board } = await owner("POST", "/api/boards", { name: "Launch", alias: "Founder" }, 201);
+  const path = "/api/boards/" + board.id;
+  const add = { version: 1, action: "add", label: "Plan" };
+  await friend("POST", path, add, 404);
+  const invited = await owner("POST", path, { version: 1, action: "invite" });
+  assert.equal(invited.code.length, 32);
+  assert.equal(JSON.stringify(await owner("GET", "/api/boards")).includes(invited.code), false);
+  const join = { code: invited.code, alias: "Designer" };
+  const joined = await friend("POST", "/api/boards/join", join);
+  assert.equal(joined.board.members.length, 2);
+  await stranger("POST", "/api/boards/join", join, 404);
+  await friend("POST", path, { action: "invite", version: 3 }, 404);
+  await friend("POST", path, { ...add, version: 3, assignee: randomUUID() }, 404);
+  const added = await friend("POST", path, {
+    ...add,
+    version: 3,
+    assignee: joined.board.members[1].id,
+    dueDate: "2027-01-10",
+  });
+  const card = added.board.cards[0].id;
+  await owner("POST", path, { action: "toggle", version: 3, card }, 409);
+  const done = await owner("POST", path, { action: "toggle", version: 4, card });
+  assert.equal(done.board.cards[0].done, true);
+  assert.deepEqual((await stranger("GET", "/api/boards")).boards, []);
+  assert.deepEqual((await friend("GET", "/api/lists")).lists, []);
+  const removed = await owner("POST", path, {
+    action: "remove",
+    member: joined.board.members[1].id,
+    version: 5,
+  });
+  assert.equal(removed.board.cards[0].assignee, null);
+  await friend("POST", path, { action: "erase", version: 6, card }, 404);
+  const next = await owner("POST", path, { action: "invite", version: 6 });
+  await owner("POST", path, { action: "revoke", version: 7 });
+  await friend("POST", "/api/boards/join", { code: next.code, alias: "Friend" }, 404);
+  await owner("POST", path, { action: "delete", version: 8 });
+  assert.deepEqual((await owner("GET", "/api/boards")).boards, []);
+});
+test("Imported busy times block scheduling and sync cannot replace personal or other users' events", async () => {
+  const me = browser(),
+    other = browser();
+  for (const who of [me, other]) await who("POST", "/api/auth/signup", account(), 201);
+  const day = "2027-05-20",
+    busy = { title: "Busy", day, start: "09:00", end: "10:00" };
+  const created = await me(
+    "POST",
+    "/api/get-started",
+    { name: "Test", label: "Schedule", day },
+    201,
+  );
+  const id = created.changedId;
+  await me("POST", "/api/planner", { ...busy, title: "My event", kind: "event" }, 201);
+  const result = await me("POST", "/api/calendar/sync", { events: [busy] });
+  const imported = result.planner.find((e) => e.imported);
+  assert.equal(imported.start, "09:00");
+  await me("DELETE", "/api/planner/" + imported.id, {}, 404);
+  await me("POST", "/api/day-plan", { day, blocks: [{ id, start: "09:00", end: "09:25" }] }, 400);
+  await me("POST", "/api/day-plan", { day, blocks: [{ id, start: "11:00", end: "11:25" }] });
+  await me("POST", "/api/calendar/sync", { events: [{ ...busy, end: "12:00" }] }, 400);
+  assert.deepEqual((await other("GET", "/api/lists")).planner, []);
+  const cleared = await me("POST", "/api/calendar/sync", { events: [] });
+  assert.equal(cleared.planner.length, 1);
+  assert.equal(cleared.planner[0].title, "My event");
+  await me("POST", "/api/calendar/read", { url: "https://example.com/my.ics" }, 400);
+});

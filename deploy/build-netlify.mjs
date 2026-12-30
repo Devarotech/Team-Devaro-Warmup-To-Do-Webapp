@@ -8,6 +8,11 @@ const out = join(root, "dist");
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "fonts", "files"), { recursive: true });
 await cp(join(root, "frontend", "assets"), join(out, "assets"), { recursive: true });
+await copyFile(
+  join(root, "node_modules/ical.js/dist/ical.min.js"),
+  join(out, "assets/vendor-ical.js"),
+);
+await copyFile(join(root, "node_modules/ical.js/LICENSE"), join(out, "assets/ical-license.txt"));
 for (const name of ["demo.html", "unsubscribe.html", "sw.js", "robots.txt", "sitemap.xml"])
   await copyFile(join(root, "frontend", name), join(out, name));
 const font = join(root, "node_modules", "@fontsource-variable", "dm-sans");

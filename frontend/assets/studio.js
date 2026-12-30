@@ -53,6 +53,24 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   tick();
   setInterval(tick, 10000);
   function plannerForm(kind, item, day = selected) {
+    if (item?.imported) {
+      begin("Google Calendar", null, null);
+      fields.append(
+        el("strong", item.title),
+        el(
+          "p",
+          dateLabel(item.day, today) +
+            " · " +
+            item.start +
+            " – " +
+            item.end +
+            " · Synced events are read-only.",
+        ),
+        button("Calendar sync", "coach-action", () => $("#calendar-sync").click()),
+      );
+      show();
+      return;
+    }
     const path = "/planner" + (item ? "/" + item.id : "");
     begin((item ? "Edit " : "Add ") + kind, item ? "Save changes" : "Add " + kind, async (form) => {
       const result = await save(path, item ? "PATCH" : "POST", { ...form, kind });
@@ -382,7 +400,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
       started = true;
       timer = initTimer(data.accountId, edit, notice);
       planner = dayPlan({ el, edit, notice, button, openTask, selectDay, timer });
-      coach = initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask });
+      coach = initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask, timer });
       initPlayer(notice);
       initWeather(data.accountId, { el, icon, button, edit });
     }

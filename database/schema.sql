@@ -173,4 +173,17 @@ ALTER TABLE users
   ADD COLUMN IF NOT EXISTS review_log jsonb,
   ADD COLUMN IF NOT EXISTS focus_log jsonb;
 
+-- Studio 4.0. Personal lists and team boards have separate permission boundaries.
+ALTER TABLE planner_entries ADD COLUMN IF NOT EXISTS imported boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS studio_boards (
+ id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+ owner_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+ name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now(),
+ version integer NOT NULL DEFAULT 1,
+ members jsonb NOT NULL CHECK(jsonb_typeof(members)='array'),
+ cards jsonb NOT NULL DEFAULT '[]' CHECK(jsonb_typeof(cards)='array'),
+ invite_hash text UNIQUE, expires_at timestamptz
+);
+CREATE INDEX IF NOT EXISTS studio_boards_members ON studio_boards USING gin(members);
+
 COMMIT;

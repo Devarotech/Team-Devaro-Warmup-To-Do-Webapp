@@ -1,3 +1,6 @@
+import { draftSteps } from "./assistant.js";
+import { connections } from "./connections.js";
+import { forgetOffline } from "./vault.js";
 import { applyLayout, layoutEditor } from "./layout.js";
 import { createStudio } from "./studio.js";
 import { setupCalendarSubscription } from "./calendar-subscription.js";
@@ -109,6 +112,23 @@ const studio = createStudio({
 });
 const sync = connect({ render, status, notice, restored });
 $("#retry").onclick = sync.retry;
+connections({
+  get: () => data,
+  el,
+  icon,
+  notice,
+  busy: sync.busy,
+  edit: {
+    begin,
+    input,
+    fields,
+    select,
+    show,
+    dialog,
+    save: (...args) => sync.save(...args, revision),
+    persist: (...args) => sync.save(...args),
+  },
+});
 
 function drawer(open) {
   open = mobile.matches && open;
@@ -150,6 +170,7 @@ $("#logout").onclick = async () => {
   if (sync.busy()) return notice("Wait for your change to sync before signing out.");
   try {
     await request("/auth/logout", "POST");
+    await forgetOffline().catch(() => {});
     accountChanged();
     location.replace("/login");
   } catch (err) {
@@ -736,6 +757,30 @@ function options(task) {
       choose("overview");
       studio.startFocus(task);
     });
+  if (task.block && !task.done)
+    action("Add to Google Calendar", "calendar-days", () => {
+      const stamp = (t) => task.block.day.replaceAll("-", "") + "T" + t.replace(":", "") + "00";
+      const url = new URL("https://calendar.google.com/calendar/render");
+      url.search = new URLSearchParams({
+        action: "TEMPLATE",
+        text: task.label,
+        dates: stamp(task.block.start) + "/" + stamp(task.block.end),
+        ctz: Intl.DateTimeFormat().resolvedOptions().timeZone,
+      });
+      begin("Add to Google Calendar", null, null);
+      const link = el("a", "Open Google Calendar", "coach-action");
+      link.href = url.href;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      fields.append(
+        el(
+          "p",
+          "Google will receive this task’s title and scheduled time. Review and save there. This creates a separate event.",
+        ),
+        link,
+      );
+      show();
+    });
   action("Move up", "arrow-up", () => reorder(task.id, visible[index - 1].id), index === 0);
   action(
     "Move down",
@@ -994,6 +1039,29 @@ function taskFields(item) {
   }
   add.onclick = () => step();
   fields.append(box, add);
+  const suggest = el("button", "Suggest steps", "coach-action");
+  suggest.type = "button";
+  suggest.prepend(icon("sparkles"));
+  const hint = el("p");
+  hint.setAttribute("role", "status");
+  suggest.onclick = async () => {
+    const title = fields.querySelector('[name="label"]').value.trim();
+    if (!title) {
+      hint.textContent = "Name your task first.";
+      return;
+    }
+    if (box.children.length >= 30) return;
+    suggest.disabled = true;
+    hint.textContent = "Preparing a checklist on this device…";
+    const { steps, source } = await draftSteps(title);
+    if (!box.isConnected) return;
+    const existing = new Set([...box.querySelectorAll('input[type="text"]')].map((n) => n.value));
+    const drafts = steps.filter((s) => !existing.has(s)).slice(0, 30 - box.children.length);
+    for (const label of drafts) step({ label });
+    hint.textContent = source + " · " + drafts.length + " steps added. Edit before saving.";
+    suggest.disabled = false;
+  };
+  fields.append(suggest, hint);
   for (const s of item.subtasks ?? []) step(s);
 }
 const expanded = new Set();

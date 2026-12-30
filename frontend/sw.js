@@ -1,6 +1,40 @@
-// Notification-only worker. Never cache authenticated pages or task data.
-self.addEventListener("install", (event) => event.waitUntil(self.skipWaiting()));
-self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+// Only the static, empty offline screen is cached. Account pages and API
+// responses never enter Cache Storage, even when the user opts into offline use.
+const cacheName = "studio-offline-v4-1";
+const shell = ["pocket.html", "pocket.js", "pocket.css", "vault.js", "api.js", "favicon.svg"].map(
+  (x) => "/assets/" + x,
+);
+self.addEventListener("install", (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(cacheName);
+      await cache.addAll(shell);
+      await self.skipWaiting();
+    })(),
+  ),
+);
+self.addEventListener("activate", (event) =>
+  event.waitUntil(
+    (async () => {
+      for (const key of await caches.keys())
+        if (key.startsWith("studio-offline-") && key !== cacheName) await caches.delete(key);
+      await self.clients.claim();
+    })(),
+  ),
+);
+self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin || event.request.method !== "GET") return;
+  const path = url.pathname;
+  const entry = event.request.mode === "navigate" && ["/dashboard", "/"].includes(path);
+  if (!entry && !shell.includes(path)) return;
+  event.respondWith(
+    fetch(event.request).catch(async () => {
+      const cache = await caches.open(cacheName);
+      return (await cache.match(entry ? shell[0] : path)) || Response.error();
+    }),
+  );
+});
 
 self.addEventListener("push", (event) => {
   let message;

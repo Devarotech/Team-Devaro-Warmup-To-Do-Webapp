@@ -1,4 +1,4 @@
-import { tables } from "../database/studio-tables.mjs";
+import { tables, upgradeSnapshot } from "../database/studio-tables.mjs";
 import { readFile } from "node:fs/promises";
 
 // A low-traffic preview on plans without managed Postgres. Use a single private,
@@ -49,8 +49,9 @@ export function snapshotDatabase(store) {
     await db.transaction(async (tx) => {
       await tx.exec("TRUNCATE " + tables.join(","));
       if (!current) return;
+      const data = upgradeSnapshot(current.data);
       for (const table of tables) {
-        const rows = current.data?.[table];
+        const rows = data?.[table];
         if (!Array.isArray(rows)) throw Error("Invalid Studio snapshot");
         if (rows.length)
           await tx.query(

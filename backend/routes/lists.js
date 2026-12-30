@@ -1,3 +1,5 @@
+import { boardRoutes } from "../boards.js";
+import { calendarRoutes } from "../calendar-sync.js";
 import { studioRoutes, closeInterval } from "../studio.js";
 import { plannerRoutes, estimate } from "../planner.js";
 import { weatherRoutes } from "../weather.js";
@@ -89,7 +91,7 @@ async function workspace(db, user) {
   } = await db.query(
     `
     SELECT u.revision, u.focus_session AS focus, u.studio_layout AS layout, u.review_log AS reviews, u.focus_log AS "focusLog",
-      (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,
+      (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,'imported',p.imported,
         'day',p.day,'start',p.starts,'end',p.ends,'checks',p.checks) ORDER BY p.created_at,p.id),'[]')
         FROM planner_entries p WHERE p.user_id=u.id) AS planner,
       (SELECT json_build_object('id',d.id,'title',d.title,'ms',floor(1000*extract(epoch from d.expires_at-now())))
@@ -168,6 +170,8 @@ export function lists(pool) {
 
   plannerRoutes(router, write);
   studioRoutes(router, write);
+  boardRoutes(router, pool);
+  calendarRoutes(router, write);
   weatherRoutes(router);
 
   function change(sql, params, status) {

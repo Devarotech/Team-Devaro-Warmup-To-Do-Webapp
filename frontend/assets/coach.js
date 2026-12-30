@@ -1,3 +1,4 @@
+import { answer, dictate } from "./assistant.js";
 import { todayKey, dateLabel } from "./model.js";
 import { clock, minute } from "./plan.js";
 import { frequencies } from "./schedule.js";
@@ -10,7 +11,7 @@ const duration = (n) => (n >= 60 ? Math.floor(n / 60) + "h " + (n % 60) + "m" : 
 const quantity = (n, noun) => n + " " + noun + (n === 1 ? "" : "s");
 const localNow = (data) => new Date(Date.now() + (data.clockOffset || 0));
 
-export function initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask }) {
+export function initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask, timer }) {
   const { begin, fields, field, input, select, show, save, dialog } = edit;
   let data, tasks, today, earned;
   const now = () => localNow(data);
@@ -51,7 +52,34 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
     dialog.scrollTop = 0;
   }
   function assistant(source = "") {
-    begin("Devaro Assistant", "Preview task", (form) => {
+    begin("Devaro Assistant", "Continue", (form) => {
+      const response = answer(form.instruction, data, tasks, now());
+      if (response) {
+        begin("Ask Studio", null, null);
+        head(form.instruction, "sparkles", response.text);
+        if (response.lines) for (const line of response.lines) fields.append(el("p", line));
+        if (response.go)
+          fields.append(
+            action(
+              response.go === "analytics" ? "Open insights" : "Open planner",
+              "calendar",
+              () => {
+                dialog.close();
+                $("#" + response.go).click();
+              },
+            ),
+          );
+        if (response.task)
+          fields.append(
+            action("Start focus", "play", () => {
+              dialog.close();
+              timer.start(response.task);
+            }),
+          );
+        fields.append(action("Ask another question", "sparkles", () => assistant()));
+        finish();
+        return false;
+      }
       const draft = understand(form.instruction, now());
       preview(draft, form.instruction);
       return false;
@@ -59,7 +87,7 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
     head(
       "What do you need to do?",
       "sparkles",
-      "Describe one task. Include a day, time, duration or priority. You’ll review everything before saving.",
+      "Ask about your day or describe a new task. You’ll review changes before saving.",
     );
     const instruction = textArea(
       "Your request",
@@ -68,9 +96,14 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
       "Remind me to send the proposal Friday at 10 am",
     );
     instruction.required = true;
+    dictate(instruction, fields, action, el, dialog);
     const examples = el("div", null, "examples");
     examples.append(el("small", "Try an example"));
     for (const phrase of [
+      "What should I focus on next?",
+      "When do I have 45 minutes free tomorrow?",
+      "What is due today?",
+      "How much time did I focus this week?",
       "Schedule 45 minutes tomorrow to study",
       "Remind me to submit my assignment on Friday at 10 am and schedule two hours tomorrow to work on it",
       "Read for 20 minutes every day at 8 pm",

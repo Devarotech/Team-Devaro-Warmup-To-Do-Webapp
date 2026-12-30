@@ -1,4 +1,4 @@
-# Devaro Studio 3.0
+# Devaro Studio 4.0
 
 Studio combines a smart daily planner, private tasks, a calendar, habits and a synchronized focus timer. [Try the interactive walkthrough](https://devaro-studio.netlify.app/#studio-tour) with example tasks. This release runs on Netlify Functions and a dedicated Neon PostgreSQL database. Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) runs separately.
 
@@ -29,7 +29,16 @@ npm start
 
 Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo workspace** for sample data, or choose **Sign up** and save your recovery key. Each demo visit creates an isolated account. Its session ends after at most one day, and the next demo setup removes expired demo accounts. Use a regular preview account for work you want to keep. A preview account is separate from the ATF service.
 
-## New in Studio 3.0
+## New in Studio 4.0
+
+Open the sidebar on a phone or use the workspace links on a computer.
+
+- **Shared boards** are separate from personal lists. Create one, open Members and send a code privately. Codes are single-use, expire after 24 hours and can be revoked. A new code replaces an old one. Members can create, assign, edit, check off and delete board tasks. A board supports 30 members and 200 tasks. It refreshes every 20 seconds when open. Concurrent writes are checked against the board version.
+- **Calendar sync** reads one Google iCal address or an unzipped .ics file (up to 2 MB and 400 upcoming blocks). Preview the next 30 days in local time, including repeats. Titles are optional. Resolve conflicts with existing task times before saving. Sync replaces only imported events. With a link, foreground refresh is optional every 15 minutes while the dashboard tab stays open. Reconnect after closing the tab. Use task options on a scheduled task to create a separate Google event, or add a Studio reminder subscription in Google Calendar. Changes to personal Google events are made in Google Calendar.
+- **Offline tasks** saves one selected list of task labels and completion states on this device. Choose a separate passphrase. The browser uses IndexedDB and Web Crypto with AES-GCM. Offline edits survive a reload. Reopen this screen and unlock it to sync. A conflict offers the online version or both versions. Back up changes before clearing storage, removing a copy or logging out. An offline copy can outlast the online session and requires the same Studio account for synchronization. The service worker caches the empty offline interface only.
+- **Install Studio** explains installation on iOS, Android and desktop as a progressive web app. The microphone in **Ask Studio** uses your browser’s speech service where supported. Review the transcript before saving. Try “What is due today?” or “When do I have 45 minutes free tomorrow?” Schedule answers use local rules. Choose **Suggest steps** in the task editor for editable subtasks. Studio uses an already installed browser language model if available, with built-in templates otherwise. There is no subscription fee or required model key.
+
+## Studio 3.0 tools
 
 From **Overview**, try these tools on a phone or computer.
 
@@ -64,13 +73,13 @@ The server retrieves forecasts and city matches from [Open-Meteo](https://open-m
 
 ## Deploy Studio separately
 
-For upgrades, test the additive Studio 3.0 section in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The new columns are nullable and the previous Studio version can still read its original fields. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
+For upgrades, test the additive Studio 4.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
 
 Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
 
 - **Netlify preview** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. The function runs PostgreSQL through PGlite and stores a private snapshot in this site's Netlify Blobs store. The regular PostgreSQL schema also initializes this mode. This small, low-traffic preview reads a versioned snapshot and conditionally replaces it on writes. A concurrent change can return HTTP 409. Refresh before retrying. Cold starts can take several seconds. Keep production credentials and private data out of preview builds. Use a dedicated managed database or a Railway volume before scaling. The function supports in-app and calendar reminders but has no continuous background push worker.
 - **Neon PostgreSQL and Netlify Functions** — Create a separate empty Neon project. Set `STUDIO_BACKEND=neon` and the private `STUDIO_DATABASE_URL` variable to its pooled PostgreSQL connection string in Netlify. Leave `STUDIO_API_ORIGIN` unset. Use the direct URL for schema setup, never in the browser. The server requires verified TLS and does not fall back to another app's database. For a fresh install, run `npm run db:init` with the new direct URL supplied as `DATABASE_URL`. For an existing preview, follow the transfer steps below instead.
-- **Railway API** — Use a dedicated service from the `devaro-studio-v3` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
+- **Railway API** — Use a dedicated service from the `devaro-studio-v4` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
 
 In the Studio Netlify dashboard, enable Identity with registration open, email confirmation required and Google added under external providers. With default Google credentials, the consent screen identifies Netlify Identity. Check `/api/auth/identity` for `googleEnabled` and `emailEnabled`. Disabled methods stay hidden. The first reset email may ask the user to confirm the address. The link can be used once within 15 minutes. A saved recovery key works even if Identity is unavailable.
 
@@ -88,6 +97,7 @@ In the Studio Netlify dashboard, enable Identity with registration open, email c
 npm test
 npx playwright install chromium
 npm run test:studio
+npm run test:connected
 npm run test:browser
 npm run test:netlify
 ```

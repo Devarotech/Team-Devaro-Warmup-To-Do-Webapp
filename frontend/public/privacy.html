@@ -27,6 +27,24 @@
     intervals and removing intervals older than 90 days when you record a new one. Assistant
     requests are interpreted in your browser. Only the task details you approve are saved.
   </p>
+  <h2>Sharing, offline use and voice input</h2>
+  <p>
+    Shared boards are separate from your personal lists. Members see each other’s board names,
+    account identifiers, assignments and shared tasks. All members can edit those tasks. One-use
+    invitation codes expire after 24 hours. We store their fingerprints. Anyone with an unused code
+    can join, so share it privately.
+  </p>
+  <p>
+    If you enable offline tasks, this browser keeps an encrypted copy of one personal list, task
+    labels, completion states, sync identifiers and your pending changes. Your passphrase stays on
+    the device and cannot be recovered. Locking closes the copy. Removing the copy or signing out on
+    this device clears it, including unsynced changes. Other devices keep their own copies.
+  </p>
+  <p>
+    Voice input is optional. Your browser may transmit audio to its speech recognition provider.
+    Studio receives the transcript to display for review and does not save recordings. Step
+    suggestions use an installed on-device model when available or built-in templates.
+  </p>
   <h2>When you use Google</h2>
   <p>
     Google sign-in is optional. If you choose it, you’ll see Netlify Identity on Google’s consent
@@ -38,6 +56,14 @@
     We use the sign-in token briefly to verify your identity. We keep a one-way fingerprint to
     prevent reuse. We don’t store the raw token in our database. This sign-in gives Devaro no access
     to your Gmail messages, contacts, Drive files or Google Calendar events.
+  </p>
+  <p>
+    Calendar sync is a separate action. When you supply a Google iCal address, Studio requests the
+    calendar from Google and returns it to your browser for processing. The address is kept out of
+    the database. Optional auto-refresh holds it in this tab until you stop refreshing or leave.
+    Keep the address secret and reset it in Google Calendar if exposed. Calendar files are read
+    locally. We store approved busy times and any titles you choose to include. Remove them in
+    Calendar sync. If you send a scheduled task to Google, Google receives its title and time.
   </p>
   <p>
     You can review and remove the connection in

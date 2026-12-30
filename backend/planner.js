@@ -173,7 +173,7 @@ export function plannerRoutes(router, write) {
     "/planner/:id",
     write(async (db, user, id, body) => {
       const { rowCount } = await db.query(
-        "UPDATE planner_entries SET title=$4,day=$5,starts=$6,ends=$7 WHERE user_id=$1 AND id=$2 AND kind=$3",
+        "UPDATE planner_entries SET title=$4,day=$5,starts=$6,ends=$7 WHERE user_id=$1 AND id=$2 AND kind=$3 AND NOT imported",
         [user, id, ...(await eventValues(db, user, body))],
       );
       if (!rowCount) throw invalidEntry();
@@ -199,7 +199,7 @@ export function plannerRoutes(router, write) {
     "/planner/:id",
     write(async (db, user, id) => {
       const { rowCount } = await db.query(
-        "DELETE FROM planner_entries WHERE user_id=$1 AND id=$2",
+        "DELETE FROM planner_entries WHERE user_id=$1 AND id=$2 AND NOT imported",
         [user, id],
       );
       if (!rowCount) throw invalidEntry();

@@ -1,9 +1,10 @@
 import { transaction } from "../backend/database.js";
-import { tables } from "./studio-tables.mjs";
+import { tables, upgradeSnapshot } from "./studio-tables.mjs";
 
 // The caller must initialize a dedicated Studio database first. Keep the
 // source private. No row, key, session, password hash or task text is logged.
 export async function importStudioSnapshot(pool, snapshot) {
+  snapshot = upgradeSnapshot(snapshot);
   if (
     !snapshot ||
     tables.some((table) => !Array.isArray(snapshot[table])) ||

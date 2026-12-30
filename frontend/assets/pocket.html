@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Offline tasks | Devaro Studio</title>
+    <link rel="stylesheet" href="/assets/pocket.css" />
+    <link rel="icon" href="/assets/favicon.svg" />
+    <script type="module" src="/assets/pocket.js"></script>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a href="/dashboard"
+          ><img src="/assets/favicon.svg" alt="" width="34" height="34" />Devaro Studio</a
+        ><button id="lock" hidden>Lock</button>
+      </header>
+      <section>
+        <div class="title">
+          <small>OFFLINE TASKS</small>
+          <h1 id="title">Your private copy</h1>
+          <p id="explain">Keep one personal list available on this device.</p>
+        </div>
+        <p role="status" id="status">Opening offline storage…</p>
+        <form id="access" hidden>
+          <label id="pick">Choose a list<select id="lists"></select></label>
+          <label
+            >Offline passphrase<input
+              minlength="10"
+              maxlength="128"
+              type="password"
+              id="pass"
+              required
+              autocomplete="off"
+              placeholder="At least 10 characters"
+          /></label>
+          <p id="terms">
+            Use a different passphrase from your account password. This encrypts the list on this
+            device. We can’t recover it. Sign out only after syncing, since sign-out clears the
+            local copy.
+          </p>
+          <button class="primary" id="enter">Enable offline tasks</button>
+        </form>
+        <div id="workspace" hidden>
+          <form id="add">
+            <label for="label">New task</label>
+            <div class="line">
+              <input
+                id="label"
+                required
+                maxlength="300"
+                placeholder="What needs to get done?"
+              /><button class="primary">Add</button>
+            </div>
+          </form>
+          <div id="rows"></div>
+          <button id="sync" class="primary">Sync now</button>
+          <p>
+            Changes sync while this page is unlocked and connected. Sync before signing out or
+            clearing browser data.
+          </p>
+        </div>
+        <div class="bottom">
+          <a href="/dashboard">Back to Studio</a><button id="clear" hidden>Remove copy</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

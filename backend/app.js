@@ -56,7 +56,7 @@ export function createApp(
     res.set("Cache-Control", "no-store");
     try {
       await pool.query(
-        `SELECT t.subtasks, t.schedule, t.starred, t.estimate_minutes,t.time_block, (SELECT focus_session FROM users LIMIT 0), pe.checks, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
+        `SELECT (SELECT version FROM studio_boards LIMIT 0),pe.imported, t.subtasks, t.schedule, t.starred, t.estimate_minutes,t.time_block, (SELECT focus_session FROM users LIMIT 0), pe.checks, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
           FROM tasks t CROSS JOIN planner_entries pe CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c
           CROSS JOIN push_tests p LIMIT 0`,
       );
@@ -74,6 +74,11 @@ export function createApp(
   app.get("/unsubscribe", (_req, res) => res.sendFile("unsubscribe.html", { root }));
   app.get("/calendar/reminders.ics", calendarFeed(pool));
   app.get("/demo", (_req, res) => res.sendFile("demo.html", { root }));
+  app.get("/assets/vendor-ical.js", (_req, res) =>
+    res.sendFile(
+      fileURLToPath(new URL("../node_modules/ical.js/dist/ical.min.js", import.meta.url)),
+    ),
+  );
   app.use("/assets", express.static(root + "assets"));
   app.use("/fonts", express.static(fonts, { index: false }));
   app.use((req, res, next) => {
