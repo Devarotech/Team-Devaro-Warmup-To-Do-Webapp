@@ -1,3 +1,4 @@
+import { modes } from "./six-model.js";
 import { recommend } from "./rhythm.js";
 import { energyChoices, effortOf } from "./plan.js";
 import { todayKey, dateLabel } from "./model.js";
@@ -7,7 +8,7 @@ const $ = (s) => document.querySelector(s);
 const suggest = (t, day) =>
   t.block?.day === day || t.block?.day < day || t.starred || !t.dueDate || t.dueDate <= day;
 export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }) {
-  let day, tasks, entries, lists, revision;
+  let mode, day, tasks, entries, lists, revision;
   const { begin, fields, show, input, select, save } = edit;
   let choice = 0,
     energy = "auto",
@@ -44,8 +45,9 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       return result;
     });
     fields.append(el("p", "Choose one thing you want to finish today. You can add more later."));
-    input("First task", "label", "", 300).placeholder = "e.g. Finish my project brief";
-    input("List name", "name", "My day", 80);
+    input("First task", "label", "", 300).placeholder =
+      mode?.prompt || "e.g. Finish my project brief";
+    input("List name", "name", mode?.list || "My day", 80);
     select(
       "Time needed",
       "estimate",
@@ -364,6 +366,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
     $("#smart-day").classList.toggle("has-missed", !!missed.length);
   }
   function update(data, items, key) {
+    mode = modes[data.extras?.mode];
     if (owner !== data.accountId || day !== key) {
       owner = data.accountId;
       choice = 0;

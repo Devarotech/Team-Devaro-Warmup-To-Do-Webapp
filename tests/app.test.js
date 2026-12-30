@@ -167,6 +167,8 @@ test("lists and task edits persist across devices with accurate open counts", as
   assert.ok(position > 0);
   assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    stage: null,
+    quadrant: null,
     effort: null,
     estimate: 25,
     block: null,
@@ -1448,4 +1450,86 @@ test("An existing Google account must also satisfy two-step sign-in", async (t) 
     if (prior) process.env.STUDIO_TOTP_KEY = prior;
     else delete process.env.STUDIO_TOTP_KEY;
   }
+});
+test("Studio 6 shares stages, enforces private reservations and safely rolls back a rescue", async () => {
+  const a = browser(),
+    b = browser(),
+    day = "2030-01-02";
+  for (const client of [a, b]) await client("POST", "/api/auth/signup", account(), 201);
+  const list = (await a("POST", "/api/lists", { name: "Studio" }, 201)).changedId;
+  const create = async (label, estimate) =>
+    (await a("POST", "/api/lists/" + list + "/tasks", { label, estimate }, 201)).changedId;
+  const id = await create("Report", 60),
+    short = await create("Call", 15);
+  const update = await a("PATCH", "/api/tasks/" + id, { stage: "doing", quadrant: "plan" });
+  assert.equal(update.lists[0].tasks.find((t) => t.id === id).stage, "doing");
+  await a("PATCH", "/api/tasks/" + id, { stage: "fake" }, 400);
+  await b("PATCH", "/api/tasks/" + id, { stage: "review" }, 404);
+  await a(
+    "POST",
+    "/api/planner",
+    { kind: "event", title: "Meeting", day, start: "10:00", end: "11:00" },
+    201,
+  );
+  const first = { id, day, start: "09:00", end: "10:00" };
+  const split = { id, day, start: "11:00", breakAt: "11:30", resume: "11:40", end: "12:10" };
+  const call = { id: short, day, start: "09:20", end: "09:35" };
+  const post = (path, body, status = 200, client = a) =>
+    client("POST", "/api/studio/" + path, body, status);
+  await post("week", { moves: [first] }, 409, b);
+  await post("week", { moves: [first] });
+  await post("week", { moves: [call] }, 409);
+  await post("rescue", { moves: [split, { ...call, start: "10:15", end: "10:30" }] }, 409);
+  const get = async () => (await a("GET", "/api/lists")).lists[0].tasks.find((t) => t.id === id);
+  assert.equal((await get()).block.start, "09:00");
+  const saved = await post("rescue", { moves: [split, call] });
+  assert.equal((await get()).block.resume, "11:40");
+  const undoId = saved.extras.rescue.id;
+  await post("undo", { undoId }, 409, b);
+  await post("undo", { undoId });
+  assert.equal((await get()).block.start, "09:00");
+  await post("undo", { undoId }, 409);
+  const second = await post("rescue", { moves: [split] });
+  await post("week", { moves: [first] });
+  await post("undo", { undoId: second.extras.rescue.id }, 409);
+  assert.equal((await get()).block.start, "09:00");
+  await a("PATCH", "/api/tasks/" + id, { done: true });
+  assert.equal((await get()).stage, null);
+});
+test("Studio 6 goal progress, check-ins, mode and focus notes are account scoped", async () => {
+  const a = browser(),
+    b = browser();
+  for (const client of [a, b]) await client("POST", "/api/auth/signup", account(), 201);
+  const post = (path, body, status = 200, client = a) =>
+    client("POST", "/api/studio/" + path, body, status);
+  await post("mode", { mode: "constructor" }, 400);
+  await post("mode", { mode: "student" });
+  const goal = {
+    action: "save",
+    category: "Education",
+    name: "Read",
+    target: 10,
+    value: 1,
+    due: "2029-03-08",
+    unit: "books",
+    milestones: ["First book"],
+  };
+  await post("life", { ...goal, value: 11 }, 400);
+  const saved = await post("life", goal);
+  const id = saved.extras.goals[0].id;
+  await post("life", { id, action: "progress", value: 2 }, 409, b);
+  await post("life", { id, action: "progress", value: 2 });
+  await post("life", { id, action: "milestone", index: 0, done: true });
+  await post("resume", { taskId: randomUUID(), note: "Test" }, 409);
+  const logged = await post("resume", { note: "Read chapter three" });
+  assert.equal(logged.extras.journal[0].note, "Read chapter three");
+  assert.equal(logged.extras.mode, "student");
+  assert.equal(logged.extras.goals[0].value, 2);
+  assert.equal(logged.extras.goals[0].history.length, 2);
+  assert.equal(logged.extras.goals[0].milestones[0].done, true);
+  assert.equal((await b("GET", "/api/lists")).extras, null);
+  await post("resume", { remove: logged.extras.journal[0].id });
+  const cleared = await post("life", { id, action: "delete" });
+  assert.deepEqual(cleared.extras.goals, []);
+  assert.deepEqual(cleared.extras.journal, []);
 });

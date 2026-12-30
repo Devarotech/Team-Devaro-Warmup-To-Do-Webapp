@@ -1,3 +1,4 @@
+import { initScenery } from "./scenery.js";
 const $ = (s) => document.querySelector(s);
 function playable(button, playing, noun) {
   button.setAttribute(
@@ -65,6 +66,7 @@ export function initTimer(account, { begin, input, select, show, fields, persist
     notified;
   const now = () => Date.now() + offset;
   const linked = () => tasks.find((t) => t.id === state.taskId && !t.done);
+  const scene = initScenery(room, { persist, linked, account });
   const remaining = () => (state.until ? Math.max(0, state.until - now()) : state.left);
   const duration = () =>
     Math.min(
@@ -145,6 +147,7 @@ export function initTimer(account, { begin, input, select, show, fields, persist
     }
     if (state.taskId && !linked())
       state = { ...blank, focus: state.focus, rest: state.rest, left: state.focus * 60000 };
+    scene.update(data, state.mode);
     paint();
   }
   async function change(body) {
@@ -178,7 +181,10 @@ export function initTimer(account, { begin, input, select, show, fields, persist
     };
   }
   function expand() {
-    if (!room.open) room.showModal();
+    if (!room.open) {
+      room.showModal();
+      scene.open();
+    }
     $("#room-play").focus();
   }
   async function start(task) {

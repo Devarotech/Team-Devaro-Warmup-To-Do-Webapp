@@ -1,4 +1,4 @@
-# Devaro Studio 5.0
+# Devaro Studio 6.0
 
 Studio combines a smart daily planner, private tasks, a calendar, habits and a synchronized focus timer. [Try the interactive walkthrough](https://devaro-studio.netlify.app/#studio-tour) with example tasks. This release runs on Netlify Functions and a dedicated Neon PostgreSQL database. Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) runs separately.
 
@@ -29,7 +29,19 @@ npm start
 
 Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo workspace** for sample data, or choose **Sign up** and save your recovery key. Each demo visit creates an isolated account. Its session ends after at most one day, and the next demo setup removes expired demo accounts. Use a regular preview account for work you want to keep. A preview account is separate from the ATF service.
 
-## What’s new in 5.0
+## What’s new in 6.0
+
+Open **Overview** after signing in. These tools work on your private workspace. Shared boards keep their own permissions.
+
+1. **Rescue my day** previews a new schedule around fixed events, active focus and ongoing work. Choose your available time and buffer. Uncheck tasks you want to keep fixed. Studio can divide a task of 45 minutes or more into two sessions with a ten-minute break. Extra work can move to tomorrow between 09:00 and 18:00 local time. Tasks that cannot fit stay as they were. You can undo the latest approved plan while its tasks and original time slots are still available.
+2. **Kanban and Matrix** show the same tasks. Drag cards or use the menus on a phone or keyboard. Completing a card follows the normal recurrence rules. The matrix considers due and overdue tasks urgent and starred or high-priority tasks important. Choose Auto to restore that rule after moving a card.
+3. **Week** lets you drag a task onto a day or tap a task to set a start time. Studio checks the full duration against appointments and other work. Scheduling keeps your due date intact.
+4. **Focus room** opens from a task’s play button or the expanded timer. Pick Rain, Ocean, Forest or Night city. Sound starts on request and stops when you close the room. You can pause animation, follow breathing cues on breaks and leave a next step for the next session. Studio keeps the latest 30 focus notes across sessions.
+5. **Life Goals** tracks up to 50 measurable goals. Choose a category, unit, target, date and up to 20 milestones. Log the total so far to see your latest 30 progress entries per goal. The existing Goals tool still turns list milestones into tasks.
+6. **Workspace** offers Student, Professional, Entrepreneur, Personal and Minimal layouts with tailored first-task suggestions. Switch back to My layout to recover your own widget choices. Saving a customized dashboard also switches to My layout.
+7. **Search Studio** opens from the sparkle button, Ctrl+K or Command+K. Find tasks, lists, notes, calendar entries, habits, goals, focus notes and actions. Use the arrow keys and Enter to choose a result or Escape to close.
+
+## Studio 5.0 tools
 
 1. **Daily briefings** combine reflections, deadlines, the next calendar event and the longest opening in a 9 am to 6 pm local workday. Use the morning or evening tab to open a plan for today or tomorrow.
 2. **Recommended now** checks the time you have, scheduled tasks, meetings, priorities, stars and due dates. Select Another idea to cycle through tasks that fit. Suggestions are calculated on this device.
@@ -85,13 +97,13 @@ The server retrieves forecasts and city matches from [Open-Meteo](https://open-m
 
 ## Deploy Studio separately
 
-For upgrades, test the additive Studio 5.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. After enabling authenticator enrollment, keep all production servers on a version that checks the second factor. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
+For upgrades, test the additive Studio 6.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. After enabling authenticator enrollment, keep all production servers on a version that checks the second factor. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
 
 Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
 
 - **Netlify preview** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. The function runs PostgreSQL through PGlite and stores a private snapshot in this site's Netlify Blobs store. The regular PostgreSQL schema also initializes this mode. This small, low-traffic preview reads a versioned snapshot and conditionally replaces it on writes. A concurrent change can return HTTP 409. Refresh before retrying. Cold starts can take several seconds. Keep production credentials and private data out of preview builds. Use a dedicated managed database or a Railway volume before scaling. The function supports in-app and calendar reminders but has no continuous background push worker.
 - **Neon PostgreSQL and Netlify Functions** — Create a separate empty Neon project. Set `STUDIO_BACKEND=neon` and the private `STUDIO_DATABASE_URL` variable to its pooled PostgreSQL connection string in Netlify. Leave `STUDIO_API_ORIGIN` unset. Use the direct URL for schema setup, never in the browser. The server requires verified TLS and does not fall back to another app's database. For a fresh install, run `npm run db:init` with the new direct URL supplied as `DATABASE_URL`. For an existing preview, follow the transfer steps below instead.
-- **Railway API** — Use a dedicated service from the `devaro-studio-v5` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
+- **Railway API** — Use a dedicated service from the `devaro-studio-v6` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
 
 In the Studio Netlify dashboard, enable Identity with registration open, email confirmation required and Google added under external providers. With default Google credentials, the consent screen identifies Netlify Identity. Check `/api/auth/identity` for `googleEnabled` and `emailEnabled`. Disabled methods stay hidden. The first reset email may ask the user to confirm the address. The link can be used once within 15 minutes. A saved recovery key works even if Identity is unavailable.
 
@@ -111,6 +123,7 @@ npx playwright install chromium
 npm run test:studio
 npm run test:connected
 npm run test:studio5
+npm run test:studio6
 npm run test:browser
 npm run test:netlify
 ```

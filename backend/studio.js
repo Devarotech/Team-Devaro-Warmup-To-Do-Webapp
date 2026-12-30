@@ -139,10 +139,10 @@ export function studioRoutes(router, write) {
         !Object.hasOwn(scenes, scene)
       )
         bad("Check the dashboard settings.");
-      await db.query("UPDATE users SET studio_layout=$2 WHERE id=$1", [
-        user,
-        { order, hidden, palette, scene, wide, compact },
-      ]);
+      await db.query(
+        `UPDATE users SET studio_layout=$2,studio_extras=CASE WHEN studio_extras ? 'mode' THEN studio_extras || '{"mode":"custom"}'::jsonb ELSE studio_extras END WHERE id=$1`,
+        [user, { order, hidden, palette, scene, wide, compact }],
+      );
       return null;
     }),
   );

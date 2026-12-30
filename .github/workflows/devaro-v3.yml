@@ -1,9 +1,9 @@
 name: Devaro Studio tests
 on:
   push:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3, devaro-studio-v4, devaro-studio-v5]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3, devaro-studio-v4, devaro-studio-v5, devaro-studio-v6]
   pull_request:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3, devaro-studio-v4, devaro-studio-v5]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3, devaro-studio-v4, devaro-studio-v5, devaro-studio-v6]
 
 permissions:
   contents: read
@@ -42,6 +42,7 @@ jobs:
       - run: npm run test:studio
       - run: npm run test:connected
       - run: npm run test:studio5
+      - run: npm run test:studio6
 
   preview-container:
     runs-on: ubuntu-latest

@@ -191,4 +191,8 @@ ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_security jsonb;
 ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text;
 ALTER TABLE tasks ADD COLUMN IF NOT EXISTS effort text CHECK (effort IN ('low','medium','high'));
 
+-- Studio 6.0 keeps prior layouts, schedules and accounts intact.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_extras jsonb;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS stage text CHECK (stage IN ('todo','doing','review')), ADD COLUMN IF NOT EXISTS quadrant text CHECK (quadrant IN ('do','plan','delegate','drop'));
+
 COMMIT;

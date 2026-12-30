@@ -1,6 +1,6 @@
 {
   "name": "devaro-studio",
-  "version": "5.0.0",
+  "version": "6.0.0",
   "private": true,
   "description": "Devaro Studio productivity planner with private and shared workspaces",
   "type": "module",
@@ -18,6 +18,7 @@
     "test:browser": "node --env-file-if-exists=.env qa/browser.js",
     "test:connected": "node --env-file-if-exists=.env qa/connected.js",
     "test:studio": "node --env-file-if-exists=.env qa/studio.js",
+    "test:studio6": "node --env-file-if-exists=.env qa/studio6.js",
     "test:studio5": "node --env-file-if-exists=.env qa/studio5.js"
   },
   "dependencies": {

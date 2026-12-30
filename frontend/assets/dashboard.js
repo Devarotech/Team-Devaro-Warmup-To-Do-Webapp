@@ -1,3 +1,5 @@
+import { createSix } from "./six.js";
+import { modeLayout } from "./six-model.js";
 import { isLite, setLite } from "./lite.js";
 import { accountSecurity } from "./security.js";
 import { draftSteps } from "./assistant.js";
@@ -113,6 +115,26 @@ const studio = createStudio({
   },
 });
 const sync = connect({ render, status, notice, restored });
+const six = createSix({
+  get: () => data,
+  items: () => tasks,
+  el,
+  icon,
+  notice,
+  choose,
+  openTask,
+  openList,
+  studio,
+  begin,
+  fields,
+  input,
+  select,
+  field,
+  show,
+  dialog,
+  save: (...args) => sync.save(...args, revision),
+  commit,
+});
 $("#retry").onclick = sync.retry;
 const liteButton = $("#data-saver");
 function labelLite() {
@@ -200,7 +222,8 @@ function reset() {
   Object.assign(query, { status: "All", date: "", priority: "", query: "" });
   $("#search").value = "";
 }
-function choose(view = "all", status = "All") {
+function choose(view = "all", status = "All", tab = "overview") {
+  six.state.tab = tab;
   reset();
   query.view = view;
   query.status = status;
@@ -227,7 +250,7 @@ function render(state) {
   data.clockOffset = data.serverNow ? data.serverNow - Date.now() : 0;
   showUndo(state.undo);
   preferences();
-  applyLayout(data.layout);
+  applyLayout(modeLayout(data));
   if (!current() && !views.some((v) => v[0] === query.view)) query.view = "all";
   tasks = data.lists
     .flatMap((list) =>
@@ -351,6 +374,7 @@ function paint() {
   $("#add span").textContent = data.lists.length ? "Add task" : "New list";
   $("#add").hidden = !data.lists.length;
   if (!home || !data.lists.length) paintRows();
+  six.render(home);
 }
 function taskRow(task) {
   const row = $("#task-row").content.firstElementChild.cloneNode(true);
@@ -1233,7 +1257,7 @@ $("#avatar").onclick = $("#customize").onclick = () => {
     notice("Preferences saved");
   });
   const previous = data.layout?.palette;
-  const readLayout = layoutEditor(data.layout, { el, fields, icon, select });
+  const readLayout = layoutEditor(modeLayout(data), { el, fields, icon, select });
   select(
     "Accent color",
     "accent",

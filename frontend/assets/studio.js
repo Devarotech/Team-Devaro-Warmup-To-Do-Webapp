@@ -1,3 +1,4 @@
+import { blockLabel } from "./six-model.js";
 import { todayKey, dateLabel } from "./model.js";
 import { initPlayer, initTimer } from "./focus.js";
 import { initWeather } from "./weather.js";
@@ -194,6 +195,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
       items.map((t) => {
         const b = button("", "slot", () => (t.kind ? plannerForm("event", t) : openTask(t)));
         const parts = el("span", t.start || "Due");
+        if (t.breakAt) parts.append(el("small", t.breakAt + " / " + t.resume));
         if (t.end) parts.append(el("small", t.end));
         const title = el("strong", t.title || t.label);
         b.append(parts, title);
@@ -435,11 +437,17 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     $("#calendar-events").replaceChildren(
       ...rows.map((e) => {
         const b = button("", "slot", () => (e.kind ? plannerForm("event", e) : openTask(e)));
-        b.append(el("span", e.start + " – " + e.end), el("strong", e.title));
+        b.append(el("span", blockLabel(e)), el("strong", e.title));
         return b;
       }),
     );
     $("#calendar-add").onclick = () => plannerForm("event", null, day);
   }
-  return { render, calendarEvents, startFocus: (t) => timer.start(t) };
+  return {
+    render,
+    calendarEvents,
+    openEntry: (e, fresh = false) => plannerForm(e.kind, fresh ? null : e),
+    openRoom: () => timer.expand(),
+    startFocus: (t) => timer.start(t),
+  };
 }

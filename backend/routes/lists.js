@@ -1,3 +1,4 @@
+import { sixRoutes } from "../studio6.js";
 import { boardRoutes } from "../boards.js";
 import { calendarRoutes } from "../calendar-sync.js";
 import { studioRoutes, closeInterval } from "../studio.js";
@@ -91,7 +92,7 @@ async function workspace(db, user) {
     rows: [state],
   } = await db.query(
     `
-    SELECT u.revision, u.focus_session AS focus, u.studio_layout AS layout, u.review_log AS reviews, u.focus_log AS "focusLog",
+    SELECT u.revision,u.studio_extras AS extras, u.focus_session AS focus, u.studio_layout AS layout, u.review_log AS reviews, u.focus_log AS "focusLog",
       (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,'imported',p.imported,
         'day',p.day,'start',p.starts,'end',p.ends,'checks',p.checks) ORDER BY p.created_at,p.id),'[]')
         FROM planner_entries p WHERE p.user_id=u.id) AS planner,
@@ -102,7 +103,7 @@ async function workspace(db, user) {
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, to_char(l.goal_date,'YYYY-MM-DD') AS "goalDate", count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
-        'effort',t.effort,'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
+        'stage',t.stage,'quadrant',t.quadrant,'effort',t.effort,'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
         'starred',t.starred,'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
@@ -171,6 +172,7 @@ export function lists(pool) {
 
   plannerRoutes(router, write);
   studioRoutes(router, write);
+  sixRoutes(router, write);
   boardRoutes(router, pool);
   calendarRoutes(router, write);
   weatherRoutes(router);
@@ -340,6 +342,8 @@ export function lists(pool) {
           "priority",
           "estimate",
           "effort",
+          "stage",
+          "quadrant",
           "unschedule",
           "dueDate",
           "listId",
@@ -372,6 +376,8 @@ export function lists(pool) {
        due_date=$5,priority=coalesce($6,t.priority),list_id=coalesce($7::uuid,t.list_id),
        description=coalesce($8,t.description),subtasks=coalesce($9::jsonb,t.subtasks),
        completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
+       stage=CASE WHEN $4 THEN NULL ELSE coalesce($16,t.stage) END,
+       quadrant=CASE WHEN $17 THEN $18 ELSE t.quadrant END,
        schedule=$10,starred=coalesce($11,t.starred),
        effort=CASE WHEN $14 THEN $15 ELSE t.effort END,
        estimate_minutes=coalesce($12,t.estimate_minutes),
@@ -395,6 +401,11 @@ export function lists(pool) {
           b.unschedule === true,
           b.effort !== undefined,
           effort(b.effort),
+          pick(b.stage, ["todo", "doing", "review"], "stage"),
+          b.quadrant !== undefined,
+          b.quadrant === "auto"
+            ? null
+            : pick(b.quadrant, ["do", "plan", "delegate", "drop"], "quadrant"),
         ],
       );
       if (!saved) throw unavailable();

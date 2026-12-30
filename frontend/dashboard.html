@@ -7,7 +7,7 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Studio 5.0 | Dashboard</title>
+    <title>Devaro Studio 6.0 | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -19,6 +19,7 @@
     <link rel="stylesheet" href="/assets/coach.css" />
     <link rel="stylesheet" href="/assets/connections.css" />
     <link rel="stylesheet" href="/assets/studio5.css" />
+    <link rel="stylesheet" href="/assets/studio6.css" />
   </head>
   <body>
     <a href="#greeting" class="skip">Skip to tasks</a>
@@ -103,6 +104,16 @@
           data-icon="panel-left"
         ></button>
         <div class="date"><i data-icon="calendar-days"></i><span id="date"></span></div>
+        <button
+          id="commands"
+          class="sx-button"
+          aria-keyshortcuts="Control+k Meta+k"
+          title="Search Studio (Ctrl / ⌘ K)"
+          disabled
+          data-icon="sparkles"
+        >
+          <span class="visually-hidden">Search Studio</span><kbd>Ctrl K</kbd>
+        </button>
         <div class="search">
           <i data-icon="search"></i
           ><input
@@ -147,6 +158,9 @@
               <i data-icon="bell-ring"></i><strong></strong><span></span><b>Review</b>
             </button>
           </div>
+          <div role="group" id="six-nav" aria-label="Workspace views" hidden></div>
+          <div id="six-intro" hidden></div>
+          <section id="six-space" aria-label="Workspace" hidden></section>
           <section class="welcome">
             <div>
               <h1 tabindex="-1" id="greeting"></h1>
@@ -544,7 +558,7 @@
     </main>
     <dialog id="focus-room" aria-labelledby="focus-title">
       <div class="dialog-head">
-        <span class="eyebrow">Focus mode</span>
+        <span class="eyebrow">Focus room</span>
         <button
           type="button"
           class="icon"
@@ -553,32 +567,75 @@
           aria-label="Close focus mode"
         ></button>
       </div>
-      <h2 id="focus-title"></h2>
-      <p id="focus-context"></p>
-      <div class="focus-face">
-        <svg viewBox="0 0 200 200" aria-hidden="true">
-          <circle cx="100" cy="100" r="89" />
-          <circle id="room-progress" pathLength="100" cx="100" cy="100" r="89" />
-        </svg>
-        <div><time id="room-left" role="timer"></time><span id="room-phase"></span></div>
+      <canvas id="vista" aria-hidden="true"></canvas>
+      <div id="landscapes" aria-label="Environment" role="group">
+        <button data-scene="rain">Rain</button><button data-scene="sea">Ocean</button
+        ><button data-scene="forest">Forest</button><button data-scene="city">Night city</button>
       </div>
-      <div class="playback">
-        <button
-          class="tool"
-          id="room-reset"
-          data-icon="refresh-cw"
-          aria-label="Reset timer"
-        ></button>
-        <button
-          class="round-play"
-          id="room-play"
-          data-icon="play"
-          aria-label="Start timer"
-        ></button>
-        <button class="tool" id="room-next" data-icon="skip" aria-label="Switch to break"></button>
-      </div>
-      <p id="room-status" role="status"></p>
-      <button class="blue-btn" id="finish-task"><i data-icon="check"></i>Mark task done</button>
+      <section id="session-panel">
+        <h2 id="focus-title"></h2>
+        <p id="focus-context"></p>
+        <div class="focus-face">
+          <svg viewBox="0 0 200 200" aria-hidden="true">
+            <circle cx="100" cy="100" r="89" />
+            <circle id="room-progress" pathLength="100" cx="100" cy="100" r="89" />
+          </svg>
+          <div><time id="room-left" role="timer"></time><span id="room-phase"></span></div>
+        </div>
+        <div class="playback">
+          <button
+            class="tool"
+            id="room-reset"
+            data-icon="refresh-cw"
+            aria-label="Reset timer"
+          ></button>
+          <button
+            class="round-play"
+            id="room-play"
+            data-icon="play"
+            aria-label="Start timer"
+          ></button>
+          <button
+            class="tool"
+            id="room-next"
+            data-icon="skip"
+            aria-label="Switch to break"
+          ></button>
+        </div>
+        <p id="room-status" role="status"></p>
+        <button class="blue-btn" id="finish-task"><i data-icon="check"></i>Mark task done</button>
+        <p id="breathe" hidden></p>
+        <div class="sx-bar sound-controls">
+          <button id="ambience" aria-pressed="false">Play sound</button>
+          <input
+            id="sound-level"
+            aria-label="Sound volume"
+            type="range"
+            min="0"
+            max="100"
+            value="35"
+          />
+          <button id="motion" aria-pressed="false">Pause scene</button>
+        </div>
+      </section>
+      <section id="journal">
+        <p id="resume-here" hidden></p>
+        <form id="next-form">
+          <input
+            id="next-note"
+            maxlength="350"
+            aria-label="Note for next session"
+            placeholder="Next step…"
+            required
+          />
+          <button>Save note</button>
+        </form>
+        <p id="journal-status" role="status"></p>
+        <details id="journal-history">
+          <summary>Focus notes</summary>
+          <div id="past-notes"></div>
+        </details>
+      </section>
     </dialog>
     <dialog id="alarm-center" aria-labelledby="alarm-heading">
       <div class="dialog-head">
