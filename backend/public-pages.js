@@ -5,7 +5,7 @@ const pages = new Map([
     "/",
     [
       "home",
-      "Devaro Studio 2.0 | Smart daily planner and focus timer",
+      "Devaro Studio 3.0 | Smart daily planner and focus timer",
       "Make lists, plan your week and get reminders with Devaro Studio, a private to-do list for your phone and computer.",
     ],
   ],

@@ -1,6 +1,7 @@
 import { todayKey, dateLabel } from "./model.js";
 import { initPlayer, initTimer } from "./focus.js";
 import { initWeather } from "./weather.js";
+import { initCoach } from "./coach.js";
 import { dayPlan } from "./day-plan.js";
 
 const $ = (s) => document.querySelector(s);
@@ -26,6 +27,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   let started = false,
     timer,
     planner,
+    coach,
     tasks = [],
     entries = [],
     lists = [];
@@ -380,6 +382,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
       started = true;
       timer = initTimer(data.accountId, edit, notice);
       planner = dayPlan({ el, edit, notice, button, openTask, selectDay, timer });
+      coach = initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask });
       initPlayer(notice);
       initWeather(data.accountId, { el, icon, button, edit });
     }
@@ -393,6 +396,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     lists = data.lists;
     timer.update(data, tasks);
     planner.update(data, tasks, today);
+    coach.update(data, tasks, today);
     calendar();
     agenda();
     quickTasks();

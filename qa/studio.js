@@ -159,6 +159,114 @@ try {
   console.log(
     "Dashboard, schedules, forecasts, notes, habits, tasks, timer, audio and reload passed.",
   );
+  await p.setViewportSize({ width: 390, height: 844 });
+  const snap = async (name) => {
+    if (process.env.QA_PHASE3)
+      await p.screenshot({ path: "../qa3-" + name + ".png", animations: "disabled" });
+  };
+  const close = () => click("#cancel");
+  const fits = async () => {
+    assert.ok(
+      await p.locator("#dialog").evaluate((e) => e.scrollWidth <= e.clientWidth + 1),
+      "Dialog overflow · " + (await p.innerText("#dialog-title")),
+    );
+  };
+  await click("#assistant");
+  await fits();
+  await snap("capture");
+  await fill("instruction", "Schedule 45 minutes tomorrow to study");
+  await click("#save");
+  assert.equal(await p.inputValue("[name=label]"), "study");
+  assert.equal(await p.inputValue("[name=estimate]"), "45");
+  assert.ok(await p.inputValue("[name=start]"));
+  await fits();
+  await snap("preview");
+  await p.setViewportSize({ width: 320, height: 750 });
+  await fits();
+  await save();
+  await p.waitForSelector("#events :text('study')");
+  await click("#goals");
+  await click("#fields .primary");
+  await fill("name", "Launch my portfolio");
+  await fill("milestones", "Choose photos\nWrite introduction\nPublish site");
+  assert.equal(await p.locator(".milestones>div").count(), 3);
+  await fits();
+  await snap("new-goal");
+  await save();
+  await click("#goals");
+  await p.waitForSelector(".goal-card");
+  await fits();
+  await click(".goal-card .coach-action");
+  await click("#tasks .tick");
+  await p.waitForSelector("#tasks .done");
+  await click("#dock [data-go=overview]");
+  await click("#goals");
+  await p.waitForSelector(".goal-card :text('33%')");
+  await close();
+  await click("#analytics");
+  assert.equal(await p.locator(".studio-bars>div").count(), 7);
+  await click(".coach-tabs button:nth-child(2)");
+  await click(".coach-tabs button:nth-child(3)");
+  assert.equal(await p.locator(".award").count(), 6);
+  await fits();
+  await close();
+  await click("#reflection");
+  await click(".coach-tabs button:nth-child(2)");
+  await fill("note", "I set up my first goal.");
+  await fits();
+  await save();
+  await click("#customize");
+  await click(".color-chip.midnight");
+  await p.selectOption("[name=scene]", "waves");
+  await click(".widget-editor summary");
+  await click("button[aria-label='Move Schedule up']");
+  await click(".widget-list>div:nth-child(3) input");
+  await fits();
+  await snap("layout");
+  await save();
+  await p.reload();
+  await p.waitForSelector("#studio");
+  assert.equal(await p.getAttribute("html", "data-palette"), "midnight");
+  assert.ok(await p.isVisible("#studio>.agenda:first-child"));
+  assert.equal(await p.isVisible("#studio .weather"), false);
+  await click("#reflection");
+  await click(".coach-tabs button:nth-child(2)");
+  assert.equal(await p.inputValue("[name=note]"), "I set up my first goal.");
+  await close();
+  await click("#customize");
+  await click(".color-chip.arctic");
+  await p.selectOption("[name=scene]", "glow");
+  await click(".widget-editor summary");
+  await click(".widget-editor .plan-link");
+  await save();
+  await p.waitForSelector(".sky-summary");
+  // Create a missed block through the normal API on the private demo account.
+  const missed = await p.evaluate(async () => {
+    const { lists } = await (await fetch("/api/lists")).json();
+    const r = await fetch("/api/capture", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        listId: lists[0].id,
+        label: "Past due draft",
+        priority: "medium",
+        estimate: 30,
+        block: { day: "2020-01-01", start: "11:00", end: "11:30" },
+      }),
+    });
+    return r.status;
+  });
+  assert.equal(missed, 201);
+  await p.reload();
+  await click("#catch-review");
+  await fits();
+  await snap("recover");
+  await save();
+  await p.waitForSelector("#catch-up", { state: "hidden" });
+  console.log(
+    "Assistant, goals, reports, badges, reviews, layout sync and missed task recovery passed.",
+  );
+
   await click(".theme");
   for (const width of [1440, 1120, 900, 768, 390, 360, 320]) {
     await p.setViewportSize({ width, height: 844 });

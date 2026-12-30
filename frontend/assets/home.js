@@ -43,7 +43,7 @@ const steps = [
   ],
   [
     "A little progress",
-    "One task done. After your call, send the agenda. If your day changes, you can replan.",
+    "You’ve earned the First step badge. Check Insights for your focus time and open Review to record a win.",
     "",
   ],
 ];

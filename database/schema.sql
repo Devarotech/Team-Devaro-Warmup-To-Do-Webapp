@@ -166,4 +166,11 @@ ALTER TABLE tasks
 ALTER TABLE users ADD COLUMN IF NOT EXISTS focus_session jsonb
   CHECK (jsonb_typeof(focus_session) = 'object');
 
+-- Studio 3.0. Keep previous deployments and undo snapshots compatible.
+ALTER TABLE lists ADD COLUMN IF NOT EXISTS goal_date date;
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS studio_layout jsonb,
+  ADD COLUMN IF NOT EXISTS review_log jsonb,
+  ADD COLUMN IF NOT EXISTS focus_log jsonb;
+
 COMMIT;

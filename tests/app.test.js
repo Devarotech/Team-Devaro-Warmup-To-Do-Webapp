@@ -1192,3 +1192,108 @@ test("Studio onboarding, plan approval, focus and completion persist across devi
   assert.equal(moved.lists[0].tasks[0].block, null);
   assert.equal(moved.lists[0].tasks[0].dueDate, day);
 });
+
+test("Studio 3 goals, capture, replanning and personal settings are atomic and private", async () => {
+  const a = browser(),
+    b = browser(),
+    c = browser(),
+    user = account(),
+    day = "2028-05-11";
+  await a("POST", "/api/auth/signup", user, 201);
+  await b("POST", "/api/auth/signup", account(), 201);
+  await c("POST", "/api/auth/login", user);
+  const goal = {
+    name: "First race",
+    day,
+    steps: [
+      { label: "Short run", day },
+      { label: "Race", day },
+    ],
+  };
+  await a(
+    "POST",
+    "/api/goals",
+    { ...goal, steps: [{ label: "Past deadline", day: "2028-05-12" }] },
+    400,
+  );
+  const created = await a("POST", "/api/goals", goal, 201);
+  assert.equal(created.lists.length, 1);
+  const listId = created.changedId;
+  assert.equal(created.lists[0].goalDate, day);
+  assert.equal(created.lists[0].openCount, 2);
+  await b("PATCH", "/api/goals/" + listId, { day: null }, 404);
+  const task = {
+    listId,
+    label: "Training",
+    priority: "high",
+    estimate: 60,
+    dueDate: day,
+    schedule: { reminder: { daysBefore: 0, time: "10:00", zone: "Africa/Lagos" } },
+    block: { day, start: "08:00", end: "09:00" },
+  };
+  await b("POST", "/api/capture", task, 404);
+  const createdTask = await a("POST", "/api/capture", task, 201);
+  assert.equal(createdTask.lists[0].tasks[2].schedule.reminder.at, "2028-05-11T09:00:00.000Z");
+  await a("POST", "/api/capture", task, 400);
+  await a(
+    "POST",
+    "/api/planner",
+    { title: "Meeting", day, kind: "event", start: "11:00", end: "12:00" },
+    201,
+  );
+  const block = { id: createdTask.changedId, day, start: "11:30", end: "12:30" };
+  await a("POST", "/api/reschedule", { blocks: [block] }, 400);
+  const next = { ...block, start: "12:00", end: "13:00" };
+  await b("POST", "/api/reschedule", { blocks: [next] }, 404);
+  await a("POST", "/api/reschedule", { blocks: [next, { ...block, id: randomUUID() }] }, 404);
+  const state = await c("GET", "/api/lists");
+  assert.equal(state.lists[0].tasks.length, 3);
+  assert.equal(state.lists[0].tasks[2].block.start, "08:00");
+  await a("POST", "/api/reschedule", { blocks: [next] });
+  const layout = {
+    order: [
+      "timer",
+      "weather",
+      "notes",
+      "habits",
+      "mini-calendar",
+      "overview-tasks",
+      "agenda",
+      "player",
+      "deadlines",
+    ],
+    hidden: ["notes"],
+    palette: "forest",
+    scene: "waves",
+  };
+  await a("POST", "/api/layout", { ...layout, hidden: ["fake"] }, 400);
+  await a("POST", "/api/layout", layout);
+  const review = { day, period: "evening", note: "Felt great" };
+  await a("POST", "/api/review", review);
+  await a("POST", "/api/review", review);
+  const mine = await c("GET", "/api/lists");
+  assert.equal(mine.lists[0].tasks[2].block.start, "12:00");
+  assert.deepEqual(mine.layout, layout);
+  assert.deepEqual(mine.reviews, [review]);
+  assert.deepEqual((await a("POST", "/api/review", { ...review, note: "" })).reviews, []);
+  const other = await b("GET", "/api/lists");
+  assert.equal(other.layout, null);
+  assert.equal(other.reviews, null);
+  assert.deepEqual(other.lists, []);
+  const unlinked = await a("PATCH", "/api/goals/" + listId, { day: null });
+  assert.equal(unlinked.lists[0].goalDate, null);
+  assert.equal(unlinked.lists[0].openCount, 3);
+});
+test("Studio 3 counts elapsed focus once, excluding breaks", async () => {
+  const a = browser();
+  await a("POST", "/api/auth/signup", account(), 201);
+  const timer = { focus: 25, rest: 5, taskId: null, left: 1500000, mode: "focus", running: true };
+  const start = await a("POST", "/api/focus", timer);
+  const stop = await a("POST", "/api/focus", { ...timer, running: false });
+  assert.equal(stop.focusLog.length, 1);
+  assert.equal(stop.focusLog[0][0], start.focus.until - start.focus.left);
+  const rest = await a("POST", "/api/focus", { ...timer, mode: "rest", left: 300000 });
+  assert.deepEqual(rest.focusLog, stop.focusLog);
+  const restart = await a("POST", "/api/focus", timer);
+  assert.deepEqual(restart.focusLog, stop.focusLog);
+});

@@ -1,9 +1,9 @@
 name: Devaro Studio tests
 on:
   push:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3]
   pull_request:
-    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2]
+    branches: [devaro-v3, devaro-v3-phase-2, devaro-netlify, devaro-studio, devaro-studio-v2, devaro-studio-v3]
 
 permissions:
   contents: read

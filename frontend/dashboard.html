@@ -7,7 +7,7 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Studio 2.0 | Dashboard</title>
+    <title>Devaro Studio 3.0 | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/assets/reminders.css" />
     <link rel="stylesheet" href="/assets/studio.css" />
     <link rel="stylesheet" href="/assets/day.css" />
+    <link rel="stylesheet" href="/assets/coach.css" />
   </head>
   <body>
     <a href="#greeting" class="skip">Skip to tasks</a>
@@ -161,6 +162,38 @@
               </button>
             </div>
           </section>
+          <section id="coach" aria-label="Studio tools" hidden>
+            <div id="catch-up" hidden>
+              <i data-icon="refresh-cw"></i><span id="catch-copy"></span
+              ><button id="catch-review"></button>
+            </div>
+            <div class="coach-strip">
+              <button id="assistant">
+                <i data-icon="sparkles"></i><span>Ask Studio<small>Quick capture</small></span>
+              </button>
+              <button id="goals">
+                <i data-icon="flag"></i><span>Goals<small id="goal-count"></small></span>
+              </button>
+              <button id="analytics">
+                <i data-icon="chart"></i><span>Insights<small id="week-count"></small></span>
+              </button>
+              <button id="achievements">
+                <i data-icon="flame"></i
+                ><span
+                  ><span id="streak-count"></span><span class="mobile-badge">Badges</span
+                  ><small id="badge-count"></small
+                ></span>
+              </button>
+              <button id="reflection">
+                <i data-icon="sun"></i
+                ><span
+                  ><span id="reflection-label"></span><span class="mobile-badge">Review</span
+                  ><small>Daily review</small></span
+                >
+              </button>
+            </div>
+          </section>
+          <div id="reward" hidden role="status"><i data-icon="trophy"></i><span></span></div>
           <div id="studio" hidden>
             <section class="pane mini-calendar" aria-labelledby="mini-month">
               <div class="pane-head">

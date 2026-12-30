@@ -19,11 +19,24 @@
         .setAttribute("href", "/assets/icons.svg#" + (dark ? "sun" : "moon"));
     }
     update();
+    document.addEventListener("studio-mode", (event) => {
+      theme = event.detail;
+      try {
+        if (
+          localStorage.getItem("studio.mode.palette") === document.documentElement.dataset.palette
+        )
+          theme = localStorage.getItem(key) || theme;
+        else localStorage.removeItem("studio.mode.palette");
+      } catch {}
+      update();
+    });
     button.onclick = () => {
       theme = theme === "dark" ? "light" : "dark";
       update();
       try {
         localStorage.setItem(key, theme);
+        if (document.documentElement.dataset.palette)
+          localStorage.setItem("studio.mode.palette", document.documentElement.dataset.palette);
       } catch {}
     };
   });

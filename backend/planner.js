@@ -1,6 +1,6 @@
 import { RequestError, textField } from "./validation.js";
 
-function validDate(value) {
+export function validDate(value) {
   if (
     typeof value !== "string" ||
     !/^[1-9]\d{3}-\d\d-\d\d$/.test(value) ||

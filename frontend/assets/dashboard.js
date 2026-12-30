@@ -1,3 +1,4 @@
+import { applyLayout, layoutEditor } from "./layout.js";
 import { createStudio } from "./studio.js";
 import { setupCalendarSubscription } from "./calendar-subscription.js";
 import { setupDelivery } from "./notifications.js";
@@ -186,6 +187,7 @@ function render(state) {
   data.clockOffset = data.serverNow ? data.serverNow - Date.now() : 0;
   showUndo(state.undo);
   preferences();
+  applyLayout(data.layout);
   if (!current() && !views.some((v) => v[0] === query.view)) query.view = "all";
   tasks = data.lists
     .flatMap((list) =>
@@ -287,6 +289,7 @@ function paint() {
   const home = query.view === "overview";
   $("#studio").hidden = !home;
   $("#smart-day").hidden = !home;
+  $("#coach").hidden = !home;
   $(".board").hidden = home;
   $(".welcome").hidden = query.view === "calendar";
   $("#metrics").hidden = home || query.view === "calendar";
@@ -1121,12 +1124,18 @@ $("#avatar").onclick = $("#customize").onclick = () => {
       img.close();
       photo = canvas.toDataURL("image/jpeg", 0.85);
     }
+    const layout = readLayout(form);
+    const result = await sync.save("/layout", "POST", layout, revision);
+    if (!result) return null;
+    if (layout.palette !== previous) applyLayout(layout, true);
     if (photo) localStorage.setItem("photo." + data.accountId, photo);
     if (form.remove && !photo) localStorage.removeItem("photo." + data.accountId);
     localStorage.setItem("accent." + data.accountId, form.accent);
     preferences();
     notice("Preferences saved");
   });
+  const previous = data.layout?.palette;
+  const readLayout = layoutEditor(data.layout, { el, fields, icon, select });
   select(
     "Accent color",
     "accent",
@@ -1142,6 +1151,8 @@ $("#avatar").onclick = $("#customize").onclick = () => {
   const file = input("Profile photo", "photo", null, null, "file");
   file.accept = "image/jpeg,image/png,image/webp";
   if ($("#avatar img")) input("Remove photo", "remove", "yes", null, "checkbox");
-  fields.append(el("p", "Your photo and accent are stored only in this browser."));
+  fields.append(
+    el("p", "Your dashboard syncs across devices. Your photo and accent stay in this browser."),
+  );
   show();
 };

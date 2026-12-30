@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Devaro Studio",
   "short_name": "Devaro",
-  "description": "Plan around your calendar, focus on one task and adjust as your day changes.",
+  "description": "Plan smarter. Focus deeper. Achieve more.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",

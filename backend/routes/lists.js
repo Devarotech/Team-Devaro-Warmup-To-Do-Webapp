@@ -1,3 +1,4 @@
+import { studioRoutes, closeInterval } from "../studio.js";
 import { plannerRoutes, estimate } from "../planner.js";
 import { weatherRoutes } from "../weather.js";
 import { scheduleFor, nextOccurrence, reminderChange } from "../scheduling.js";
@@ -87,7 +88,7 @@ async function workspace(db, user) {
     rows: [state],
   } = await db.query(
     `
-    SELECT u.revision, u.focus_session AS focus,
+    SELECT u.revision, u.focus_session AS focus, u.studio_layout AS layout, u.review_log AS reviews, u.focus_log AS "focusLog",
       (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,
         'day',p.day,'start',p.starts,'end',p.ends,'checks',p.checks) ORDER BY p.created_at,p.id),'[]')
         FROM planner_entries p WHERE p.user_id=u.id) AS planner,
@@ -96,7 +97,7 @@ async function workspace(db, user) {
       FILTER (WHERE l.id IS NOT NULL), '[]') AS lists
     FROM users u LEFT JOIN lists l ON l.user_id=u.id
     CROSS JOIN LATERAL (
-      SELECT l.id, l.name, l.color, count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
+      SELECT l.id, l.name, l.color, to_char(l.goal_date,'YYYY-MM-DD') AS "goalDate", count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
         'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
         'starred',t.starred,'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
@@ -140,22 +141,25 @@ export function lists(pool) {
         const {
           rows: [row],
         } = await db.query(
-          "SELECT revision,last_mutation,last_changed_id FROM users WHERE id=$1 FOR UPDATE",
+          "SELECT revision,last_mutation,last_changed_id,focus_session FROM users WHERE id=$1 FOR UPDATE",
           [user.id],
         );
         if (key && key === row.last_mutation)
           return { ...(await workspace(db, user)), changedId: row.last_changed_id };
         if (version !== undefined && version !== String(row.revision)) throw conflict();
         const changedId = await operation(db, user.id, req.params.id, req.body ?? {});
-        await db.query(
+        const {
+          rows: [updated],
+        } = await db.query(
           `UPDATE users SET revision=revision+1,last_mutation=$2,last_changed_id=$3,
             focus_session=CASE WHEN focus_session->>'taskId' IS NOT NULL AND NOT EXISTS(
               SELECT 1 FROM tasks t JOIN lists l ON l.id=t.list_id
               WHERE l.user_id=$1 AND t.id=(focus_session->>'taskId')::uuid AND NOT t.done
             ) THEN focus_session || jsonb_build_object('taskId',null,'mode','focus','until',0,'left',(focus_session->>'focus')::int*60000)
-            ELSE focus_session END WHERE id=$1`,
+            ELSE focus_session END WHERE id=$1 RETURNING focus_session`,
           [user.id, key ?? null, changedId],
         );
+        await closeInterval(db, user.id, row.focus_session, updated.focus_session);
         return { ...(await workspace(db, user)), changedId };
       });
       res.status(status).json(result);
@@ -163,6 +167,7 @@ export function lists(pool) {
   }
 
   plannerRoutes(router, write);
+  studioRoutes(router, write);
   weatherRoutes(router);
 
   function change(sql, params, status) {
