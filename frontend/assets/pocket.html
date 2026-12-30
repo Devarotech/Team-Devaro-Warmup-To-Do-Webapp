@@ -19,11 +19,12 @@
         <div class="title">
           <small>OFFLINE TASKS</small>
           <h1 id="title">Your private copy</h1>
-          <p id="explain">Keep one personal list available on this device.</p>
+          <p id="explain">Keep personal lists available on this device.</p>
         </div>
         <p role="status" id="status">Opening offline storage…</p>
         <form id="access" hidden>
-          <label id="pick">Choose a list<select id="lists"></select></label>
+          <label id="pick">First list<select id="lists"></select></label>
+          <div id="extra-picks"></div>
           <label
             >Offline passphrase<input
               minlength="10"
@@ -35,13 +36,19 @@
               placeholder="At least 10 characters"
           /></label>
           <p id="terms">
-            Use a different passphrase from your account password. This encrypts the list on this
+            Use a different passphrase from your account password. This encrypts your lists on this
             device. We can’t recover it. Sign out only after syncing, since sign-out clears the
             local copy.
           </p>
           <button class="primary" id="enter">Enable offline tasks</button>
         </form>
         <div id="workspace" hidden>
+          <label id="switcher">Saved lists<select id="active-list"></select></label>
+          <details id="manage-lists">
+            <summary>Manage offline lists</summary>
+            <div id="other-lists"></div>
+            <button type="button" id="remove-list">Remove selected list from this device</button>
+          </details>
           <form id="add">
             <label for="label">New task</label>
             <div class="line">
@@ -54,14 +61,14 @@
             </div>
           </form>
           <div id="rows"></div>
-          <button id="sync" class="primary">Sync now</button>
+          <button id="sync" class="primary">Sync all lists</button>
           <p>
             Changes sync while this page is unlocked and connected. Sync before signing out or
             clearing browser data.
           </p>
         </div>
         <div class="bottom">
-          <a href="/dashboard">Back to Studio</a><button id="clear" hidden>Remove copy</button>
+          <a href="/dashboard">Back to Studio</a><button id="clear" hidden>Clear all copies</button>
         </div>
       </section>
     </main>

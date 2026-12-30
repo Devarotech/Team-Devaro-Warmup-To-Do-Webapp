@@ -18,4 +18,10 @@ export const palettes = {
   sunset: "Sunset",
   black: "AMOLED Black",
 };
-export const scenes = { glow: "Soft glow", waves: "Contour lines", plain: "Solid" };
+export const scenes = {
+  glow: "Soft glow",
+  aurora: "Northern lights",
+  dawn: "Morning sky",
+  waves: "Contour lines",
+  plain: "Solid",
+};

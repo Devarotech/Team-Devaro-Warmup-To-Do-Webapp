@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#e8f1ff" />
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
-    <title>Devaro Studio 4.0 | Sign in</title>
+    <title>Devaro Studio 5.0 | Sign in</title>
     <script src="/assets/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/assets/entry.css" />
@@ -116,6 +116,23 @@
                 type="password"
                 autocomplete="new-password"
                 placeholder="Repeat your new password"
+                disabled
+                required
+              />
+            </div>
+          </div>
+          <div id="otp-field" hidden>
+            <label for="otp">Authenticator or backup code</label>
+            <div class="field">
+              <svg aria-hidden="true"><use href="/assets/icons.svg#lock-keyhole"></use></svg>
+              <input
+                id="otp"
+                name="otp"
+                type="text"
+                maxlength="40"
+                autocomplete="one-time-code"
+                autocapitalize="off"
+                placeholder="6 digits or a backup code"
                 disabled
                 required
               />

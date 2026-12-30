@@ -186,4 +186,9 @@ CREATE TABLE IF NOT EXISTS studio_boards (
 );
 CREATE INDEX IF NOT EXISTS studio_boards_members ON studio_boards USING gin(members);
 
+-- Studio 5.0 retains all existing sessions and defaults to automatic task effort.
+ALTER TABLE users ADD COLUMN IF NOT EXISTS studio_security jsonb;
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS device text;
+ALTER TABLE tasks ADD COLUMN IF NOT EXISTS effort text CHECK (effort IN ('low','medium','high'));
+
 COMMIT;

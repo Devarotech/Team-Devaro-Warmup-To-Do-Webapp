@@ -3,6 +3,7 @@ import { randomBytes, createHash } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { credentials, RequestError, validPassword } from "./validation.js";
 import { transaction } from "./database.js";
+import { checked, factor } from "./security.js";
 import { issueSession, setSession } from "./session.js";
 import { createKey, keyHash } from "./recovery.js";
 
@@ -172,6 +173,17 @@ export function identityRoutes(router, pool, secure, identity, hashPassword, lim
     const code = existing ? null : createKey();
     const disabledPassword = existing ? null : await hashPassword(randomBytes(32).toString("hex"));
     const session = await transaction(pool, async (db) => {
+      if (existing) {
+        const {
+          rows: [locked],
+        } = await db.query(
+          "SELECT id,studio_security FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE",
+          [existing.id, existing.password_hash],
+        );
+        if (!locked) throw rejected();
+        const denial = await factor(db, locked, req.body.otp);
+        if (denial) return denial;
+      }
       await db.query("DELETE FROM identity_exchanges WHERE used_at < now()-interval '1 day'");
       const used = await db.query(
         "INSERT INTO identity_exchanges(token_hash) VALUES($1) ON CONFLICT DO NOTHING",
@@ -191,12 +203,12 @@ export function identityRoutes(router, pool, secure, identity, hashPassword, lim
             [email, disabledPassword, id, keyHash(code)],
           );
       if (!result.rowCount) throw rejected();
-      return issueSession(db, result.rows[0].id, req.sessionHash);
+      return issueSession(db, result.rows[0].id, req.sessionHash, req);
     }).catch((error) => {
       if (error.code === "23505") throw rejected();
       throw error;
     });
-    setSession(res, session, secure);
+    setSession(res, checked(session), secure);
     res.status(existing ? 200 : 201).json({ email, ...(code ? { recoveryCode: code } : {}) });
   });
   router.post("/send-link", recoveryLimit, async (req, res) => {

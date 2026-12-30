@@ -167,6 +167,7 @@ test("lists and task edits persist across devices with accurate open counts", as
   assert.ok(position > 0);
   assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    effort: null,
     estimate: 25,
     block: null,
     starred: false,
@@ -1369,4 +1370,82 @@ test("Imported busy times block scheduling and sync cannot replace personal or o
   assert.equal(cleared.planner.length, 1);
   assert.equal(cleared.planner[0].title, "My event");
   await me("POST", "/api/calendar/read", { url: "https://example.com/my.ics" }, 400);
+});
+test("sessions, enrollment, login and recovery require independent single-use second factors", async () => {
+  const prior = process.env.STUDIO_TOTP_KEY;
+  process.env.STUDIO_TOTP_KEY = randomBytes(32).toString("hex");
+  try {
+    const { TOTP } = await import("otpauth");
+    const a = browser(),
+      b = browser(),
+      c = browser(),
+      u = account();
+    const { recoveryCode } = await a("POST", "/api/auth/signup", u, 201);
+    await b("POST", "/api/auth/login", u);
+    const { accountId } = await a("GET", "/api/lists");
+    const h = { "X-Account": accountId };
+    const sec = (client, body, expected = 200) =>
+      client(body ? "POST" : "GET", "/api/auth/security", body, expected, h);
+    await sec(c, undefined, 401);
+    const status = await sec(a);
+    assert.equal(status.sessions.length, 2);
+    await sec(a, { action: "revoke", id: status.sessions.find((s) => !s.current).id });
+    await b("GET", "/api/lists", undefined, 401);
+    await b("POST", "/api/auth/login", u);
+    await sec(a, { action: "prepare", proof: "wrong" }, 403);
+    const { secret, setup, qr } = await sec(a, { action: "prepare", proof: u.password });
+    assert.match(qr, /^data:image\/png/);
+    const otp = new TOTP({ secret }).generate();
+    await sec(b, { action: "enable", setup, otp }, 400);
+    const { codes } = await sec(a, { action: "enable", setup, otp });
+    const stored = (await db.query("select studio_security from users where id=$1", [accountId]))
+      .rows[0];
+    assert.ok(
+      !JSON.stringify(stored).includes(secret) && !JSON.stringify(stored).includes(codes[0]),
+    );
+    assert.equal((await sec(a)).remaining, 8);
+    await b("GET", "/api/lists", undefined, 401);
+    await b("POST", "/api/auth/login", u, 428);
+    await b("POST", "/api/auth/login", { ...u, otp }, 428);
+    await b("POST", "/api/auth/login", { ...u, otp: codes[0] });
+    await c("POST", "/api/auth/login", { ...u, otp: codes[0] }, 428);
+    const change = { email: u.email, code: recoveryCode, password: randomUUID() };
+    await c("POST", "/api/auth/recover", change, 428);
+    await c("POST", "/api/auth/recover", { ...change, otp: codes[1] });
+    assert.equal((await sec(c)).remaining, 6);
+    await sec(c, { action: "disable", otp: codes[2] });
+    assert.equal((await sec(c)).enabled, false);
+    await b("POST", "/api/auth/login", { email: u.email, password: change.password });
+  } finally {
+    if (prior) process.env.STUDIO_TOTP_KEY = prior;
+    else delete process.env.STUDIO_TOTP_KEY;
+  }
+});
+test("An existing Google account must also satisfy two-step sign-in", async (t) => {
+  const prior = process.env.STUDIO_TOTP_KEY;
+  process.env.STUDIO_TOTP_KEY = randomBytes(32).toString("hex");
+  try {
+    const u = account(),
+      id = randomUUID(),
+      google = await identityServer(t, { google: async () => ({ email: u.email, id }) });
+    const a = google(),
+      b = google();
+    const { recoveryCode } = await a("POST", "/api/auth/google", { access: randomUUID() }, 201);
+    const { accountId } = await a("GET", "/api/lists");
+    const sec = (body) => a("POST", "/api/auth/security", body, 200, { "X-Account": accountId });
+    const { secret, setup } = await sec({ action: "prepare", proof: recoveryCode });
+    const { TOTP } = await import("otpauth");
+    await sec({ action: "enable", setup, otp: new TOTP({ secret }).generate() });
+    const access = randomUUID();
+    await b("POST", "/api/auth/google", { access }, 428);
+    await b("GET", "/api/lists", undefined, 401);
+    await b("POST", "/api/auth/google", {
+      access,
+      otp: new TOTP({ secret }).generate({ timestamp: Date.now() + 30000 }),
+    });
+    await b("GET", "/api/lists");
+  } finally {
+    if (prior) process.env.STUDIO_TOTP_KEY = prior;
+    else delete process.env.STUDIO_TOTP_KEY;
+  }
 });

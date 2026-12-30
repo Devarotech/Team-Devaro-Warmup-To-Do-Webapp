@@ -66,6 +66,8 @@ function busy(active) {
 function render(next, focus = true) {
   clearTimeout(resendTimer);
   mode = next;
+  $("#otp-field").hidden = $("#otp").disabled = true;
+  $("#otp").value = "";
   const signup = next === "signup",
     reset = next === "reset",
     key = next === "key",
@@ -335,6 +337,7 @@ form.onsubmit = async (event) => {
       complete(
         await request("/auth/google", "POST", {
           access,
+          otp: $("#otp").value,
           password: mode === "link" ? password.value : undefined,
         }),
       );
@@ -346,6 +349,11 @@ form.onsubmit = async (event) => {
     const path = mode === "key" || mode === "reset" ? "recover" : mode;
     complete(await request("/auth/" + path, "POST", values));
   } catch (err) {
+    if (err.status === 428) {
+      $("#otp-field").hidden = $("#otp").disabled = false;
+      $("#otp").value = "";
+      $("#otp").focus();
+    }
     busy(false);
     error.textContent = err.message;
     if (mode === "login" && err.status === 401 && identityOrigin)

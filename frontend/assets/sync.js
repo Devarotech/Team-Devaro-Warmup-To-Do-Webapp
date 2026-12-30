@@ -1,3 +1,4 @@
+import { isLite } from "./lite.js";
 import { request } from "./api.js";
 
 // Keep one unacknowledged mutation in this tab. Never cache the full list data.
@@ -127,7 +128,9 @@ export function connect({ render, status, notice, restored }) {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden && !pending) refresh();
   });
+  let tick = 0;
   setInterval(() => {
+    if (isLite() && ++tick % 4 !== 0) return;
     if (!document.hidden && navigator.onLine) refresh();
   }, 45000);
   refresh();

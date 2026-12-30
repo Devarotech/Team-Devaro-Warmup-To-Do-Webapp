@@ -1,3 +1,4 @@
+import { isLite } from "./lite.js";
 import { request } from "./api.js";
 const $ = (s) => document.querySelector(s);
 function category(code) {
@@ -120,10 +121,24 @@ export function initWeather(account, { el, button, edit }) {
     draw();
   };
   draw();
-  refresh();
+  function automatic() {
+    if (!isLite()) {
+      refresh();
+      return;
+    }
+    serial++;
+    $("#city span").textContent = city.name;
+    $("#conditions").replaceChildren(
+      el("p", "Low data mode"),
+      button("Load forecast", "text-btn", refresh),
+    );
+    $("#forecast").replaceChildren();
+  }
+  automatic();
+  document.addEventListener("studio-data", automatic);
   setInterval(
     () => {
-      if (!document.hidden) refresh();
+      if (!document.hidden && !isLite()) refresh();
     },
     30 * 60 * 1000,
   );

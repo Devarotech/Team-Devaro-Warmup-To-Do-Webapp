@@ -14,17 +14,19 @@ export function applyLayout(layout, changed = false) {
     );
     applied = layout.palette;
   }
-  const shape = JSON.stringify([layout.order, layout.hidden]);
+  root.dataset.density = layout.compact ? "compact" : "roomy";
+  const shape = JSON.stringify([layout.order, layout.hidden, layout.wide]);
   if (shape === signature) return;
   signature = shape;
   const studio = $("#studio");
   studio.classList.toggle(
     "arranged",
-    layout.hidden.length > 0 || layout.order.join() !== defaults.join(),
+    layout.wide?.length > 0 || layout.hidden.length > 0 || layout.order.join() !== defaults.join(),
   );
   if (layout.hidden.includes("player")) $("#audio").pause();
   const panes = layout.order.map((key) => $("#studio ." + key));
   for (const [i, key] of layout.order.entries()) {
+    panes[i].classList.toggle("wide-pane", !!layout.wide?.includes(key));
     panes[i].hidden = layout.hidden.includes(key);
     studio.append(panes[i]);
   }
@@ -35,6 +37,10 @@ export function applyLayout(layout, changed = false) {
 export function layoutEditor(current, { el, fields, icon, select }) {
   const order = [...(current?.order || defaults)],
     hidden = new Set(current?.hidden || []);
+  const wide = new Set(current?.wide || []);
+  const presets = el("div", null, "preset-row");
+  const preview = el("div", null, "desk-preview");
+  preview.setAttribute("aria-label", "Layout preview");
   const group = el("fieldset", null, "palette-grid");
   group.append(el("legend", "Dashboard theme"));
   for (const [key, name] of Object.entries(palettes)) {
@@ -49,14 +55,61 @@ export function layoutEditor(current, { el, fields, icon, select }) {
     label.append(choice, chip, el("span", name));
     group.append(label);
   }
-  fields.append(group);
+  fields.append(el("strong", "Start with a layout"), presets, preview, group);
+  const density = select(
+    "Spacing",
+    "spacing",
+    [
+      ["normal", "Comfortable"],
+      ["tight", "Compact"],
+    ],
+    current?.compact ? "tight" : "normal",
+  );
   select("Background", "scene", Object.entries(scenes), current?.scene || "glow");
   const panel = el("details", null, "widget-editor");
   panel.append(
     el("summary", "Arrange dashboard widgets"),
-    el("p", "Drag to reorder or use the arrows. Uncheck a widget to hide it."),
+    el(
+      "p",
+      "Drag to reorder or use the arrows. Uncheck to hide. Toggle Auto or Full for desktop width.",
+    ),
   );
   const rows = el("div", null, "widget-list");
+  function miniature() {
+    preview.replaceChildren();
+    for (const k of order.filter((k) => !hidden.has(k))) {
+      const cell = el("span", widgets[k]);
+      cell.className = wide.has(k)
+        ? "full"
+        : ["overview-tasks", "habits"].includes(k)
+          ? "double"
+          : "";
+      preview.append(cell);
+    }
+  }
+  for (const [title, items, big, small] of [
+    ["Everyday", defaults, [], false],
+    ["Deep work", ["timer", "overview-tasks", "notes", "player", "agenda"], ["timer"], false],
+    [
+      "Planning",
+      ["overview-tasks", "agenda", "mini-calendar", "deadlines", "habits", "notes"],
+      ["overview-tasks"],
+      true,
+    ],
+  ]) {
+    const b = el("button", title, "coach-action");
+    b.type = "button";
+    b.onclick = () => {
+      hidden.clear();
+      wide.clear();
+      for (const k of defaults) if (!items.includes(k)) hidden.add(k);
+      for (const k of big) wide.add(k);
+      order.splice(0, order.length, ...items, ...hidden);
+      density.value = small ? "tight" : "normal";
+      draw();
+    };
+    presets.append(b);
+  }
   let dragged;
   function control(text, symbol, fn) {
     const b = el("button", null, "icon");
@@ -75,6 +128,7 @@ export function layoutEditor(current, { el, fields, icon, select }) {
     rows.children[i].querySelector("input").focus();
   }
   function draw() {
+    miniature();
     rows.replaceChildren();
     for (const [i, key] of order.entries()) {
       const row = el("div"),
@@ -101,6 +155,7 @@ export function layoutEditor(current, { el, fields, icon, select }) {
       check.onchange = () => {
         if (check.checked) hidden.delete(key);
         else hidden.add(key);
+        miniature();
       };
       label.append(check, widgets[key]);
       row.append(
@@ -111,6 +166,18 @@ export function layoutEditor(current, { el, fields, icon, select }) {
       );
       row.children[2].disabled = !i;
       row.children[3].disabled = i === order.length - 1;
+      const size = el("button", wide.has(key) ? "Full" : "Auto", "pane-size");
+      size.type = "button";
+      size.setAttribute("aria-label", "Full width for " + widgets[key]);
+      size.setAttribute("aria-pressed", String(wide.has(key)));
+      size.onclick = () => {
+        if (wide.has(key)) wide.delete(key);
+        else wide.add(key);
+        size.textContent = wide.has(key) ? "Full" : "Auto";
+        size.setAttribute("aria-pressed", String(wide.has(key)));
+        miniature();
+      };
+      row.append(size);
       rows.append(row);
     }
   }
@@ -120,12 +187,21 @@ export function layoutEditor(current, { el, fields, icon, select }) {
   reset.onclick = () => {
     order.splice(0, order.length, ...defaults);
     hidden.clear();
+    wide.clear();
+    density.value = "normal";
     draw();
   };
   panel.append(rows, reset);
   fields.append(panel);
   return (form) => {
     if (hidden.size === order.length) throw Error("Keep at least one widget visible.");
-    return { order, hidden: [...hidden], palette: form.palette, scene: form.scene };
+    return {
+      order,
+      wide: [...wide],
+      compact: density.value === "tight",
+      hidden: [...hidden],
+      palette: form.palette,
+      scene: form.scene,
+    };
   };
 }

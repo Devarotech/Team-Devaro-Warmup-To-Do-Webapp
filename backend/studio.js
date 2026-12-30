@@ -121,12 +121,14 @@ export function studioRoutes(router, write) {
   );
   router.post(
     "/layout",
-    write(async (db, user, _, { order, hidden, palette, scene }) => {
+    write(async (db, user, _, { order, hidden, palette, scene, wide, compact }) => {
       const known = (values) =>
         Array.isArray(values) &&
         new Set(values).size === values.length &&
         values.every((x) => typeof x === "string" && Object.hasOwn(widgets, x));
       if (
+        (wide !== undefined && !known(wide)) ||
+        (compact !== undefined && typeof compact !== "boolean") ||
         !known(order) ||
         order.length !== Object.keys(widgets).length ||
         !known(hidden) ||
@@ -139,7 +141,7 @@ export function studioRoutes(router, write) {
         bad("Check the dashboard settings.");
       await db.query("UPDATE users SET studio_layout=$2 WHERE id=$1", [
         user,
-        { order, hidden, palette, scene },
+        { order, hidden, palette, scene, wide, compact },
       ]);
       return null;
     }),

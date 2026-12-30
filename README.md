@@ -1,4 +1,4 @@
-# Devaro Studio 4.0
+# Devaro Studio 5.0
 
 Studio combines a smart daily planner, private tasks, a calendar, habits and a synchronized focus timer. [Try the interactive walkthrough](https://devaro-studio.netlify.app/#studio-tour) with example tasks. This release runs on Netlify Functions and a dedicated Neon PostgreSQL database. Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) runs separately.
 
@@ -29,13 +29,25 @@ npm start
 
 Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo workspace** for sample data, or choose **Sign up** and save your recovery key. Each demo visit creates an isolated account. Its session ends after at most one day, and the next demo setup removes expired demo accounts. Use a regular preview account for work you want to keep. A preview account is separate from the ATF service.
 
-## New in Studio 4.0
+## What’s new in 5.0
+
+1. **Daily briefings** combine reflections, deadlines, the next calendar event and the longest opening in a 9 am to 6 pm local workday. Use the morning or evening tab to open a plan for today or tomorrow.
+2. **Recommended now** checks the time you have, scheduled tasks, meetings, priorities, stars and due dates. Select Another idea to cycle through tasks that fit. Suggestions are calculated on this device.
+3. **Energy** influences recommendations and the order within each deadline group in the planner. Set a task’s energy in its editor. Auto estimates low effort for at most 15 minutes and high effort for 45 minutes or more. Review a plan before applying it.
+4. **Insights → 28 days** compares two four-week periods, with an interactive daily activity calendar, on-time completions, per-list totals and a two-hour window with frequent completions. Deleted or reopened tasks no longer count as completions.
+5. **Personalize dashboard** offers Everyday, Planning and Deep work presets, compact spacing, a layout preview, full-width desktop widgets and new backgrounds.
+6. **Offline tasks** encrypts several personal lists under one passphrase and reads previous single-list copies. **Low data** slows background list checks to three minutes and board checks to one minute, makes weather manual, pauses calendar polling and reduces motion. Saves, reconnects and manual refreshes still run.
+7. **Account security** shows signed-in browsers and lets you revoke sessions or enable an authenticator. Verify your Studio password or saved recovery key and scan the QR code or enter the setup key manually. Store the eight backup codes privately. Two-step sign-in protects password, Google and reset flows. Without your authenticator or a backup code, a password reset alone cannot restore access. Remote sign-out ends server access. It cannot erase encrypted copies on other devices.
+
+For authenticator enrollment, generate one independent 32-byte secret with `openssl rand -hex 32` for each environment and store it privately as `STUDIO_TOTP_KEY`. Keep it stable, back it up securely and never put the key in a browser bundle, repository or a shared preview. Without this key, enrollment is unavailable. Existing protected accounts still need a second factor. Verification rejects reused time steps and pauses for five minutes after five bad codes. The browser tests generate their own temporary key.
+
+## Studio 4.0 connections
 
 Open the sidebar on a phone or use the workspace links on a computer.
 
 - **Shared boards** are separate from personal lists. Create one, open Members and send a code privately. Codes are single-use, expire after 24 hours and can be revoked. A new code replaces an old one. Members can create, assign, edit, check off and delete board tasks. A board supports 30 members and 200 tasks. It refreshes every 20 seconds when open. Concurrent writes are checked against the board version.
 - **Calendar sync** reads one Google iCal address or an unzipped .ics file (up to 2 MB and 400 upcoming blocks). Preview the next 30 days in local time, including repeats. Titles are optional. Resolve conflicts with existing task times before saving. Sync replaces only imported events. With a link, foreground refresh is optional every 15 minutes while the dashboard tab stays open. Reconnect after closing the tab. Use task options on a scheduled task to create a separate Google event, or add a Studio reminder subscription in Google Calendar. Changes to personal Google events are made in Google Calendar.
-- **Offline tasks** saves one selected list of task labels and completion states on this device. Choose a separate passphrase. The browser uses IndexedDB and Web Crypto with AES-GCM. Offline edits survive a reload. Reopen this screen and unlock it to sync. A conflict offers the online version or both versions. Back up changes before clearing storage, removing a copy or logging out. An offline copy can outlast the online session and requires the same Studio account for synchronization. The service worker caches the empty offline interface only.
+- **Offline tasks** saves selected lists of task labels and completion states on this device. Choose a separate passphrase. The browser uses IndexedDB and Web Crypto with AES-GCM. Offline edits survive a reload. Reopen this screen and unlock it to sync. A conflict offers the online version or both versions. Back up changes before clearing storage, removing a copy or logging out. An offline copy can outlast the online session and requires the same Studio account for synchronization. The service worker caches the empty offline interface only.
 - **Install Studio** explains installation on iOS, Android and desktop as a progressive web app. The microphone in **Ask Studio** uses your browser’s speech service where supported. Review the transcript before saving. Try “What is due today?” or “When do I have 45 minutes free tomorrow?” Schedule answers use local rules. Choose **Suggest steps** in the task editor for editable subtasks. Studio uses an already installed browser language model if available, with built-in templates otherwise. There is no subscription fee or required model key.
 
 ## Studio 3.0 tools
@@ -67,19 +79,19 @@ From **Overview**, try these tools on a phone or computer.
 
 ## Implementation and limits
 
-The interface uses HTML, CSS, SVG and JavaScript modules. A Node.js and Express API serves private data from PostgreSQL. Session cookies are HTTP-only and passwords are hashed with bcrypt. Events, notes and habits share the account revision and retry checks already used by task edits. The dashboard refreshes on focus and at intervals of up to 45 seconds. The timer’s active task, settings, paused time and running deadline sync through PostgreSQL. Other open devices update on refresh, on focus or at the next sync. The local light or dark switch, accent, city, temperature unit and profile photo stay on the current device. Event times follow local clock time. Changing time zones keeps the same wall-clock hour.
+The interface uses HTML, CSS, SVG and JavaScript modules. A Node.js and Express API serves private data from PostgreSQL. Session cookies are HTTP-only and passwords are hashed with bcrypt. Events, notes and habits share the account revision and retry checks already used by task edits. The dashboard refreshes on focus and at intervals of 45 seconds in standard mode. The timer’s active task, settings, paused time and running deadline sync through PostgreSQL. Other open devices update on refresh, on focus or at the next sync. The local light or dark switch, accent, city, temperature unit and profile photo stay on the current device. Event times follow local clock time. Changing time zones keeps the same wall-clock hour.
 
 The server retrieves forecasts and city matches from [Open-Meteo](https://open-meteo.com/), with a 15-minute cache. The weather panel is optional and needs internet access. Check provider terms before commercial use. Google and email reset links require a configured Netlify Identity project. Local password recovery uses the saved key. In-app reminders and calendar downloads work without an email provider. Task email reminders require a separate sender.
 
 ## Deploy Studio separately
 
-For upgrades, test the additive Studio 4.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
+For upgrades, test the additive Studio 5.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. After enabling authenticator enrollment, keep all production servers on a version that checks the second factor. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
 
 Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
 
 - **Netlify preview** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. The function runs PostgreSQL through PGlite and stores a private snapshot in this site's Netlify Blobs store. The regular PostgreSQL schema also initializes this mode. This small, low-traffic preview reads a versioned snapshot and conditionally replaces it on writes. A concurrent change can return HTTP 409. Refresh before retrying. Cold starts can take several seconds. Keep production credentials and private data out of preview builds. Use a dedicated managed database or a Railway volume before scaling. The function supports in-app and calendar reminders but has no continuous background push worker.
 - **Neon PostgreSQL and Netlify Functions** — Create a separate empty Neon project. Set `STUDIO_BACKEND=neon` and the private `STUDIO_DATABASE_URL` variable to its pooled PostgreSQL connection string in Netlify. Leave `STUDIO_API_ORIGIN` unset. Use the direct URL for schema setup, never in the browser. The server requires verified TLS and does not fall back to another app's database. For a fresh install, run `npm run db:init` with the new direct URL supplied as `DATABASE_URL`. For an existing preview, follow the transfer steps below instead.
-- **Railway API** — Use a dedicated service from the `devaro-studio-v4` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
+- **Railway API** — Use a dedicated service from the `devaro-studio-v5` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
 
 In the Studio Netlify dashboard, enable Identity with registration open, email confirmation required and Google added under external providers. With default Google credentials, the consent screen identifies Netlify Identity. Check `/api/auth/identity` for `googleEnabled` and `emailEnabled`. Disabled methods stay hidden. The first reset email may ask the user to confirm the address. The link can be used once within 15 minutes. A saved recovery key works even if Identity is unavailable.
 
@@ -98,6 +110,7 @@ npm test
 npx playwright install chromium
 npm run test:studio
 npm run test:connected
+npm run test:studio5
 npm run test:browser
 npm run test:netlify
 ```

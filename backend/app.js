@@ -56,7 +56,7 @@ export function createApp(
     res.set("Cache-Control", "no-store");
     try {
       await pool.query(
-        `SELECT (SELECT version FROM studio_boards LIMIT 0),pe.imported, t.subtasks, t.schedule, t.starred, t.estimate_minutes,t.time_block, (SELECT focus_session FROM users LIMIT 0), pe.checks, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
+        `SELECT (SELECT version FROM studio_boards LIMIT 0),(SELECT studio_security FROM users LIMIT 0), (SELECT device FROM sessions LIMIT 0), t.effort, pe.imported, t.subtasks, t.schedule, t.starred, t.estimate_minutes,t.time_block, (SELECT focus_session FROM users LIMIT 0), pe.checks, d.due_at, d.receipt_id, d.confirmed_at, d.retry_pending, p.accepted, c.titles
           FROM tasks t CROSS JOIN planner_entries pe CROSS JOIN reminder_deliveries d CROSS JOIN calendar_subscriptions c
           CROSS JOIN push_tests p LIMIT 0`,
       );

@@ -7,7 +7,7 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Studio 4.0 | Dashboard</title>
+    <title>Devaro Studio 5.0 | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="/assets/day.css" />
     <link rel="stylesheet" href="/assets/coach.css" />
     <link rel="stylesheet" href="/assets/connections.css" />
+    <link rel="stylesheet" href="/assets/studio5.css" />
   </head>
   <body>
     <a href="#greeting" class="skip">Skip to tasks</a>
@@ -41,7 +42,9 @@
         <nav id="connect-nav" aria-label="Studio connections">
           <button id="team-open"><i data-icon="team"></i>Shared boards</button>
           <button id="calendar-sync"><i data-icon="calendar-clock"></i>Calendar sync</button>
+          <button id="account-security"><i data-icon="lock-keyhole"></i>Account security</button>
           <button id="pocket-open"><i data-icon="cloud-off"></i>Offline tasks</button>
+          <button id="data-saver"><i data-icon="cloud-off"></i><span>Low data</span></button>
           <button id="install-open"><i data-icon="device"></i>Install Studio</button>
         </nav>
         <div class="list-head">
@@ -152,21 +155,36 @@
             <time id="clock"></time>
           </section>
           <section id="smart-day" aria-labelledby="next-task" hidden>
-            <div class="plan-symbol" aria-hidden="true" data-icon="calendar-check"></div>
-            <div class="plan-copy">
-              <div class="plan-caption">
-                <span id="next-label"></span><span id="next-progress"></span>
+            <div class="plan-top">
+              <div class="plan-symbol" aria-hidden="true" data-icon="calendar-check"></div>
+              <div class="plan-copy">
+                <div class="plan-caption">
+                  <span id="next-label"></span><span id="next-progress"></span>
+                </div>
+                <h2 id="next-task"></h2>
+                <p id="next-meta"></p>
               </div>
-              <h2 id="next-task"></h2>
-              <p id="next-meta"></p>
+              <div class="plan-actions">
+                <button id="plan-day">
+                  <i data-icon="calendar-clock"></i><span>Plan my day</span>
+                </button>
+                <button id="focus-now" hidden>
+                  <i data-icon="play"></i><span>Start focus</span>
+                </button>
+              </div>
             </div>
-            <div class="plan-actions">
-              <button id="plan-day">
-                <i data-icon="calendar-clock"></i><span>Plan my day</span>
-              </button>
-              <button id="focus-now" hidden>
-                <i data-icon="play"></i><span>Start focus</span>
-              </button>
+            <div id="day-controls" hidden>
+              <div class="energy-bar" role="group" aria-label="Current energy">
+                <span>Energy</span>
+                <button data-energy="auto" aria-pressed="true">Auto</button>
+                <button data-energy="low">Low</button>
+                <button data-energy="medium">Steady</button>
+                <button data-energy="high">High</button>
+              </div>
+              <label
+                >Time available<select id="time-budget" aria-label="Time available"></select
+              ></label>
+              <button id="next-choice">Another idea</button>
             </div>
           </section>
           <section id="coach" aria-label="Studio tools" hidden>

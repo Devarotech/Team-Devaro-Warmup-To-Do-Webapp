@@ -156,6 +156,8 @@ try {
   await click(p, "#pocket-open");
   await p.waitForSelector("#enter");
   const pass = randomUUID();
+  await p.locator("#extra-picks input:visible").first().check();
+  const firstId = await p.inputValue("#lists");
   await p.fill("#pass", pass);
   await click(p, "#enter");
   await p.waitForSelector("#status:text('Synced')");
@@ -176,6 +178,12 @@ try {
   await p.waitForSelector("#sync:enabled");
   await p.waitForSelector("#status:text('1 pending change')");
   await snap(p, "offline");
+  await p.selectOption("#active-list", { index: 1 });
+  await p.fill("#label", "Second encrypted list");
+  await click(p, "#add button");
+  await p.waitForSelector("#status:text('2 pending changes')");
+  await p.selectOption("#active-list", firstId);
+  await p.waitForSelector("#sync:enabled");
   await p.reload();
   await p.fill("#pass", pass);
   await click(p, "#enter");
@@ -188,6 +196,8 @@ try {
     .flatMap((l) => l.tasks)
     .filter((t) => t.label === "Offline brief");
   assert.equal(remote.length, 1);
+  const second = (await getLists()).lists.filter((l) => l.id !== firstId).flatMap((l) => l.tasks);
+  assert.equal(second.filter((t) => t.label === "Second encrypted list").length, 1);
   assert.equal(remote[0].done, true);
   assert.ok(
     await p.evaluate(async () => {

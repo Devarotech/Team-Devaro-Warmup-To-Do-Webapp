@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { rateLimit } from "express-rate-limit";
 import { credentials, RequestError, validPassword } from "./validation.js";
 import { transaction } from "./database.js";
+import { checked, factor } from "./security.js";
 import { issueSession, setSession } from "./session.js";
 
 export const createKey = () => randomBytes(18).toString("hex").match(/.{6}/g).join("-");
@@ -67,6 +68,16 @@ export function recoveryRoutes(router, pool, secure, hashPassword, send) {
     const hash = await hashPassword(password);
     const token = await transaction(pool, async (db) => {
       const {
+        rows: [locked],
+      } = await db.query(
+        "SELECT id,studio_security FROM users WHERE email=$1 AND (recovery_hash=$2 OR (mail_hash=$2 AND mail_expires>now())) FOR UPDATE",
+        [email, keyHash(code)],
+      );
+      if (!locked)
+        throw new RequestError(400, "The email or recovery key is incorrect or expired.");
+      const denial = await factor(db, locked, req.body.otp);
+      if (denial) return denial;
+      const {
         rows: [user],
       } = await db.query(
         `UPDATE users SET password_hash=$3,recovery_hash=$4,mail_hash=NULL,mail_expires=NULL,
@@ -77,9 +88,9 @@ export function recoveryRoutes(router, pool, secure, hashPassword, send) {
       if (!user) throw new RequestError(400, "The email or recovery key is incorrect or expired.");
       await db.query("DELETE FROM sessions WHERE user_id=$1", [user.id]);
       await db.query("DELETE FROM calendar_subscriptions WHERE user_id=$1", [user.id]);
-      return issueSession(db, user.id, req.sessionHash);
+      return issueSession(db, user.id, req.sessionHash, req);
     });
-    setSession(res, token, secure);
+    setSession(res, checked(token), secure);
     res.json({ email, recoveryCode });
   });
 }

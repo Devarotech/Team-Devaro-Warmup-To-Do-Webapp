@@ -21,6 +21,7 @@ function pick(value, choices, field) {
   if (!choices.includes(value)) throw new RequestError(400, "Choose a valid " + field + ".");
   return value;
 }
+const effort = (value) => (value === "auto" ? null : pick(value, ["low", "medium", "high"]));
 const priority = (value) => pick(value, ["high", "medium", "low"], "priority");
 const color = (value) =>
   pick(value, ["green", "blue", "purple", "orange", "rose", "teal"], "list color");
@@ -101,7 +102,7 @@ async function workspace(db, user) {
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, to_char(l.goal_date,'YYYY-MM-DD') AS "goalDate", count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
-        'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
+        'effort',t.effort,'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
         'starred',t.starred,'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
@@ -243,8 +244,8 @@ export function lists(pool) {
       const {
         rows: [saved],
       } = await db.query(
-        `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule,estimate_minutes)
-        SELECT id,$3,$4,$5,$6,$7,$8,$9 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
+        `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule,estimate_minutes,effort)
+        SELECT id,$3,$4,$5,$6,$7,$8,$9,$10 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
         [
           account,
           id,
@@ -255,6 +256,7 @@ export function lists(pool) {
           steps(b.subtasks) ?? "[]",
           schedule,
           estimate(b.estimate),
+          effort(b.effort),
         ],
       );
       if (!saved) throw unavailable();
@@ -337,6 +339,7 @@ export function lists(pool) {
           "done",
           "priority",
           "estimate",
+          "effort",
           "unschedule",
           "dueDate",
           "listId",
@@ -370,11 +373,12 @@ export function lists(pool) {
        description=coalesce($8,t.description),subtasks=coalesce($9::jsonb,t.subtasks),
        completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
        schedule=$10,starred=coalesce($11,t.starred),
+       effort=CASE WHEN $14 THEN $15 ELSE t.effort END,
        estimate_minutes=coalesce($12,t.estimate_minutes),
        time_block=CASE WHEN $4 OR $13 OR ($12::int IS NOT NULL AND $12<>coalesce(t.estimate_minutes,25))
           THEN NULL ELSE t.time_block END
        WHERE t.id=$2 AND ($7::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$7 AND dest.user_id=$1))
-       RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,t.estimate_minutes,to_char(t.due_date,'YYYY-MM-DD') AS due`,
+       RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,t.estimate_minutes,t.effort,to_char(t.due_date,'YYYY-MM-DD') AS due`,
         [
           account,
           id,
@@ -389,6 +393,8 @@ export function lists(pool) {
           b.starred ?? null,
           estimate(b.estimate),
           b.unschedule === true,
+          b.effort !== undefined,
+          effort(b.effort),
         ],
       );
       if (!saved) throw unavailable();

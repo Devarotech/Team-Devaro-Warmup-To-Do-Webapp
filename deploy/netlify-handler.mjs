@@ -24,7 +24,7 @@ async function reconnect(method) {
   });
 }
 const pages = { "/login": "index", "/dashboard": "dashboard" };
-const forwarded = ["x-account", "x-revision", "x-mutation", "if-none-match"];
+const forwarded = ["user-agent", "x-account", "x-revision", "x-mutation", "if-none-match"];
 const returned = [
   "content-type",
   "content-disposition",

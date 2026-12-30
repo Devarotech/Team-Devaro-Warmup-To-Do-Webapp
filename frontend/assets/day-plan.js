@@ -1,3 +1,5 @@
+import { recommend } from "./rhythm.js";
+import { energyChoices, effortOf } from "./plan.js";
 import { todayKey, dateLabel } from "./model.js";
 import { candidates, propose, minute, clock, nowMinutes } from "./plan.js";
 
@@ -7,6 +9,30 @@ const suggest = (t, day) =>
 export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }) {
   let day, tasks, entries, lists, revision;
   const { begin, fields, show, input, select, save } = edit;
+  let choice = 0,
+    energy = "auto",
+    owner;
+  const budget = $("#time-budget");
+  for (const n of [10, 15, 20, 25, 30, 45, 60, 90, 120, 180, 240, 480])
+    budget.add(new Option(n + " min", n));
+  budget.value = "60";
+  function adjust() {
+    choice = 0;
+    try {
+      sessionStorage.setItem("pace." + owner + day, JSON.stringify({ energy, time: budget.value }));
+    } catch {}
+    paint();
+  }
+  budget.onchange = adjust;
+  for (const b of document.querySelectorAll("[data-energy]"))
+    b.onclick = () => {
+      energy = b.dataset.energy;
+      adjust();
+    };
+  $("#next-choice").onclick = () => {
+    choice++;
+    paint();
+  };
   function guide() {
     begin("Set up your first day", "Create list and task", async (form) => {
       const result = await save("/get-started", "POST", {
@@ -91,9 +117,16 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       ],
       5,
     );
+    const mood = select("Energy for this plan", "planEnergy", energyChoices, energy);
+    fields.append(
+      el(
+        "p",
+        "Within the same deadline group, Studio puts matching tasks first. You can change a task’s energy in its editor.",
+      ),
+    );
     const range = el("div", null, "plan-range");
     range.append(from.parentElement, to.parentElement, gap.parentElement);
-    fields.append(range);
+    mood.parentElement.before(range);
     const heading = el("div", null, "pick-head");
     const choices = el("div", null, "plan-picks");
     const summary = el("p", null, "plan-summary");
@@ -159,7 +192,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
                 .join(" · "),
             ),
           );
-          label.append(check, title, el("small", t.estimate + " min"));
+          label.append(check, title, el("small", t.estimate + " min · " + effortOf(t)));
           return label;
         }),
       );
@@ -197,6 +230,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
         start: clock(start),
         end: to.value,
         gap: Number(gap.value),
+        energy: mood.value,
       });
       blocks = draft.blocks;
       const rows = blocks.map((b) => ({ ...b, title: byId.get(b.id).label }));
@@ -241,7 +275,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
     }
     date.onchange = chooseDay;
     choices.onchange = change;
-    from.onchange = to.onchange = gap.onchange = preview;
+    from.onchange = to.onchange = gap.onchange = mood.onchange = preview;
     chooseDay();
     show();
   }
@@ -255,41 +289,54 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
         t.block &&
         (t.block.day < day || (t.block.day === day && minute(t.block.end) <= nowMinutes())),
     );
-    const next =
+    const rec = recommend(open, entries, new Date(), energy, Number(budget.value));
+    const result = rec.options[choice % rec.options.length];
+    const next = result?.task;
+    const later =
       planned.find((t) => minute(t.block.end) > nowMinutes()) ||
-      missed[0] ||
-      candidates(open, day)[0] ||
+      candidates(open, day, energy)[0] ||
       open[0];
+    $("#day-controls").hidden = !open.length;
+    for (const b of document.querySelectorAll("[data-energy]"))
+      b.setAttribute("aria-pressed", String(b.dataset.energy === energy));
     const empty = !lists.length;
     const done = tasks.filter(
       (t) => t.done && t.completedAt && todayKey(new Date(t.completedAt)) === day,
     ).length;
     const focus = timer.linked();
-    const pick = focus || next;
+    const pick = focus || next || later;
+    $("#next-choice").hidden = rec.options.length < 2 || !!focus;
     $("#next-label").textContent = empty
       ? "Welcome to Studio"
       : focus
         ? "In focus"
         : next
-          ? "Up next"
-          : "Daily plan";
+          ? "Recommended now"
+          : later
+            ? "For later"
+            : "Daily plan";
     $("#next-task").textContent = empty
       ? "Let’s plan your first day"
       : pick?.label || "Your day is clear";
     $("#next-meta").textContent = empty
       ? "Create a list, add one task and choose a time."
-      : pick
-        ? [
-            pick.block
-              ? (pick.block.day === day ? "" : dateLabel(pick.block.day, day) + " ") +
-                pick.block.start +
-                " – " +
-                pick.block.end
-              : pick.estimate + " min",
-            pick.listName,
-            pick.priority + " priority",
-          ].join(" · ")
-        : "Add a task when you’re ready.";
+      : focus
+        ? focus.listName + " · Focus session"
+        : next
+          ? result.reason + " · " + next.listName
+          : !later
+            ? "Add a task when you’re ready."
+            : rec.busy
+              ? "Your calendar is busy until " + rec.busy.end + "."
+              : later.block?.day >= day
+                ? dateLabel(later.block.day, day) +
+                  " · " +
+                  later.block.start +
+                  " – " +
+                  later.block.end
+                : "Nothing fits this " + rec.minutes + " min window. Try a longer slot.";
+    if (!empty && open.length && !focus && next)
+      $("#next-task").setAttribute("aria-live", "polite");
     $("#next-progress").textContent = missed.length
       ? missed.length + " unfinished"
       : planned.length
@@ -307,12 +354,29 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
           ? "Replan my day"
           : "Plan my day";
     planBtn.onclick = empty ? guide : !open.length ? () => openTask(null, { dueDate: day }) : plan;
-    focusBtn.hidden = !pick;
-    focusBtn.querySelector("span").textContent = focus ? "Open focus" : "Start focus";
+    focusBtn.hidden = !pick || (!focus && !!rec.busy);
+    focusBtn.querySelector("span").textContent = focus
+      ? "Open focus"
+      : next
+        ? "Start focus"
+        : "Focus anyway";
     focusBtn.onclick = () => (focus ? timer.expand() : timer.start(pick));
     $("#smart-day").classList.toggle("has-missed", !!missed.length);
   }
   function update(data, items, key) {
+    if (owner !== data.accountId || day !== key) {
+      owner = data.accountId;
+      choice = 0;
+      energy = "auto";
+      budget.value = "60";
+      try {
+        const pref = JSON.parse(sessionStorage.getItem("pace." + owner + key));
+        if (pref) {
+          energy = pref.energy;
+          budget.value = pref.time;
+        }
+      } catch {}
+    }
     tasks = items;
     day = key;
     entries = data.planner;

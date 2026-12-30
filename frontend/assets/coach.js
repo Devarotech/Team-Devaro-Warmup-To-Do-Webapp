@@ -1,3 +1,4 @@
+import { dailyBrief, trends } from "./rhythm.js";
 import { answer, dictate } from "./assistant.js";
 import { todayKey, dateLabel } from "./model.js";
 import { clock, minute } from "./plan.js";
@@ -381,14 +382,15 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
     day.oninput = milestones.oninput = draw;
     finish();
   }
-  function insights(offset = 0, awards = false) {
+  function insights(offset = 0, awards = false, extended = false) {
     const stats = report(data, tasks, now(), offset);
     begin(awards ? "Achievements" : "Productivity insights", null, null);
     const tabs = el("div", null, "coach-tabs");
     for (const [name, fn, selected] of [
-      ["Last 7 days", () => insights(), !awards && !offset],
+      ["Last 7 days", () => insights(), !awards && !offset && !extended],
       ["Prior 7 days", () => insights(-1), !awards && !!offset],
       ["Badges", () => insights(0, true), awards],
+      ["28 days", () => insights(0, false, true), extended],
     ]) {
       const b = button(name, "", fn);
       b.setAttribute("aria-pressed", String(selected));
@@ -396,7 +398,88 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
     }
     fields.append(tabs);
     const metrics = el("div", null, "coach-stats");
-    if (awards) {
+    if (extended) {
+      const t = trends(data, tasks, now());
+      metrics.append(
+        metric("Done", t.done),
+        metric("Focus", duration(t.focus)),
+        metric("Active days", t.active + " / 28"),
+      );
+      const plot = el("div", null, "studio-plot"),
+        grid = el("div", null, "heatmap");
+      plot.append(
+        el("strong", "Activity · last 28 days"),
+        el("small", "Select a day for completions and focus time."),
+      );
+      const info = el("p", null, "heat-info");
+      info.setAttribute("role", "status");
+      for (const d of t.days) {
+        const caption =
+          short(d.key) +
+          " · " +
+          quantity(d.done, "task") +
+          " · " +
+          duration(Math.floor(d.focus / 60000)) +
+          " focused";
+        const b = button(
+          String(Number(d.key.slice(-2))),
+          "heat-" + Math.min(3, d.done || Number(d.focus > 0)),
+          () => {
+            for (const btn of grid.children) btn.setAttribute("aria-pressed", String(btn === b));
+            info.textContent = caption;
+          },
+        );
+        b.setAttribute("aria-label", caption);
+        b.title = caption;
+        grid.append(b);
+      }
+      grid.lastChild.click();
+      plot.append(grid, info);
+      fields.append(metrics, plot);
+      const delta = (a, b) =>
+        a === b ? "No change" : Math.abs(a - b) + (a > b ? " more" : " fewer");
+      head(
+        "Compared with the previous 28 days",
+        "chart",
+        delta(t.done, t.prior) +
+          " (" +
+          t.done +
+          " vs " +
+          t.prior +
+          " tasks). Focus time " +
+          duration(t.focus) +
+          " vs " +
+          duration(t.priorFocus) +
+          ".",
+      );
+      head(
+        "On-time delivery",
+        "calendar-check",
+        t.timed
+          ? t.punctual + " of " + t.timed + " dated tasks finished by their deadline."
+          : "Finish a task with a due date to track this measure.",
+      );
+      head(
+        "Your busiest window",
+        "clock-3",
+        t.peak
+          ? "Most completions came between " +
+              t.peak +
+              ". Consider reserving this time for your next priority."
+          : "Finish at least three tasks in this period to see a pattern.",
+      );
+      if (t.byList.length) fields.append(el("strong", "By list · completions and current backlog"));
+      for (const l of t.byList)
+        fields.append(
+          el("p", l.name + " · " + l.done + " done · " + l.late + " overdue", "breakdown"),
+        );
+      fields.append(
+        el(
+          "p",
+          "Based on tasks still in your lists and recorded focus sessions. An active day has at least one completed task.",
+        ),
+      );
+    } else if (awards) {
       metrics.append(
         metric("Current streak", quantity(stats.streak, "day")),
         metric("Longest streak", quantity(stats.record, "day")),
@@ -537,7 +620,47 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
         quantity(nextDay.length, "task") +
         " due tomorrow.";
     head(weekday(day) + ", " + short(day), morning ? "sun" : "moon", detail);
-    const pick = morning ? first : nextDay[0] || first;
+    const brief = dailyBrief(data, tasks, now(), morning);
+    const panel = el("div", null, "day-brief");
+    const name = data.displayName || data.email.split("@")[0].split(/[._+-]/)[0];
+    panel.append(
+      el("small", morning ? "TODAY · UNTIL 18:00" : "TOMORROW · 09:00 – 18:00"),
+      el(
+        "strong",
+        name +
+          ", " +
+          (brief.total
+            ? "you have " + duration(brief.total) + " free."
+            : "there’s no space left in this workday."),
+      ),
+    );
+    if (brief.best)
+      panel.append(el("p", "Longest opening · " + brief.best.start + " – " + brief.best.end));
+    if (brief.next)
+      panel.append(el("p", "Calendar · " + brief.next.start + " · " + brief.next.title));
+    if (brief.estimate)
+      panel.append(
+        el(
+          "p",
+          duration(brief.estimate) +
+            " of unscheduled work due. " +
+            (brief.estimate > brief.total
+              ? "Choose what can wait."
+              : "Check the plan before adding time blocks."),
+        ),
+      );
+    if (!morning && brief.win) panel.append(el("p", "Latest win · " + brief.win.label));
+    if (brief.previous)
+      panel.append(
+        el(
+          "p",
+          (morning ? "Last night’s reflection" : "Your morning priority") +
+            " · " +
+            brief.previous.note,
+        ),
+      );
+    fields.append(panel);
+    const pick = morning ? first : brief.due[0] || nextDay[0] || first;
     if (pick)
       fields.append(
         el("p", (morning ? "Suggested first task · " : "Consider for tomorrow · ") + pick.label),
@@ -557,6 +680,18 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
       entry?.note,
       morning ? "What matters most today?" : "What worked today?",
     );
+    const plan = action(morning ? "Plan today" : "Prepare tomorrow", "calendar-clock", () => {
+      if (note.value !== (entry?.note || "") && !confirm("Leave without saving your reflection?"))
+        return;
+      dialog.close();
+      $("#plan-day").click();
+      const dayField = fields.querySelector('[name="plan-day"]');
+      if (dayField) {
+        dayField.value = brief.day;
+        dayField.dispatchEvent(new Event("change"));
+      }
+    });
+    if (open.length) fields.append(plan);
     const history = el("details", null, "review-history");
     history.append(el("summary", "Past reflections"));
     for (const r of previous.filter((r) => r !== entry)) {

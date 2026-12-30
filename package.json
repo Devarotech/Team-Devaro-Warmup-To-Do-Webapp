@@ -1,8 +1,8 @@
 {
-  "name": "devaro-tasks",
-  "version": "3.0.0",
+  "name": "devaro-studio",
+  "version": "5.0.0",
   "private": true,
-  "description": "Team Devaro ATF warm-up in JavaScript, Express and PostgreSQL",
+  "description": "Devaro Studio productivity planner with private and shared workspaces",
   "type": "module",
   "engines": {
     "node": ">=22.13"
@@ -17,7 +17,8 @@
     "test:netlify": "npm run build:netlify && node --env-file-if-exists=.env qa/browser.js --netlify",
     "test:browser": "node --env-file-if-exists=.env qa/browser.js",
     "test:connected": "node --env-file-if-exists=.env qa/connected.js",
-    "test:studio": "node --env-file-if-exists=.env qa/studio.js"
+    "test:studio": "node --env-file-if-exists=.env qa/studio.js",
+    "test:studio5": "node --env-file-if-exists=.env qa/studio5.js"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.6.4",
@@ -29,7 +30,9 @@
     "express-rate-limit": "8.7.6",
     "helmet": "9.0.0",
     "ical.js": "^2.2.1",
+    "otpauth": "^9.6.0",
     "pg": "8.23.1",
+    "qrcode": "^1.5.4",
     "serverless-http": "4.0.0",
     "web-push": "3.6.7"
   },

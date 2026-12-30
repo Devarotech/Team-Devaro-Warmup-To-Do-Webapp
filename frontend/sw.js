@@ -1,6 +1,6 @@
 // Only the static, empty offline screen is cached. Account pages and API
 // responses never enter Cache Storage, even when the user opts into offline use.
-const cacheName = "studio-offline-v4-1";
+const cacheName = "studio-offline-v5-1";
 const shell = ["pocket.html", "pocket.js", "pocket.css", "vault.js", "api.js", "favicon.svg"].map(
   (x) => "/assets/" + x,
 );

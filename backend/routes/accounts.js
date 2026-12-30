@@ -6,12 +6,14 @@ import bcrypt from "bcrypt";
 import { randomBytes } from "node:crypto";
 import { transaction } from "../database.js";
 import { credentials, validPassword, RequestError, textField } from "../validation.js";
+import { checked, factor, securityRoutes } from "../security.js";
 import { issueSession, setSession } from "../session.js";
 
 export const hashPassword = (password) => bcrypt.hash(password, 12);
 
 export function accounts(pool, secure, send = emailSender(), identity) {
   const router = Router();
+  securityRoutes(router, pool, secure);
   recoveryRoutes(router, pool, secure, hashPassword, send);
   const limit = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -42,7 +44,7 @@ export function accounts(pool, secure, send = emailSender(), identity) {
       );
       if (!rows.length)
         throw new RequestError(409, "This email already has an account. Please sign in.");
-      return issueSession(db, rows[0].id, req.sessionHash);
+      return issueSession(db, rows[0].id, req.sessionHash, req);
     });
     setSession(res, token, secure);
     res.status(201).json({ email, recoveryCode });
@@ -59,13 +61,15 @@ export function accounts(pool, secure, send = emailSender(), identity) {
     }
     const token = await transaction(pool, async (db) => {
       const verified = await db.query(
-        "SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE",
+        "SELECT id,studio_security FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE",
         [user.id, user.password_hash],
       );
       if (!verified.rowCount) throw new RequestError(401, "Sign in again with your new password.");
-      return issueSession(db, user.id, req.sessionHash);
+      const denial = await factor(db, verified.rows[0], req.body.otp);
+      if (denial) return denial;
+      return issueSession(db, user.id, req.sessionHash, req);
     });
-    setSession(res, token, secure, req.body.remember !== false);
+    setSession(res, checked(token), secure, req.body.remember !== false);
     res.json({ email });
   });
 

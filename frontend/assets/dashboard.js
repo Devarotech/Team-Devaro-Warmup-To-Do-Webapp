@@ -1,3 +1,5 @@
+import { isLite, setLite } from "./lite.js";
+import { accountSecurity } from "./security.js";
 import { draftSteps } from "./assistant.js";
 import { connections } from "./connections.js";
 import { forgetOffline } from "./vault.js";
@@ -112,6 +114,23 @@ const studio = createStudio({
 });
 const sync = connect({ render, status, notice, restored });
 $("#retry").onclick = sync.retry;
+const liteButton = $("#data-saver");
+function labelLite() {
+  liteButton.setAttribute("aria-pressed", String(isLite()));
+  liteButton.querySelector("span").textContent = "Low data · " + (isLite() ? "On" : "Off");
+}
+labelLite();
+liteButton.onclick = () => {
+  setLite(!isLite());
+  labelLite();
+  drawer(false);
+  notice(
+    isLite()
+      ? "Low data on. Slower background checks, manual weather and calendar refresh."
+      : "Standard updates restored.",
+  );
+};
+accountSecurity({ get: () => data, el, begin, fields, dialog, input, show, notice });
 connections({
   get: () => data,
   el,
@@ -697,6 +716,17 @@ function openTask(task, draft) {
   estimate.required = true;
   estimate.min = "5";
   estimate.max = "480";
+  select(
+    "Energy needed",
+    "effort",
+    [
+      ["auto", "Estimate from duration"],
+      ["low", "Low · light task"],
+      ["medium", "Medium · steady work"],
+      ["high", "High · deep work"],
+    ],
+    item.effort || "auto",
+  );
   if (item.block) {
     const { start, end, day } = item.block;
     fields.append(

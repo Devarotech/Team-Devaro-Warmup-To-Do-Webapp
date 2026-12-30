@@ -1,3 +1,4 @@
+import { isLite } from "./lite.js";
 import { request } from "./api.js";
 import { dateLabel, todayKey } from "./model.js";
 
@@ -129,7 +130,10 @@ export function teams({ get, el, icon, edit, notice }) {
     progress.value = done;
     progress.setAttribute("aria-label", "Board progress");
     stats.append(progress);
-    const caption = el("p", "Updates every 20 seconds");
+    const caption = el(
+      "p",
+      isLite() ? "Low data · Updates every minute" : "Updates every 20 seconds",
+    );
     caption.id = "team-live";
     stats.append(caption);
     fields.append(
@@ -312,7 +316,9 @@ export function teams({ get, el, icon, edit, notice }) {
     );
     reveal();
   }
+  let poll = 0;
   setInterval(async () => {
+    if (isLite() && ++poll % 3 !== 0) return;
     if (refreshing || document.hidden || !dialog.open || !document.querySelector("#team-live"))
       return;
     const before = current;

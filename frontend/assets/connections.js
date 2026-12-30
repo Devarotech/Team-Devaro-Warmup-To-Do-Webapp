@@ -1,3 +1,4 @@
+import { isLite } from "./lite.js";
 import { request } from "./api.js";
 import { todayKey, dateLabel } from "./model.js";
 import { teams } from "./teams.js";
@@ -62,7 +63,8 @@ export function connections(options) {
   }
   async function refresh() {
     const link = live;
-    if (!link || refreshing || document.hidden || dialog.open || !navigator.onLine) return;
+    if (isLite() || !link || refreshing || document.hidden || dialog.open || !navigator.onLine)
+      return;
     refreshing = true;
     try {
       const events = await expand(await read(link.url), link.titles);
@@ -160,7 +162,9 @@ export function connections(options) {
       current.append(
         el(
           "strong",
-          imported().length + " busy blocks · " + (live ? "Auto-refresh on" : "Manual sync"),
+          imported().length +
+            " busy blocks · " +
+            (live ? (isLite() ? "Paused in low data mode" : "Auto-refresh on") : "Manual sync"),
         ),
       );
       if (live)
@@ -207,12 +211,9 @@ export function connections(options) {
       "private",
     );
     select(
-      "Link refresh",
+      isLite() ? "Manual refresh in low data mode" : "Link refresh",
       "refresh",
-      [
-        ["manual", "Once"],
-        ["auto", "Every 15 min in this open tab"],
-      ],
+      [["manual", "Once"], ...(isLite() ? [] : [["auto", "Every 15 min in this open tab"]])],
       "manual",
     );
     fields.append(
@@ -283,7 +284,7 @@ export function connections(options) {
     fields.append(
       el(
         "p",
-        "Install and offline access are separate. Choose Offline tasks to keep a private list on this device.",
+        "Install and offline access are separate. Choose Offline tasks to keep private lists on this device.",
       ),
       button("Set up offline tasks", "cloud-off", () => $("#pocket-open").click()),
     );

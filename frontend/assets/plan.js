@@ -8,7 +8,19 @@ export const nowMinutes = () => {
   return d.getHours() * 60 + d.getMinutes();
 };
 const rank = { high: 0, medium: 1, low: 2 };
-export function candidates(tasks, day) {
+export const effortOf = (t) =>
+  t.effort || ((t.estimate ?? 25) <= 15 ? "low" : (t.estimate ?? 25) >= 45 ? "high" : "medium");
+export const energyChoices = [
+  ["auto", "Balanced"],
+  ["low", "Low energy"],
+  ["medium", "Steady energy"],
+  ["high", "High energy"],
+];
+export function energyFit(task, energy) {
+  if (!energy || energy === "auto") return 0;
+  return 2 - Math.abs(rank[effortOf(task)] - rank[energy]);
+}
+export function candidates(tasks, day, energy) {
   const group = (t) =>
     t.block?.day === day
       ? 0
@@ -26,13 +38,14 @@ export function candidates(tasks, day) {
     .sort(
       (a, b) =>
         group(a) - group(b) ||
+        energyFit(b, energy) - energyFit(a, energy) ||
         rank[a.priority] - rank[b.priority] ||
         Number(b.starred) - Number(a.starred) ||
         (a.dueDate || "9999").localeCompare(b.dueDate || "9999") ||
         a.position - b.position,
     );
 }
-export function propose({ tasks, events, day, start, end, gap = 5 }) {
+export function propose({ tasks, events, day, start, end, gap = 5, energy }) {
   const first = minute(start),
     last = minute(end);
   const fixed = events
@@ -51,7 +64,7 @@ export function propose({ tasks, events, day, start, end, gap = 5 }) {
   const available = free.reduce((sum, [s, e]) => sum + e - s, 0);
   const blocks = [],
     waiting = [];
-  for (const t of candidates(tasks, day)) {
+  for (const t of candidates(tasks, day, energy)) {
     const minutes = t.estimate ?? 25;
     const slot = free.find(([s, e]) => s + minutes <= e);
     if (!slot) {
