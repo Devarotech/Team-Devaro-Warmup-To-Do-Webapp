@@ -63,9 +63,18 @@ export async function nextOccurrence(db, task, scheduled) {
   if (scheduled.anchorDay) next.anchorDay = scheduled.anchorDay;
   const steps = task.subtasks.map((step) => ({ ...step, done: false }));
   await db.query(
-    `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule)
-      VALUES($1,$2,$3,$4,$5,$6,$7)`,
-    [task.list_id, task.label, due, task.priority, task.description, JSON.stringify(steps), next],
+    `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule,estimate_minutes)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
+    [
+      task.list_id,
+      task.label,
+      due,
+      task.priority,
+      task.description,
+      JSON.stringify(steps),
+      next,
+      task.estimate_minutes,
+    ],
   );
 }
 

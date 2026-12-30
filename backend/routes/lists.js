@@ -1,4 +1,4 @@
-import { plannerRoutes } from "../planner.js";
+import { plannerRoutes, estimate } from "../planner.js";
 import { weatherRoutes } from "../weather.js";
 import { scheduleFor, nextOccurrence, reminderChange } from "../scheduling.js";
 import { Router } from "express";
@@ -87,7 +87,7 @@ async function workspace(db, user) {
     rows: [state],
   } = await db.query(
     `
-    SELECT u.revision,
+    SELECT u.revision, u.focus_session AS focus,
       (SELECT coalesce(json_agg(json_build_object('id',p.id,'title',p.title,'kind',p.kind,
         'day',p.day,'start',p.starts,'end',p.ends,'checks',p.checks) ORDER BY p.created_at,p.id),'[]')
         FROM planner_entries p WHERE p.user_id=u.id) AS planner,
@@ -98,6 +98,7 @@ async function workspace(db, user) {
     CROSS JOIN LATERAL (
       SELECT l.id, l.name, l.color, count(*) FILTER (WHERE NOT t.done)::int AS "openCount",
       coalesce(json_agg(json_build_object('id', t.id, 'label', t.label, 'done', t.done,
+        'estimate',coalesce(t.estimate_minutes,25),'block',t.time_block,
         'starred',t.starred,'schedule',t.schedule,'description',t.description,'subtasks',t.subtasks,'completedAt',t.completed_at,
         'priority', t.priority, 'dueDate', to_char(t.due_date,'YYYY-MM-DD'), 'position', t.position)
         ORDER BY t.position), '[]') AS tasks
@@ -105,7 +106,7 @@ async function workspace(db, user) {
     ) data WHERE u.id=$1 GROUP BY u.id`,
     [user.id],
   );
-  return { ...info(user), ...state };
+  return { ...info(user), ...state, serverNow: Date.now() };
 }
 
 export function lists(pool) {
@@ -147,7 +148,12 @@ export function lists(pool) {
         if (version !== undefined && version !== String(row.revision)) throw conflict();
         const changedId = await operation(db, user.id, req.params.id, req.body ?? {});
         await db.query(
-          "UPDATE users SET revision=revision+1,last_mutation=$2,last_changed_id=$3 WHERE id=$1",
+          `UPDATE users SET revision=revision+1,last_mutation=$2,last_changed_id=$3,
+            focus_session=CASE WHEN focus_session->>'taskId' IS NOT NULL AND NOT EXISTS(
+              SELECT 1 FROM tasks t JOIN lists l ON l.id=t.list_id
+              WHERE l.user_id=$1 AND t.id=(focus_session->>'taskId')::uuid AND NOT t.done
+            ) THEN focus_session || jsonb_build_object('taskId',null,'mode','focus','until',0,'left',(focus_session->>'focus')::int*60000)
+            ELSE focus_session END WHERE id=$1`,
           [user.id, key ?? null, changedId],
         );
         return { ...(await workspace(db, user)), changedId };
@@ -215,7 +221,7 @@ export function lists(pool) {
         ]);
       await db.query(
         `INSERT INTO tasks SELECT * FROM jsonb_populate_recordset(jsonb_populate_record(NULL::tasks,'{"starred":false}'),$1)`,
-        [JSON.stringify(snap.tasks)],
+        [JSON.stringify(snap.tasks.map((t) => ({ ...t, time_block: null })))],
       );
       return snap.deleted_list?.id ?? snap.tasks[0].id;
     }),
@@ -228,8 +234,8 @@ export function lists(pool) {
       const {
         rows: [saved],
       } = await db.query(
-        `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule)
-        SELECT id,$3,$4,$5,$6,$7,$8 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
+        `INSERT INTO tasks(list_id,label,due_date,priority,description,subtasks,schedule,estimate_minutes)
+        SELECT id,$3,$4,$5,$6,$7,$8,$9 FROM lists WHERE user_id=$1 AND id=$2 RETURNING id`,
         [
           account,
           id,
@@ -239,6 +245,7 @@ export function lists(pool) {
           description(b.description) ?? "",
           steps(b.subtasks) ?? "[]",
           schedule,
+          estimate(b.estimate),
         ],
       );
       if (!saved) throw unavailable();
@@ -320,6 +327,8 @@ export function lists(pool) {
           "label",
           "done",
           "priority",
+          "estimate",
+          "unschedule",
           "dueDate",
           "listId",
           "description",
@@ -331,6 +340,8 @@ export function lists(pool) {
         throw new RequestError(400, "Provide task details.");
       if (b.starred !== undefined && typeof b.starred !== "boolean")
         throw new RequestError(400, "Choose a valid star status.");
+      if (b.unschedule !== undefined && b.unschedule !== true)
+        throw new RequestError(400, "Choose a valid schedule action.");
       if (b.done !== undefined && typeof b.done !== "boolean")
         throw new RequestError(400, "Select a valid completion status.");
       if (b.listId !== undefined && (typeof b.listId !== "string" || !uuid.test(b.listId)))
@@ -349,9 +360,12 @@ export function lists(pool) {
        due_date=$5,priority=coalesce($6,t.priority),list_id=coalesce($7::uuid,t.list_id),
        description=coalesce($8,t.description),subtasks=coalesce($9::jsonb,t.subtasks),
        completed_at=CASE WHEN $4 AND NOT t.done THEN now() WHEN NOT $4 THEN NULL ELSE completed_at END,
-       schedule=$10,starred=coalesce($11,t.starred)
+       schedule=$10,starred=coalesce($11,t.starred),
+       estimate_minutes=coalesce($12,t.estimate_minutes),
+       time_block=CASE WHEN $4 OR $13 OR ($12::int IS NOT NULL AND $12<>coalesce(t.estimate_minutes,25))
+          THEN NULL ELSE t.time_block END
        WHERE t.id=$2 AND ($7::uuid IS NULL OR EXISTS(SELECT 1 FROM lists dest WHERE dest.id=$7 AND dest.user_id=$1))
-       RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,to_char(t.due_date,'YYYY-MM-DD') AS due`,
+       RETURNING t.id,t.list_id,t.label,t.priority,t.description,t.subtasks,t.estimate_minutes,to_char(t.due_date,'YYYY-MM-DD') AS due`,
         [
           account,
           id,
@@ -364,6 +378,8 @@ export function lists(pool) {
           steps(b.subtasks),
           done ? null : schedule,
           b.starred ?? null,
+          estimate(b.estimate),
+          b.unschedule === true,
         ],
       );
       if (!saved) throw unavailable();

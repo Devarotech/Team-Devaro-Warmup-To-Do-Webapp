@@ -11,21 +11,23 @@
   </picture>
   <div class="wrap intro">
     <div class="lead">
-      <a class="team-link" href="/demo"
-        >Team Devaro <span aria-hidden="true">·</span> Original ATF demo
-        <svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
+      <a class="team-link" href="#studio-tour"
+        >Devaro Studio 2.0 <svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
       ></a>
       <h1 id="promise">Small steps.<br /><em>Big progress.</em></h1>
-      <p>Plan your day with tasks, notes, habits and a focus timer in one private workspace.</p>
+      <p>
+        Turn your task list into a plan that fits your calendar. Start a focus session and replan
+        when life gets busy.
+      </p>
       <div class="cta">
         <a class="button" href="/login?signup=1"
           >Get started free<svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
         ></a>
-        <a class="tour" href="/demo"
+        <a class="tour" href="#studio-tour"
           ><svg aria-hidden="true" viewBox="0 0 32 32">
             <circle cx="16" cy="16" r="14.5" />
             <path d="M13 10.9v10.2l8-5.1Z" fill="currentColor" /></svg
-          >Watch demo</a
+          >Try the planner</a
         >
       </div>
     </div>
@@ -117,20 +119,20 @@
       <div class="feature-icon">
         <svg aria-hidden="true"><use href="/assets/icons.svg#calendar-check" /></svg>
       </div>
-      <h3>Plan the week ahead</h3>
+      <h3>Plan around your day</h3>
       <p>
-        See deadlines from all your lists on one calendar. Set a repeating task once and the next
-        one appears when you finish.
+        Set your available hours and review a schedule built around fixed events. Approve the times
+        you want.
       </p>
     </article>
     <article>
       <div class="feature-icon">
-        <svg aria-hidden="true"><use href="/assets/icons.svg#bell-ring" /></svg>
+        <svg aria-hidden="true"><use href="/assets/icons.svg#circle-play" /></svg>
       </div>
-      <h3>Get a timely reminder</h3>
+      <h3>Focus on one task</h3>
       <p>
-        Choose when to get a nudge. See it in the app, turn on browser alerts, or add reminders to
-        your calendar.
+        Start a timer from any open task. Pause on your phone, pick up on your laptop and check it
+        off when you’re done.
       </p>
     </article>
   </div>
@@ -146,10 +148,10 @@
         <summary>Do I need a Google account?</summary>
         <p>
           No. <a href="/login?signup=1">Create an account</a> with an email address and password, or
-          choose <a href="/login?google=1">Continue with Google</a>. You’ll see Netlify Identity on Google’s consent screen.
-          If you already have a Studio account with that email, enter your Studio password once to connect it.
-          Devaro uses your email and account identifier to sign you in. It can’t read your Gmail
-          messages.
+          choose <a href="/login?google=1">Continue with Google</a>. You’ll see Netlify Identity on
+          Google’s consent screen. If you already have a Studio account with that email, enter your
+          Studio password once to connect it. Devaro uses your email and account identifier to sign
+          you in. It can’t read your Gmail messages.
         </p>
       </details>
       <details>
@@ -185,3 +187,22 @@
     >Get started free<svg aria-hidden="true"><use href="/assets/icons.svg#arrow-right" /></svg
   ></a>
 </section>
+<dialog id="studio-tour" aria-labelledby="tour-heading">
+  <div class="row">
+    <strong>Devaro Studio 2.0</strong>
+    <button id="tour-close" aria-label="Close walkthrough">
+      <svg aria-hidden="true"><use href="/assets/icons.svg#x" /></svg>
+    </button>
+  </div>
+  <div aria-live="polite">
+    <p id="tour-count"></p>
+    <h2 id="tour-heading"></h2>
+    <p id="tour-text"></p>
+    <div id="tour-example"></div>
+  </div>
+  <div class="row">
+    <button id="tour-back">Back</button>
+    <button id="tour-next" class="button"></button>
+    <a id="tour-signup" class="button" href="/login?signup=1" hidden>Create account</a>
+  </div>
+</dialog>

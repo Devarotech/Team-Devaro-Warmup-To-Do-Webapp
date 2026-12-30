@@ -82,6 +82,12 @@ try {
   await click("#explore");
   await p.waitForSelector(".sky-summary");
   await audit();
+  if (process.env.QA_SHOTS) {
+    await p.screenshot({ path: "../v2desktop.png", fullPage: true });
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.screenshot({ path: "../v2mobile.png", fullPage: true });
+    await p.setViewportSize({ width: 1440, height: 900 });
+  }
   await click("#unit");
   assert.equal(await p.textContent(".sky-summary strong"), "75°");
   await click("#city");
@@ -134,9 +140,9 @@ try {
   await p.waitForSelector(".habit-line:last-child .habit-tick[aria-pressed=true]");
   await click("#timer-play");
   await click("#timer-reset");
-  assert.equal(await p.textContent("#time-left"), "17:00");
+  await p.locator("#time-left").filter({ hasText: "17:00" }).waitFor();
   await click("#timer-next");
-  assert.equal(await p.textContent("#time-left"), "05:00");
+  await p.locator("#time-left").filter({ hasText: "05:00" }).waitFor();
   await click("#play-song");
   await p.waitForFunction(() => document.querySelector("audio").currentTime > 0);
   await click("#next-track");

@@ -14,7 +14,7 @@
   <body>
     <header>
       <a class="brand" href="/?about=1"
-        ><img src="/assets/favicon.svg" width="46" height="46" alt="" />Devaro</a
+        ><img src="/assets/favicon.svg" width="46" height="46" alt="" />Devaro Studio</a
       >
       <button class="theme" type="button" aria-label="Switch theme">
         <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
@@ -121,6 +121,7 @@
               />
             </div>
           </div>
+          <p id="password-guide" hidden aria-live="polite"></p>
           <div class="options">
             <span id="password-hint" hidden>8+ characters</span>
             <label id="remember-row"
@@ -129,6 +130,14 @@
             <button type="button" id="forgot">Forgot password?</button>
           </div>
           <p role="status" id="status"></p>
+          <a
+            id="open-gmail"
+            href="https://mail.google.com/mail/u/0/#inbox"
+            target="_blank"
+            rel="noopener noreferrer"
+            hidden
+            >Open Gmail inbox ↗</a
+          >
           <p role="alert" id="error" class="error"></p>
           <button id="submit" class="primary wide">Sign in</button>
           <button type="button" id="other-recovery" hidden>Use a recovery key instead</button>

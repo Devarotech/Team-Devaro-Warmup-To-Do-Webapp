@@ -1,6 +1,7 @@
 import { todayKey, dateLabel } from "./model.js";
 import { initPlayer, initTimer } from "./focus.js";
 import { initWeather } from "./weather.js";
+import { dayPlan } from "./day-plan.js";
 
 const $ = (s) => document.querySelector(s);
 const fromDay = (key) => new Date(key + "T12:00:00");
@@ -23,6 +24,8 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     filter = "All",
     week = 0;
   let started = false,
+    timer,
+    planner,
     tasks = [],
     entries = [],
     lists = [];
@@ -128,6 +131,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   function calendar() {
     $("#mini-month").textContent = label(month, { month: "long", year: "numeric" });
     const marked = new Set([
+      ...tasks.filter((t) => !t.done && t.block).map((t) => t.block.day),
       ...tasks.filter((t) => !t.done).map((t) => t.dueDate),
       ...entries.filter((x) => x.kind === "event").map((x) => x.day),
     ]);
@@ -159,7 +163,11 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     $("#back-today").hidden = selected === today;
     const items = entries
       .filter((e) => e.kind === "event" && e.day === selected)
-      .concat(tasks.filter((t) => !t.done && t.dueDate === selected))
+      .concat(
+        tasks
+          .filter((t) => !t.done && (t.dueDate === selected || t.block?.day === selected))
+          .map((t) => (t.block?.day === selected ? { ...t, ...t.block } : t)),
+      )
       .sort((a, b) => (a.start || "99").localeCompare(b.start || "99"));
     fill(
       "#events",
@@ -239,7 +247,15 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
           dateLabel(t.dueDate, today),
           !t.done && t.dueDate && t.dueDate < today ? "past-due" : "",
         );
+        if (t.block) {
+          due.textContent = t.block.day === today ? t.block.start : dateLabel(t.block.day, today);
+          due.title = "Planned " + t.block.day + " at " + t.block.start;
+        }
         row.append(check, title, due, star);
+        if (!t.done)
+          row.append(
+            button("Focus on " + t.label, "row-focus", () => timer.start(t), "circle-play"),
+          );
         return row;
       }),
       tasks.length ? "No tasks in this view." : "Add a task to get started.",
@@ -362,7 +378,8 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   function render(data, items, key) {
     if (!started) {
       started = true;
-      initTimer(data.accountId, edit, notice);
+      timer = initTimer(data.accountId, edit, notice);
+      planner = dayPlan({ el, edit, notice, button, openTask, selectDay, timer });
       initPlayer(notice);
       initWeather(data.accountId, { el, icon, button, edit });
     }
@@ -374,6 +391,8 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     tasks = items;
     entries = data.planner || [];
     lists = data.lists;
+    timer.update(data, tasks);
+    planner.update(data, tasks, today);
     calendar();
     agenda();
     quickTasks();
@@ -383,15 +402,22 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   function calendarEvents(data, day) {
     const rows = (data.planner || [])
       .filter((e) => e.day === day && e.kind === "event")
+      .concat(
+        data.lists.flatMap((list) =>
+          list.tasks
+            .filter((t) => !t.done && t.block?.day === day)
+            .map((t) => ({ ...t, ...t.block, title: t.label, listId: list.id })),
+        ),
+      )
       .sort((a, b) => a.start.localeCompare(b.start));
     $("#calendar-events").replaceChildren(
       ...rows.map((e) => {
-        const b = button("", "slot", () => plannerForm("event", e));
+        const b = button("", "slot", () => (e.kind ? plannerForm("event", e) : openTask(e)));
         b.append(el("span", e.start + " – " + e.end), el("strong", e.title));
         return b;
       }),
     );
     $("#calendar-add").onclick = () => plannerForm("event", null, day);
   }
-  return { render, calendarEvents };
+  return { render, calendarEvents, startFocus: (t) => timer.start(t) };
 }

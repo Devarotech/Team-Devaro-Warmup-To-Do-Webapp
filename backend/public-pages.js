@@ -5,7 +5,7 @@ const pages = new Map([
     "/",
     [
       "home",
-      "Devaro Studio | A personal to-do list and daily planner",
+      "Devaro Studio 2.0 | Smart daily planner and focus timer",
       "Make lists, plan your week and get reminders with Devaro Studio, a private to-do list for your phone and computer.",
     ],
   ],
@@ -57,7 +57,7 @@ export async function publicPage(path, origin, verification) {
     verification: path === "/" ? ownershipTag(verification) : "",
     scripts:
       path === "/"
-        ? '<script src="/assets/identity-return.js"></script><script src="/assets/home.js" defer></script>'
+        ? '<script src="/assets/identity-return.js"></script><script type="module" src="/assets/home.js"></script>'
         : "",
   };
   return frame.replace(/\{\{(\w+)\}\}/g, (_, key) => parts[key]);

@@ -159,4 +159,11 @@ CREATE TABLE IF NOT EXISTS planner_entries (
 );
 CREATE INDEX IF NOT EXISTS planner_owner ON planner_entries(user_id,created_at);
 
+-- Studio 2.0. Nullable columns keep existing rows and undo snapshots compatible.
+ALTER TABLE tasks
+  ADD COLUMN IF NOT EXISTS estimate_minutes integer CHECK (estimate_minutes BETWEEN 5 AND 480),
+  ADD COLUMN IF NOT EXISTS time_block jsonb CHECK (jsonb_typeof(time_block) = 'object');
+ALTER TABLE users ADD COLUMN IF NOT EXISTS focus_session jsonb
+  CHECK (jsonb_typeof(focus_session) = 'object');
+
 COMMIT;

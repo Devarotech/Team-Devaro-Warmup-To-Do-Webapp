@@ -656,6 +656,28 @@ footer {
 #pass-title {
   display: block;
 }
+#password-guide {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 14px 2px 0;
+  text-align: left;
+}
+#password-guide.ready {
+  color: var(--link);
+}
+#open-gmail {
+  display: inline-block;
+  color: var(--link);
+  font-size: 14px;
+  font-weight: 650;
+  padding: 7px 8px 18px;
+}
+#status:not(:empty) {
+  background: var(--glass);
+  padding: 14px;
+  border: 1px solid var(--shine);
+  border-radius: 16px;
+}
 @media (max-width: 760px) and (max-height: 790px) {
   .tile {
     width: 76px;

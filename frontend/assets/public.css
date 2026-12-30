@@ -918,12 +918,127 @@ footer a:focus-visible {
 }
 
 /* Keep the ATF walkthrough and step-by-step scene in the new palette. */
-h1,h2{font-family:"DM Sans Variable",system-ui,sans-serif;font-weight:720}
-h1 em{font-weight:730;font-style:normal}
-.hero h1{font-size:clamp(54px,6.6vw,101px)}
-.summit{background:#a9cfff}
-.summit img{mix-blend-mode:luminosity;opacity:.8}
-.summit::after{background:linear-gradient(90deg,#f3f8ffed,#eef5ffc4 36%,transparent 69%)}
-.button{background:linear-gradient(153deg,#186ffa,#153cd6);box-shadow:inset 0 2px 3px #ffffff42,0 6px 14px #4c80ff33}
-.sample{box-shadow:inset 0 2px 4px white,0 16px 36px #4167b72b}
-@media(max-width:760px){.hero h1{font-size:clamp(40px,13vw,74px)}}
+h1,
+h2 {
+  font-family: "DM Sans Variable", system-ui, sans-serif;
+  font-weight: 720;
+}
+h1 em {
+  font-weight: 730;
+  font-style: normal;
+}
+.hero h1 {
+  font-size: clamp(54px, 6.6vw, 101px);
+}
+.summit {
+  background: #a9cfff;
+}
+.summit img {
+  mix-blend-mode: luminosity;
+  opacity: 0.8;
+}
+.summit::after {
+  background: linear-gradient(90deg, #f3f8ffed, #eef5ffc4 36%, transparent 69%);
+}
+.button {
+  background: linear-gradient(153deg, #186ffa, #153cd6);
+  box-shadow:
+    inset 0 2px 3px #ffffff42,
+    0 6px 14px #4c80ff33;
+}
+.sample {
+  box-shadow:
+    inset 0 2px 4px white,
+    0 16px 36px #4167b72b;
+}
+@media (max-width: 760px) {
+  .hero h1 {
+    font-size: clamp(40px, 13vw, 74px);
+  }
+}
+#studio-tour {
+  width: min(490px, 94vw);
+  border: 1px solid #fff;
+  background: linear-gradient(145deg, #fff, #eef5ff);
+  color: var(--pine);
+  border-radius: 28px;
+  padding: clamp(18px, 4vw, 30px);
+  max-height: 90svh;
+  box-shadow: 0 34px 90px #142d5844;
+}
+#studio-tour::backdrop {
+  background: #091c487d;
+  backdrop-filter: blur(5px);
+}
+#studio-tour h2 {
+  font-size: clamp(34px, 4vw, 42px);
+  margin: 8px 0 12px;
+}
+#studio-tour button {
+  cursor: pointer;
+  font: inherit;
+  border: none;
+  font-weight: 650;
+}
+#studio-tour [hidden] {
+  display: none;
+}
+#tour-close,
+#tour-back {
+  color: var(--action);
+  background: none;
+  padding: 8px;
+}
+#tour-back:disabled {
+  visibility: hidden;
+}
+#tour-count {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--action);
+  text-transform: uppercase;
+  margin-top: 14px;
+}
+#tour-example {
+  margin: 22px 0;
+  display: grid;
+  gap: 6px;
+}
+#tour-example > div {
+  padding: 16px;
+  border-radius: 14px;
+  background: #dfebff;
+  color: #113887;
+  display: flex;
+  justify-content: space-between;
+  gap: 6px 16px;
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+#tour-example .tour-fixed {
+  background: #e7e9f2;
+  color: #485a7b;
+}
+#tour-example .tour-done {
+  background: #dbf7ed;
+  color: #17573c;
+}
+#tour-example .tour-dial {
+  color: white;
+  background: linear-gradient(125deg, #234acd, #255be9);
+  align-items: center;
+  flex-direction: column;
+  padding: 30px;
+}
+.tour-dial span {
+  font-size: 50px;
+  font-weight: 650;
+}
+#studio-tour .row {
+  gap: 4px;
+}
+#studio-tour .button {
+  padding: 10px 18px;
+  text-decoration: none;
+}

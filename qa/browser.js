@@ -145,6 +145,17 @@ try {
   await checkArtwork("summit.webp");
   await audit();
   await click(".team-link");
+  await visible("#studio-tour");
+  await click("#tour-next");
+  assert.match(await p.innerText("#tour-example"), /11:45 – 11:55/);
+  await audit();
+  await click("#tour-next");
+  await click("#tour-next");
+  await click("#tour-next");
+  await visible("#tour-signup");
+  await click("#tour-close");
+  // The original video remains available at its legacy address.
+  await p.goto("/demo");
   await visible("video");
   assert.equal(new URL(p.url()).pathname, "/demo");
   assert.equal(await p.locator("video track[kind=captions]").count(), 1);
@@ -160,9 +171,11 @@ try {
   await p.fill("#email", "test-" + randomUUID() + "@gmail.com");
   await click("#submit");
   await p.locator("#status").filter({ hasText: "Updates and Spam" }).waitFor();
+  await visible("#open-gmail");
   assert.ok(await p.isDisabled("#submit"));
   await p.fill("#email", "other@example.test");
   assert.equal(await p.textContent("#status"), "");
+  assert.ok(await p.isHidden("#open-gmail"));
   assert.ok(await p.isEnabled("#submit"));
   assert.equal(links.length, 0);
   await click(".brand");
@@ -261,6 +274,37 @@ try {
   assert.ok(await p.isHidden("#password"));
   await click("#submit");
   await visible("#empty-action");
+  await click("#plan-day");
+  await p.fill('#fields [name="label"]', "My first step");
+  await save();
+  await p.locator("#next-task").filter({ hasText: "My first step" }).waitFor();
+  await p.setViewportSize({ width: 320, height: 680 });
+  await click("#plan-day");
+  await visible(".preview-task");
+  await audit();
+  assert.ok(
+    await p.evaluate(
+      () =>
+        document.querySelector("#dialog").scrollWidth <=
+        document.querySelector("#dialog").clientWidth,
+    ),
+  );
+  await click("#cancel");
+  await click("#plan-day");
+  await save();
+  await p.locator("#events").filter({ hasText: "My first step" }).waitFor();
+  await click("#focus-now");
+  await visible("#focus-room");
+  await audit();
+  await click("#room-play");
+  await p.locator("#room-status").filter({ hasText: "Paused" }).waitFor();
+  await p.reload();
+  await p.locator("#next-label").filter({ hasText: "In focus" }).waitFor();
+  await click("#focus-now");
+  await click("#finish-task");
+  await visible(".quick-row.finished");
+  await p.setViewportSize({ width: 1366, height: 840 });
+  console.log("Guided setup, plan preview, approval, focus and task completion passed");
   await click("#logout");
   await visible("#google");
   console.log("Google linking after a reset and returning without a password passed");
@@ -269,6 +313,9 @@ try {
   await p.fill("#displayName", "Amara");
   const signupEmail = randomUUID() + "@example.test";
   await p.fill("#email", signupEmail);
+  await p.fill("#password", "short");
+  await click("#submit");
+  await p.locator("#error").filter({ hasText: "at least 8" }).waitFor();
   await p.fill("#password", randomUUID());
   await click("#submit");
   await visible("#new-key");

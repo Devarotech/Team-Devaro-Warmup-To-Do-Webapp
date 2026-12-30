@@ -7,7 +7,7 @@
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
     <link rel="stylesheet" href="/assets/notifications.css" />
-    <title>Devaro Studio | Dashboard</title>
+    <title>Devaro Studio 2.0 | Dashboard</title>
     <script src="/assets/identity-return.js"></script>
     <script src="/assets/theme.js"></script>
     <link rel="icon" href="/assets/favicon.svg" />
@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/assets/v3.css" />
     <link rel="stylesheet" href="/assets/reminders.css" />
     <link rel="stylesheet" href="/assets/studio.css" />
+    <link rel="stylesheet" href="/assets/day.css" />
   </head>
   <body>
     <a href="#greeting" class="skip">Skip to tasks</a>
@@ -22,7 +23,8 @@
     <aside id="side" aria-label="Workspace">
       <div class="side-top">
         <a class="brand" href="/dashboard"
-          ><img src="/assets/favicon.svg" alt="" width="36" height="36" />Devaro</a
+          ><img src="/assets/favicon.svg" alt="" width="36" height="36" />Devaro
+          <small>Studio</small></a
         >
         <button
           class="icon mobile"
@@ -141,6 +143,24 @@
             </div>
             <time id="clock"></time>
           </section>
+          <section id="smart-day" aria-labelledby="next-task" hidden>
+            <div class="plan-symbol" aria-hidden="true" data-icon="calendar-check"></div>
+            <div class="plan-copy">
+              <div class="plan-caption">
+                <span id="next-label"></span><span id="next-progress"></span>
+              </div>
+              <h2 id="next-task"></h2>
+              <p id="next-meta"></p>
+            </div>
+            <div class="plan-actions">
+              <button id="plan-day">
+                <i data-icon="calendar-clock"></i><span>Plan my day</span>
+              </button>
+              <button id="focus-now" hidden>
+                <i data-icon="play"></i><span>Start focus</span>
+              </button>
+            </div>
+          </section>
           <div id="studio" hidden>
             <section class="pane mini-calendar" aria-labelledby="mini-month">
               <div class="pane-head">
@@ -205,11 +225,18 @@
                 <h2>Focus timer</h2>
                 <button
                   class="tool"
+                  aria-label="Open focus mode"
+                  id="expand-focus"
+                  data-icon="circle-play"
+                ></button>
+                <button
+                  class="tool"
                   id="timer-settings"
                   aria-label="Timer settings"
                   data-icon="sliders-horizontal"
                 ></button>
               </div>
+              <button id="pick-focus">Choose a task</button>
               <div class="dial">
                 <svg viewBox="0 0 200 200" aria-hidden="true">
                   <defs>
@@ -457,6 +484,44 @@
         <button data-target="timer" data-icon="clock-3" aria-label="Jump to timer"></button>
       </div>
     </main>
+    <dialog id="focus-room" aria-labelledby="focus-title">
+      <div class="dialog-head">
+        <span class="eyebrow">Focus mode</span>
+        <button
+          type="button"
+          class="icon"
+          id="exit-focus"
+          data-icon="x"
+          aria-label="Close focus mode"
+        ></button>
+      </div>
+      <h2 id="focus-title"></h2>
+      <p id="focus-context"></p>
+      <div class="focus-face">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="89" />
+          <circle id="room-progress" pathLength="100" cx="100" cy="100" r="89" />
+        </svg>
+        <div><time id="room-left" role="timer"></time><span id="room-phase"></span></div>
+      </div>
+      <div class="playback">
+        <button
+          class="tool"
+          id="room-reset"
+          data-icon="refresh-cw"
+          aria-label="Reset timer"
+        ></button>
+        <button
+          class="round-play"
+          id="room-play"
+          data-icon="play"
+          aria-label="Start timer"
+        ></button>
+        <button class="tool" id="room-next" data-icon="skip" aria-label="Switch to break"></button>
+      </div>
+      <p id="room-status" role="status"></p>
+      <button class="blue-btn" id="finish-task"><i data-icon="check"></i>Mark task done</button>
+    </dialog>
     <dialog id="alarm-center" aria-labelledby="alarm-heading">
       <div class="dialog-head">
         <h2 id="alarm-heading">Reminders</h2>

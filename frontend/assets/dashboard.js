@@ -102,6 +102,7 @@ const studio = createStudio({
     input,
     select,
     dialog,
+    persist: (...args) => sync.save(...args),
     save: (...args) => sync.save(...args, revision),
   },
 });
@@ -182,6 +183,7 @@ function render(state) {
     } catch {}
   }
   data = state;
+  data.clockOffset = data.serverNow ? data.serverNow - Date.now() : 0;
   showUndo(state.undo);
   preferences();
   if (!current() && !views.some((v) => v[0] === query.view)) query.view = "all";
@@ -284,6 +286,7 @@ function paint() {
   $("#calendar").hidden = query.view !== "calendar";
   const home = query.view === "overview";
   $("#studio").hidden = !home;
+  $("#smart-day").hidden = !home;
   $(".board").hidden = home;
   $(".welcome").hidden = query.view === "calendar";
   $("#metrics").hidden = home || query.view === "calendar";
@@ -614,6 +617,7 @@ function openTask(task, draft) {
   const preferred = data.lists.find((l) => l.id === item.listId) || current() || data.lists[0];
   begin(task ? "Edit task" : "New task", task ? "Save changes" : "Add task", async (form) => {
     form.dueDate = form.dueDate || null;
+    form.estimate = Number(form.estimate);
     if (!item.done) form.schedule = readSchedule();
     form.subtasks = [...fields.querySelectorAll(".step")].map((row) => ({
       label: row.querySelector("input[type=text]").value.trim(),
@@ -665,6 +669,22 @@ function openTask(task, draft) {
     item.priority || query.priority || "medium",
   );
   if (!item.done) dateShortcuts(dueInput);
+  const estimate = input("Estimated minutes", "estimate", item.estimate || 25, null, "number");
+  estimate.required = true;
+  estimate.min = "5";
+  estimate.max = "480";
+  if (item.block) {
+    const { start, end, day } = item.block;
+    fields.append(
+      el(
+        "p",
+        `Planned for ${dateLabel(day, today)}, ${start} – ${end}. Changing the estimate removes this time block.`,
+      ),
+    );
+    action("Remove time block", "calendar-clock", () =>
+      commit("/tasks/" + task.id, "PATCH", { unschedule: true }, "Time block removed", revision),
+    );
+  }
   const readSchedule = item.done ? null : scheduleFields(fields, item, today);
   taskFields(item);
   if (task) {
@@ -708,6 +728,11 @@ function options(task) {
   begin("Task options", null, null);
   fields.append(el("p", task.label));
   action("Edit task", "pencil", () => openTask(task));
+  if (!task.done)
+    action("Start focus", "circle-play", () => {
+      choose("overview");
+      studio.startFocus(task);
+    });
   action("Move up", "arrow-up", () => reorder(task.id, visible[index - 1].id), index === 0);
   action(
     "Move down",

@@ -79,9 +79,15 @@ function render(next, focus = true) {
   $("#description").textContent = description;
   document.title = "Devaro Studio | " + (next === "login" ? "Sign in" : title);
   error.textContent = status.textContent = $("#mail-status").textContent = "";
+  $("#open-gmail").hidden = true;
+  $("#password-guide").hidden = true;
   $("#remember-row").hidden = next !== "login";
   $("#password-hint").hidden = !signup;
-  if (signup) password.setAttribute("aria-describedby", "password-hint");
+  if (isNew)
+    password.setAttribute(
+      "aria-describedby",
+      signup ? "password-hint password-guide" : "password-guide",
+    );
   else password.removeAttribute("aria-describedby");
   alternatives();
   $("#name-field").hidden = $("#displayName").disabled = !signup;
@@ -249,18 +255,53 @@ function complete(result) {
 email.addEventListener("input", () => {
   if (mode === "send" && status.textContent) {
     clearTimeout(resendTimer);
+    $("#open-gmail").hidden = true;
     status.textContent = "";
     busy(false);
   }
 });
 
+function checkNewPassword() {
+  if (!["signup", "reset", "key"].includes(mode)) return "";
+  const value = password.value;
+  if (!value.trim() || [...value].length < 8)
+    return "Use at least 8 characters for your Studio password.";
+  if (new TextEncoder().encode(value).length > 72)
+    return "Shorten your password to 72 bytes or fewer. Some characters use several bytes.";
+  return "";
+}
+function passwordFeedback() {
+  const guide = $("#password-guide");
+  const problem = checkNewPassword();
+  const confirmation = $("#confirm");
+  const mismatch =
+    !confirmation.disabled && confirmation.value && password.value !== confirmation.value;
+  guide.hidden = !password.value || !["signup", "key", "reset"].includes(mode);
+  guide.textContent =
+    problem ||
+    (mismatch
+      ? "Passwords don’t match yet."
+      : confirmation.value
+        ? "Passwords match."
+        : "Password length looks good.");
+  guide.classList.toggle("ready", !problem && !mismatch);
+}
+password.addEventListener("input", passwordFeedback);
+$("#confirm").addEventListener("input", passwordFeedback);
+
 form.onsubmit = async (event) => {
   event.preventDefault();
   if (submit.disabled) return;
   error.textContent = status.textContent = "";
+  $("#open-gmail").hidden = true;
   if (!email.checkValidity()) {
     error.textContent = "Enter a valid email address.";
     email.focus();
+    return;
+  }
+  if (checkNewPassword()) {
+    error.textContent = checkNewPassword();
+    password.focus();
     return;
   }
   if (!$("#confirm").disabled && password.value !== $("#confirm").value) {
@@ -275,7 +316,9 @@ form.onsubmit = async (event) => {
       const result = await request("/auth/send-link", "POST", { email: address });
       busy(false);
       if (email.value.trim() !== address) return;
-      status.textContent = /@(gmail|googlemail)\.com$/i.test(address)
+      const gmail = /@(gmail|googlemail)\.com$/i.test(address);
+      $("#open-gmail").hidden = !gmail;
+      status.textContent = gmail
         ? "If this address is registered in Studio, check Gmail for a Netlify email. Open “Confirm your mail” or “Reset Password” within 15 minutes. Check Updates and Spam too."
         : result.message;
       const retryAt = Date.now() + 60000;
@@ -366,7 +409,11 @@ async function handleReturn() {
       const result = await request("/auth/google/preview", "POST", { access });
       email.value = result.email;
       render(result.link ? "link" : "google");
-      if (result.newAccount) submit.textContent = "Create account with Google";
+      if (result.newAccount) {
+        submit.textContent = "Create account with Google";
+        $("#description").textContent =
+          "Create a private Studio workspace with this Google account.";
+      }
     }
   } catch (err) {
     render(recovery || hash.has("confirmation_token") ? "send" : "login");

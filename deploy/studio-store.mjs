@@ -40,7 +40,9 @@ export function snapshotDatabase(store) {
         return null;
       });
       const next = new PGlite(template ? { loadDataDir: new Blob([template]) } : {});
-      if (!template) await next.exec(await readFile("database/schema.sql", "utf8"));
+      // Local preview builds may reuse an older empty template. Apply the same
+      // additive migrations before hydrating any saved rows.
+      await next.exec(await readFile("database/schema.sql", "utf8"));
       await next.waitReady;
       db = next;
     }

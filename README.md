@@ -1,6 +1,6 @@
-# Devaro Studio
+# Devaro Studio 2.0
 
-This development branch extends Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) with a daily planner. The ATF website and its walkthrough show the earlier version. Studio runs separately.
+Studio combines a smart daily planner, private tasks, a calendar, habits and a synchronized focus timer. [Try the interactive walkthrough](https://devaro-studio.netlify.app/#studio-tour) with example tasks. This release runs on Netlify Functions and a dedicated Neon PostgreSQL database. Team Devaro’s [ATF app](https://devaro-todo.netlify.app/) runs separately.
 
 [Open Studio](https://devaro-studio.netlify.app/login) · [Create a Studio account](https://devaro-studio.netlify.app/login?signup=1)
 
@@ -31,25 +31,34 @@ Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo work
 
 ## Daily planning
 
+1. Select **Get started** to create your first list and task in one step. A task takes 25 minutes by default. Edit the estimate to any whole number of minutes from 5 to 480.
+2. Choose **Plan my day**. Pick the date, available hours, break length and tasks. The planner considers existing blocks, overdue work, deadlines, priority and stars. It puts whole tasks into free intervals around calendar events. A shorter task can fill an earlier gap. Suggestions use local calendar time and run in JavaScript without an AI service.
+3. Review the suggested times and tasks that do not fit. **Apply plan** replaces that day’s task blocks together. Cancel leaves your calendar untouched. Fixed events and deadlines never move. **Replan my day** offers unfinished work again. Edit a task to remove its block. Changing the estimate, completing or deleting the task releases its block. Undo restores the deleted task without reserving time again.
+4. Select **Start focus** or the play icon on a task. A linked session starts with the shorter of the task estimate and the focus setting. You can pause, reset, switch to a break, or close the focus view without stopping the clock. **Mark task done** completes the task explicitly. Finishing a timer by itself leaves the task open.
+
+### Other tools
+
 - Select a date in **Overview** to see events and open tasks due that day. Use the plus button beside the schedule to block out time. **Calendar** shows the same events alongside task lists.
 - Click a task to edit it or the star to flag it. Open **All tasks** to reorder items, manage subtasks and reminders, or clear completed work.
 - Add a note or habit with the plus button. Click a title to change it. Select a habit’s daily circle to record a check. Week arrows show previous weeks.
-- Start a focus timer, change its length or switch to a break. The timer survives a reload in the same browser. Use the player for the original instrumental or rain track.
+- Use the player for the original instrumental or rain track. Set focus and break lengths from the timer settings.
 - Click the weather city to search or change location. Click the unit to switch between Celsius and Fahrenheit. The initial city is Lagos. No device location permission is requested.
 
 ## Implementation and limits
 
-The interface uses HTML, CSS, SVG and JavaScript modules. A Node.js and Express API serves private data from PostgreSQL. Session cookies are HTTP-only and passwords are hashed with bcrypt. Events, notes and habits share the account revision and retry checks already used by task edits. The dashboard refreshes on focus and at intervals of up to 45 seconds. Timers, theme, city, temperature unit and profile photo stay on the current device. Event times follow local clock time. Changing time zones keeps the same wall-clock hour.
+The interface uses HTML, CSS, SVG and JavaScript modules. A Node.js and Express API serves private data from PostgreSQL. Session cookies are HTTP-only and passwords are hashed with bcrypt. Events, notes and habits share the account revision and retry checks already used by task edits. The dashboard refreshes on focus and at intervals of up to 45 seconds. The timer’s active task, settings, paused time and running deadline sync through PostgreSQL. Other open devices update on refresh, on focus or at the next sync. Theme, city, temperature unit and profile photo stay on the current device. Event times follow local clock time. Changing time zones keeps the same wall-clock hour.
 
 The server retrieves forecasts and city matches from [Open-Meteo](https://open-meteo.com/), with a 15-minute cache. The weather panel is optional and needs internet access. Check provider terms before commercial use. Google and email reset links require a configured Netlify Identity project. Local password recovery uses the saved key. In-app reminders and calendar downloads work without an email provider. Task email reminders require a separate sender.
 
 ## Deploy Studio separately
 
+For upgrades, test the additive Studio 2.0 section in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The new columns are nullable and the previous Studio version can still read its original fields. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
+
 Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
 
 - **Netlify preview** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. The function runs PostgreSQL through PGlite and stores a private snapshot in this site's Netlify Blobs store. The regular PostgreSQL schema also initializes this mode. This small, low-traffic preview reads a versioned snapshot and conditionally replaces it on writes. A concurrent change can return HTTP 409. Refresh before retrying. Cold starts can take several seconds. Keep production credentials and private data out of preview builds. Use a dedicated managed database or a Railway volume before scaling. The function supports in-app and calendar reminders but has no continuous background push worker.
 - **Neon PostgreSQL and Netlify Functions** — Create a separate empty Neon project. Set `STUDIO_BACKEND=neon` and the private `STUDIO_DATABASE_URL` variable to its pooled PostgreSQL connection string in Netlify. Leave `STUDIO_API_ORIGIN` unset. Use the direct URL for schema setup, never in the browser. The server requires verified TLS and does not fall back to another app's database. For a fresh install, run `npm run db:init` with the new direct URL supplied as `DATABASE_URL`. For an existing preview, follow the transfer steps below instead.
-- **Railway API** — Use a dedicated service from the `devaro-studio` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
+- **Railway API** — Use a dedicated service from the `devaro-studio-v2` branch with a persistent volume mounted at `/var/lib/postgresql/data`, a single replica, port 8080, and a health check at `/healthz`. Set `NODE_ENV=production`, `APP_ORIGIN` to the service's own HTTPS origin and `NETLIFY_IDENTITY_ORIGIN` to the Studio site's origin. The Docker entry point initializes a private PostgreSQL server. On Netlify, unset `STUDIO_BACKEND` and set `STUDIO_API_ORIGIN` to the Railway origin. Redeploy after changing variables. Switching backends does not migrate Studio accounts automatically. Plan a private data migration before switching an active installation and update the privacy notice.
 
 In the Studio Netlify dashboard, enable Identity with registration open, email confirmation required and Google added under external providers. With default Google credentials, the consent screen identifies Netlify Identity. Check `/api/auth/identity` for `googleEnabled` and `emailEnabled`. Disabled methods stay hidden. The first reset email may ask the user to confirm the address. The link can be used once within 15 minutes. A saved recovery key works even if Identity is unavailable.
 

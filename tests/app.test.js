@@ -167,6 +167,8 @@ test("lists and task edits persist across devices with accurate open counts", as
   assert.ok(position > 0);
   assert.ok(Date.parse(completedAt));
   assert.deepEqual(savedTask, {
+    estimate: 25,
+    block: null,
     starred: false,
     schedule: null,
     description: "",
@@ -1129,4 +1131,64 @@ test("Planner entries and task stars follow the account and reject cross-account
   await other("PATCH", "/api/tasks/" + task.changedId, { starred: true }, 404);
   await me("PATCH", "/api/tasks/" + task.changedId, { starred: true });
   assert.equal((await elsewhere("GET", "/api/lists")).lists[0].tasks[0].starred, true);
+});
+
+test("Studio onboarding, plan approval, focus and completion persist across devices and stay private", async () => {
+  const first = browser(),
+    second = browser(),
+    other = browser(),
+    user = account(),
+    day = "2027-04-12";
+  await first("POST", "/api/auth/signup", user, 201);
+  await second("POST", "/api/auth/login", user);
+  await other("POST", "/api/auth/signup", account(), 201);
+  const setup = { name: "Studio", label: "Write outline", day, estimate: 25 };
+  await first("POST", "/api/get-started", { ...setup, estimate: 0 }, 400);
+  assert.equal((await first("GET", "/api/lists")).lists.length, 0);
+  const start = await first("POST", "/api/get-started", setup, 201);
+  const id = start.changedId,
+    path = "/api/tasks/" + id;
+  assert.equal(start.lists[0].tasks[0].starred, true);
+  await first("POST", "/api/get-started", setup, 409);
+  await first("PATCH", path, { estimate: 25.2 }, 400);
+  const busy = { title: "Class", day, start: "10:00", end: "11:00", kind: "event" };
+  const event = await first("POST", "/api/planner", busy, 201);
+  const slot = { id, start: "09:00", end: "09:25" };
+  const put = (who, blocks, status = 200, headers) =>
+    who("POST", "/api/day-plan", { day, blocks }, status, headers);
+  await put(first, [slot], 409, { "X-Revision": String(start.revision) });
+  await put(other, [slot], 409);
+  await put(first, [slot, slot], 400);
+  await put(first, [{ ...slot, end: "09:26" }], 409);
+  await put(first, [{ ...slot, start: "09:50", end: "10:15" }], 400);
+  assert.equal((await second("GET", "/api/lists")).lists[0].tasks[0].block, null);
+  const header = { "X-Revision": String(event.revision), "X-Mutation": randomUUID() };
+  const saved = await put(first, [slot], 200, header);
+  assert.equal((await put(first, [slot], 200, header)).revision, saved.revision);
+  await first("POST", "/api/planner", { ...busy, start: "09:20" }, 400);
+  await first("PATCH", "/api/planner/" + event.changedId, { ...busy, start: "09:20" }, 400);
+  await put(first, [{ ...slot, id: randomUUID() }], 409);
+  const reloaded = await second("GET", "/api/lists");
+  assert.deepEqual(reloaded.lists[0].tasks[0].block, { day, start: "09:00", end: "09:25" });
+  assert.equal(reloaded.planner.length, 1);
+  const timer = { mode: "focus", focus: 25, rest: 5, taskId: id, left: 1300000, running: true };
+  await other("POST", "/api/focus", timer, 404);
+  await first("POST", "/api/focus", { ...timer, left: 9999999 }, 400);
+  await first("POST", "/api/focus", timer);
+  const live = await second("GET", "/api/lists");
+  assert.equal(live.focus.taskId, id);
+  assert.ok(live.focus.until > live.serverNow);
+  assert.equal((await other("GET", "/api/lists")).focus, null);
+  await second("POST", "/api/focus", { ...timer, running: false, left: 60000 });
+  assert.equal((await first("GET", "/api/lists")).focus.left, 60000);
+  const finished = await first("PATCH", path, { done: true });
+  assert.equal(finished.focus.taskId, null);
+  assert.equal(finished.focus.until, 0);
+  assert.equal(finished.lists[0].tasks[0].block, null);
+  await put(first, [slot], 409);
+  await first("PATCH", path, { done: false });
+  await put(first, [slot]);
+  const moved = await first("PATCH", path, { estimate: 45 });
+  assert.equal(moved.lists[0].tasks[0].block, null);
+  assert.equal(moved.lists[0].tasks[0].dueDate, day);
 });
