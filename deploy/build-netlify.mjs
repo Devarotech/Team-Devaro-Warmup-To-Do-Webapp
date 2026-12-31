@@ -8,7 +8,12 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const out = join(root, "dist");
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "fonts", "files"), { recursive: true });
-await cp(join(root, "frontend", "assets"), join(out, "assets"), { recursive: true });
+const assets = join(root, "frontend", "assets");
+await cp(assets, join(out, "assets"), {
+  recursive: true,
+  // Local QA evidence is only for the owner's development preview.
+  filter: (file) => file !== join(assets, "workspace-review"),
+});
 // Keep the public entry point stable. Dynamic tools load their own chunks
 // only on demand, while dashboard bootstrap needs far fewer round trips.
 await build({

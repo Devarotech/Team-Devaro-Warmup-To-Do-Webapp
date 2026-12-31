@@ -10,3 +10,4 @@ coverage/
 pgdata/
 dist/
 database/studio-empty.tar.gz
+frontend/assets/workspace-review/
