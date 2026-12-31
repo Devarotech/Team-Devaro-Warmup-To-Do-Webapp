@@ -1,0 +1,39 @@
+Before
+cold false { ready: 3348, interaction: 552, bytes: 506594, requests: 53 }
+cold true { ready: 3720, interaction: 560, bytes: 506594, requests: 53 }
+863 {"add":[867,902],"tasks":[851,1107],"rows":[[956,1001],[1001,1046],[1046,1091]],"visible":0,"lists":[[618,650],[652,684]],"overflow":0}
+894 {"add":[867,902],"tasks":[851,1107],"rows":[[956,1001],[1001,1046],[1046,1091]],"visible":0,"lists":[[618,650],[652,684]],"overflow":0}
+1366 {"add":[856,891],"tasks":[835,1198],"rows":[[945,990],[990,1035],[1035,1080]],"visible":0,"lists":[[618,650],[652,684]],"overflow":0}
+1440 {"add":[861,896],"tasks":[840,1203],"rows":[[950,995],[995,1040],[1040,1085]],"visible":0,"lists":[[663,701],[703,740]],"overflow":0}
+768 {"add":[827,862],"tasks":[810,1068],"rows":[[916,961],[961,1006],[1006,1051]],"visible":2,"lists":[[728,768],[771,811]],"overflow":0}
+430 {"add":[870,912],"tasks":[680,955],"rows":[[787,837],[837,887],[887,937]],"visible":1,"lists":[[728,768],[771,811]],"overflow":0}
+390 {"add":[782,824],"tasks":[677,952],"rows":[[784,834],[834,884],[884,934]],"visible":0,"lists":[[728,768],[771,811]],"overflow":0}
+320 {"add":[658,700],"tasks":[673,936],"rows":[[772,822],[822,872],[872,922]],"visible":0,"lists":[[728,768],[771,811]],"overflow":0}
+
+After
+cold false { ready: 3904, interaction: 376, bytes: 408773, requests: 27 }
+cold true { ready: 3019, interaction: 649, bytes: 410178, requests: 28 }
+863 {"add":[9,52],"tasks":[161,676],"rows":[[385,476],[476,566],[566,656]],"visible":2,"lists":[[345,378],[378,411]],"overflow":0}
+894 {"add":[9,52],"tasks":[161,676],"rows":[[385,476],[476,566],[566,656]],"visible":1,"lists":[[345,378],[378,411]],"overflow":0}
+1366 {"add":[17,60],"tasks":[237,631],"rows":[[407,475],[475,543],[543,611]],"visible":3,"lists":[[466,507],[510,551]],"overflow":0}
+1440 {"add":[17,60],"tasks":[240,634],"rows":[[410,478],[478,546],[546,614]],"visible":3,"lists":[[466,507],[510,551]],"overflow":0}
+768 {"add":[17,60],"tasks":[225,743],"rows":[[452,543],[543,633],[633,723]],"visible":3,"lists":[[468,509],[512,553]],"overflow":0}
+430 {"add":[872,926],"tasks":[220,840],"rows":[[476,592],[592,709],[709,824]],"visible":3,"lists":[[468,509],[512,553]],"overflow":0}
+390 {"add":[784,838],"tasks":[217,838],"rows":[[473,590],[590,706],[706,822]],"visible":2,"lists":[[468,509],[512,553]],"overflow":0}
+320 {"add":[660,714],"tasks":[217,883],"rows":[[518,635],[635,751],[751,867]],"visible":1,"lists":[[468,509],[512,553]],"overflow":0}
+
+Baseline timing runs
+cold false { ready: 4403, interaction: 737, bytes: 506594, requests: 53 }
+cold true { ready: 3801, interaction: 808, bytes: 505189, requests: 52 }
+cold false { ready: 3405, interaction: 876, bytes: 505189, requests: 52 }
+cold true { ready: 3196, interaction: 532, bytes: 518993, requests: 54 }
+cold false { ready: 6552, interaction: 770, bytes: 507457, requests: 53 }
+cold true { ready: 4790, interaction: 1220, bytes: 505189, requests: 52 }
+
+Revision timing runs
+cold false { ready: 2837, interaction: 374, bytes: 410178, requests: 28 }
+cold true { ready: 3045, interaction: 747, bytes: 411042, requests: 28 }
+cold false { ready: 3968, interaction: 753, bytes: 410178, requests: 28 }
+cold true { ready: 2218, interaction: 226, bytes: 422577, requests: 29 }
+cold false { ready: 3904, interaction: 376, bytes: 408773, requests: 27 }
+cold true { ready: 3019, interaction: 649, bytes: 410178, requests: 28 }

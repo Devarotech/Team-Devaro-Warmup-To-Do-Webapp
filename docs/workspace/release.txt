@@ -1,0 +1,27 @@
+GET /dashboard 302 0
+POST /api/studio/week 401 33
+GET /api/auth/identity 200 87
+Google enabled true Email enabled true
+GET / 200 12166
+GET /login 200 8003
+GET /api/lists 401 33
+GET /assets/workspace.js 200 17684
+GET /assets/workspace.css 200 29531
+GET /assets/task-editor.js 200 6689
+GET /assets/dates.js 200 2100
+GET /assets/studio.js 200 17333
+GET /assets/day-plan.js 200 16053
+GET /assets/six.js 200 24354
+GET /assets/six-model.js 200 5600
+GET /assets/dashboard.js 200 160830
+GET /assets/studio6.css 200 9994
+GET /assets/scenery.js 200 10245
+GET /assets/ambient-forest.mp3 200 407083
+GET /assets/ambient-city.mp3 200 407083
+GET /assets/ambient-sea.mp3 200 407083
+GET /healthz 200 14
+Studio release verified https://devaro-studio.netlify.app
+Planner tour passed 320
+Planner tour passed 390
+Planner tour passed 1366
+Activated service worker and served only the empty offline screen on a disconnected device.

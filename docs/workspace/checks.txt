@@ -1,0 +1,155 @@
+Server and model
+✔ Railway keeps sign-up limits separate for clients behind its proxy (1996.991884ms)
+✔ signed-out visitors return to the login page and cannot read or save lists (158.205733ms)
+✔ registration validates fields and detects duplicate addresses regardless of case (2839.648887ms)
+✔ lists and task edits persist across devices with accurate open counts (2023.945978ms)
+✔ invalid list names, task text and completion values leave existing data intact (760.240558ms)
+✔ each account can only view and change its own lists and tasks (2066.731572ms)
+✔ logout revokes only the current session and expired sessions require login (2339.577612ms)
+✔ Due dates use calendar days, priorities persist and tasks can move between lists (758.476392ms)
+✔ Reorder and clear are scoped, atomic and preserve unselected tasks (3923.265743ms)
+✔ retrying an interrupted write is safe and stale clients detect conflicts (2401.676074ms)
+✔ Account recovery consumes the key, rotates it and ends earlier sessions (10925.892443ms)
+✔ Configured email codes expire and can only be used once (5015.077929ms)
+✔ Undo restores complete records for task, list and bulk deletion with ownership and expiry (2448.747316ms)
+✔ Walkthrough and English captions are public and video requests support seeking (47.196843ms)
+✔ Completing a series is atomic, retry-safe and preserves monthly anchors and reminder settings (3185.195732ms)
+✔ Reminders persist across devices, edits and undo, and stay isolated by account (2448.209004ms)
+✔ Invalid schedules never change saved tasks or accept client delivery state (1751.172388ms)
+✔ Push opt-in is session scoped, rejects unknown services and uses a persistent public key (2723.040556ms)
+✔ Delivery verifies the signed-in address, honors snoozes and prevents duplicates across restarts (2677.245289ms)
+✔ Resend and SendGrid accept the correct reminder envelope without a real email (3.900327ms)
+✔ Calendar subscription updates across edits, dismissal and completion without disclosing account data (2352.020407ms)
+✔ Calendar titles require fresh consent and a lost or reset link cannot regain access (1406.962134ms)
+✔ Only the signed-in browser can confirm its latest push test, once (1733.716316ms)
+✔ Late browser confirmation prevents duplicate retries and history reflects cancelled or failed attempts (1236.919765ms)
+✔ Google sign-up verifies the provider, binds its id and rejects a replay (1872.421161ms)
+✔ Google cannot claim an existing local account with a matching email (3653.496035ms)
+✔ Failed recovery delivery permits retry and never leaves an active reset request (3271.317643ms)
+✔ Email reset proofs expire, cannot be replayed and preserve lists while revoking sessions (8369.411696ms)
+✔ Planner entries and task stars follow the account and reject cross-account writes (3123.443138ms)
+✔ Studio onboarding, plan approval, focus and completion persist across devices and stay private (3078.011817ms)
+✔ Studio 3 goals, capture, replanning and personal settings are atomic and private (2636.72107ms)
+✔ Studio 3 counts elapsed focus once, excluding breaks (666.817722ms)
+✔ One-use board codes, membership, assignments, stale edits, removal and revocation (2217.451908ms)
+✔ Imported busy times block scheduling and sync cannot replace personal or other users' events (1305.74717ms)
+✔ sessions, enrollment, login and recovery require independent single-use second factors (7318.340838ms)
+✔ An existing Google account must also satisfy two-step sign-in (475.836645ms)
+✔ Studio 6 shares stages, enforces private reservations and safely rolls back a rescue (2176.694654ms)
+✔ Studio 6 goal progress, check-ins, mode and focus notes are account scoped (1159.935555ms)
+✔ Planner stores original event instants privately, rejects DST gaps and cleans up deleted events (1432.322535ms)
+✔ Undo restores original times once, keeps deadlines and rejects later schedule changes (834.970427ms)
+✔ Calendar uses the future alert time, honors snooze, and omits private task details (5.130174ms)
+✔ Calendar skips past, completed, dismissed and unscheduled tasks and never broadens an expired selection (0.967174ms)
+✔ Calendar escapes reserved text and folds long UTF-8 lines without adding extra events (1.175555ms)
+✔ Only direct Google iCal URLs are accepted (2.362442ms)
+✔ Availability and focus answers respect events and open tasks (3.183302ms)
+✔ Assistant uses an installed local model or a checklist without downloading (2.768724ms)
+✔ Older preview databases upgrade without losing personal events (0.427603ms)
+✔ Planner ranks deadlines, fills gaps around overlapping events and leaves long tasks open (28.631235ms)
+✔ Replanning picks up unfinished tasks but does not take a future reservation or completed task (1.283348ms)
+✔ Google requires a confirmed Google profile from this exact Identity project (91.046709ms)
+✔ Netlify verifies the emailed token server-side and derives the address from the returned session (4.605901ms)
+✔ A first-time email sends verification, a registered account gets recovery (2.501133ms)
+✔ A first-time Netlify confirmation can open a Studio password reset (2.455847ms)
+✔ Only advertise the sign-in and recovery methods enabled on Studio (3.586879ms)
+✔ A temporary provider outage does not hide Google or email for the next request (0.961914ms)
+✔ Assistant separates a deadline reminder from work on a different day (11.945791ms)
+✔ Replanning keeps future blocks, active focus and meetings fixed and proposes only free time (25.720173ms)
+✔ Reports group local dates, split focus at midnight and respect streaks, pauses and empty weeks (2.142389ms)
+✔ Calendar days and tomorrow stay correct at a year boundary (47.6259ms)
+✔ Search combines list, date, completion and priority filters (7.125778ms)
+✔ Studio's Netlify function passes session cookies and waits for recovery even without waitUntil (4478.671129ms)
+✔ Netlify serves sign-in privately and checks a session before serving the dashboard (236.384858ms)
+✔ The Netlify function checks the browser origin before relaying JSON changes (11.374719ms)
+✔ Netlify preserves revision checks and only forwards the app cookie to the fixed backend (6.426266ms)
+✔ Calendar requests keep their private query and never forward a browser session (1.190864ms)
+✔ Unexpected redirects and outages return a retryable error without backend details (60.786057ms)
+✔ Public pages work without Railway, even for signed-in users reading policies (157.065173ms)
+✔ Verification cannot be supplied via query parameters or HTML injection (6.221843ms)
+✔ Expired cookies resolve to the public home with either API version (7.656103ms)
+✔ Energy changes the proposed order without hiding deadlines or changing inputs (31.02294ms)
+✔ Next task respects available minutes, meetings, future blocks and active time (0.604203ms)
+✔ Briefings merge busy windows, carry a reflection forward and separate tomorrow (4.164793ms)
+✔ Analytics compare two independent 28-day windows and split focus across midnight (5.573666ms)
+✔ Repeats preserve the intended calendar day across weekends, leap years and short months (6.158574ms)
+✔ Reminder groups honor dismissal, completion and the exact snooze boundary (6.015225ms)
+✔ Studio's embedded Postgres survives a cold start and fails closed on write contention (22124.666844ms)
+✔ Studio Neon mode requires a pooled Neon host and forces verified TLS (23.388127ms)
+✔ Daily rescue respects fixed work, calendar, priorities, buffer, midnight and split breaks (38.654147ms)
+✔ Lock-screen notifications hide private task text, including malformed pushes (4.745232ms)
+✔ A click reuses the dashboard or opens the reminder panel in a new tab (4.077039ms)
+✔ A push receipt follows successful notification handling without exposing private data (8.03333ms)
+✔ Lagos midnight, year rollover, reminders and plan-relative dates (99.73674ms)
+✔ Missing and repeated local times match PostgreSQL reminder policy (4.288936ms)
+✔ List, due, priority, completion and text filters intersect (14.744401ms)
+ℹ tests 84
+ℹ suites 0
+ℹ pass 84
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 102919.637584
+
+Browser
+Retry after discovery failure, signup recovery and Google callback errors passed
+Public pages, sample tasks, mobile navigation and signup passed
+Google sign-up, email reset and fragment cleanup passed
+Guided setup, plan preview, approval, focus and task completion passed
+Google linking after a reset and returning without a password passed
+Sign-up, lists, dates, priority, search and filters passed
+Drag, keyboard order, persistence, edit and clear passed
+Calendar, task details, undo, preferences and accessibility passed
+Browser confirmations for test and scheduled alerts passed
+Worker registration, push controls and verified email opt-in passed
+Mobile calendar downloads and privacy reset passed
+Calendar subscription, link privacy, mobile layout, copy and revocation passed
+Repeat preview, reminders, snooze, dismissal, restore and mobile scheduling passed
+Reconnect, theme, phone layout, confirmations and logout passed
+
+Netlify
+Retry after discovery failure, signup recovery and Google callback errors passed
+Public pages, sample tasks, mobile navigation and signup passed
+Google sign-up, email reset and fragment cleanup passed
+Guided setup, plan preview, approval, focus and task completion passed
+Google linking after a reset and returning without a password passed
+Sign-up, lists, dates, priority, search and filters passed
+Drag, keyboard order, persistence, edit and clear passed
+Calendar, task details, undo, preferences and accessibility passed
+Browser confirmations for test and scheduled alerts passed
+Worker registration, push controls and verified email opt-in passed
+Mobile calendar downloads and privacy reset passed
+Calendar subscription, link privacy, mobile layout, copy and revocation passed
+Repeat preview, reminders, snooze, dismissal, restore and mobile scheduling passed
+Reconnect, theme, phone layout, confirmations and logout passed
+
+Studio
+Dashboard, schedules, forecasts, notes, habits, tasks, timer, audio and reload passed.
+Assistant, goals, reports, badges, reviews, layout sync and missed task recovery passed.
+Responsive layouts, sign-out, private demo accounts and accessibility passed.
+
+Accounts and calendar
+Two account board invitation, assignment and completion passed.
+Simulated speech transcript, schedule answer and installation guide passed.
+Calendar recurrence, privacy, timezone and sync passed.
+Offline opt-in, wrong key, cold launch, encrypted edits, reconnect, sync and sign-out passed.
+
+Security and layouts
+Briefings, energy, task ranking, low-data weather, saved layout, and 28-day analytics passed.
+Two-step setup, QR, backup codes and new login on a mobile viewport passed.
+
+Workspace tools
+Studio 6 workspace, board, matrix, schedule, rescue, goals, search, scenery and focus notes passed.
+
+UX regressions
+Skip link, dirty dismissal, draft recovery, valid reminder alternative and 7-day rollover passed
+Planner labels, budget, disabled invalid range, named overflow, extend, cancel, double apply and undo passed
+Search, all five presentations, filter restoration, Back and reload passed
+Whitespace, rejected save, reload draft, repeated Enter and offline retry passed
+A real second login changed the same record. Both versions were visible and the newer edit survived.
+Light/dark, 8 audit sizes, half-size layout, landscape, keyboard-height simulation and agenda passed
+Lagos midnight refresh on resume passed
+Move a deadline into January, reload, complete, reopen and list totals passed
+183 records, long unbroken titles, last row access, no page exceptions passed
+Denied permission and a simulated push handled by the worker with the app tab closed passed
