@@ -204,6 +204,8 @@ try {
   await snap("phone-focus");
   assert.ok(await p.locator("#focus-room").evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
   await click("#exit-focus");
+  assert.equal(await p.isVisible("#finder"), false);
+  assert.equal(await p.getAttribute("#search", "aria-expanded"), "false");
   await tab("kanban");
   await click(".sx-card button[aria-label^='Focus on']");
   await wait("#focus-room[open]");

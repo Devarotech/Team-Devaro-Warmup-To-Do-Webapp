@@ -85,8 +85,8 @@ try {
     await r.fulfill({ response, json });
   });
   await p.goto("/dashboard");
-  await wait("#pace summary");
-  await click("#pace summary");
+  await wait("#smart-day #day-controls");
+  assert.equal(await p.isVisible("#pace"), false);
   await click("[data-energy=low]");
   await p.selectOption("#time-budget", "20");
   assert.match(await p.innerText("#next-task"), /Confirm/);
@@ -100,8 +100,13 @@ try {
   assert.equal(await p.locator("#smart-day").evaluate((e) => e.scrollTop), 0);
   await p.setViewportSize({ width: 320, height: 720 });
   await snap("small");
+  await click("#pace summary");
+  await wait("#pace #day-controls");
+  assert.equal(await p.inputValue("#time-budget"), "20");
   await p.setViewportSize({ width: 1440, height: 900 });
-  await click("#plan-day");
+  await wait("#smart-day #day-controls");
+  assert.equal(await p.inputValue("#time-budget"), "20");
+  await click("#plan-shortcut");
   await p.selectOption("[name=planEnergy]", "low");
   assert.match(await p.locator(".preview-task").first().innerText(), /Confirm/);
   await click("#cancel");
@@ -120,6 +125,18 @@ try {
   await wait("#conditions :text('Load forecast')");
   assert.equal(weather, start);
   if (!(await p.isVisible("#preferences"))) await click("#menu");
+  await click("#preferences");
+  await click("#customize");
+  await click(".preset-row button:text('Classic')");
+  await save();
+  await p.reload();
+  await wait("#studio>.mini-calendar:first-child + .agenda + .weather + .overview-tasks + .timer");
+  assert.equal(await p.locator("#studio>.pane:visible").count(), 9);
+  await p.evaluate(() => document.fonts.ready);
+  const bounds = await Promise.all(
+    [".mini-calendar", ".agenda", ".weather"].map((s) => p.locator("#studio>" + s).boundingBox()),
+  );
+  assert.ok(bounds.every((b) => b.y === bounds[0].y));
   await click("#preferences");
   await click("#customize");
   await click(".preset-row button:text('Productivity')");

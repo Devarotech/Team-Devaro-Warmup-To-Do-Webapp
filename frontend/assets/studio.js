@@ -64,6 +64,9 @@ export function createStudio({
   }
   tick();
   setInterval(tick, 10000);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) tick();
+  });
   function plannerForm(kind, item, day = selected) {
     if (item?.imported) {
       begin("Google Calendar", null, null);

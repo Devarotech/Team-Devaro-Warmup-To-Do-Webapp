@@ -391,6 +391,10 @@ function navButton(id, title, graphic, count) {
   };
   return button;
 }
+function salutation(now) {
+  const hour = now.getHours();
+  return "Good " + (hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening") + ", ";
+}
 function paint() {
   $("#dock").hidden = false;
   for (const link of document.querySelectorAll("#dock [data-go]")) {
@@ -399,16 +403,13 @@ function paint() {
   const open = tasks.filter((t) => !t.done);
   const due = open.filter((t) => matchesDate(t, "today", today)).length;
   const late = open.filter((t) => matchesDate(t, "overdue", today)).length;
-  const now = new Date(),
-    hour = now.getHours();
+  const now = new Date();
   $("#date").textContent = now.toLocaleDateString("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   });
-  $("#greeting").textContent =
-    `Good ${hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening"}, ${$("#name").textContent}!`;
-  $("#intro").textContent = !tasks.length
+  const summary = !tasks.length
     ? "What would you like to get done today?"
     : !open.length
       ? "You’re all caught up. Enjoy the rest of your day!"
@@ -417,6 +418,13 @@ function paint() {
         : late
           ? `You have ${plural(late, "overdue task")} to catch up on.`
           : "You’re on track. Nothing is due today.";
+  const intro = $("#intro");
+  if (due || late) {
+    const short = [due && due + " due today", late && late + " overdue"]
+      .filter(Boolean)
+      .join(" · ");
+    intro.replaceChildren(el("span", summary), el("span", short, "short-summary"));
+  } else intro.textContent = summary;
   $("#views").replaceChildren(
     ...views.map(([id, title, name]) =>
       navButton(
@@ -466,12 +474,8 @@ function paint() {
   $("#metrics").hidden = home || query.view === "calendar";
   $("#clock").hidden = !home;
   if (home) {
-    $("#greeting").replaceChildren(
-      "Good " + (hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening") + ", ",
-      el("span", $("#name").textContent),
-      " 👋",
-    );
-  }
+    $("#greeting").replaceChildren(salutation(now), el("span", $("#name").textContent), " 👋");
+  } else $("#greeting").textContent = salutation(now) + $("#name").textContent + "!";
   studio.render(data, tasks, today, visible, query.status);
   if (home && !data.lists.length) $("#start-list").append($("#empty"));
   else $(".board footer").before($("#empty"));
@@ -674,6 +678,10 @@ function updateDay() {
     if (query.selected === today) query.selected = todayKey();
     today = todayKey();
     paint();
+  } else if (data && query.view === "overview") {
+    const prefix = $("#greeting").firstChild;
+    const current = salutation(new Date());
+    if (prefix?.nodeType === Node.TEXT_NODE && prefix.data !== current) prefix.data = current;
   }
 }
 setInterval(updateDay, 15000);

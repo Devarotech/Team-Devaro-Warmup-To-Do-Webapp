@@ -211,6 +211,8 @@ export function workspace({
         b.onclick = () => {
           closeSearch();
           if (type === "List" || type === "List goal") search.value = "";
+          else if (type === "Action") search.value = query.query || "";
+          $("#clear-search").hidden = !search.value;
           run();
         };
         return b;
@@ -228,9 +230,8 @@ export function workspace({
       scope(b.textContent);
       search.focus();
     };
-  search.onfocus = () => {
-    if (get() && search.value) drawResults();
-  };
+  // A closed dialog returns focus to this field. Only explicit interaction
+  // should reopen the results and cover the navigation below the field.
   search.onclick = drawResults;
   search.oninput = () => {
     if (search.value) drawResults();
@@ -412,6 +413,34 @@ export function workspace({
       label.focus({ preventScroll: true });
     }
   };
+  // Keep one set of controls, including the selected energy and time budget,
+  // as a user moves between a full desktop and a shorter or narrower window.
+  const roomy = matchMedia("(min-width: 1120px) and (min-height: 850px)");
+  const planShortcut = $("#plan-shortcut");
+  planShortcut.onclick = () => $("#plan-day").click();
+  function arrangeDay() {
+    const controls = $("#day-controls"),
+      choice = $("#next-choice");
+    const expanded = roomy.matches;
+    const pace = $("#pace");
+    // Minimal and custom layouts may have no schedule to hold the controls.
+    if (!expanded && $(".agenda").hidden) {
+      if (pace.parentElement !== $("#studio")) $("#work-progress").after(pace);
+    } else if (pace.parentElement === $("#studio")) $("#plan-undo").before(pace);
+    const panel = expanded ? $("#smart-day") : pace;
+    if (controls.parentElement !== panel) {
+      panel.append(controls);
+      if (expanded) controls.append(choice);
+      else $("#focus-now").before(choice);
+    }
+    pace.hidden = expanded || controls.hidden;
+    planShortcut.hidden = !expanded || controls.hidden;
+    planShortcut.querySelector("span").textContent = $("#plan-day span").textContent;
+    if (expanded && $("#coach").parentElement === $("#studio")) $("#smart-day").after($("#coach"));
+  }
+  roomy.addEventListener("change", () => {
+    if (get()) paint();
+  });
   function update(tasks, today) {
     const data = get(),
       isHome = home(),
@@ -436,12 +465,10 @@ export function workspace({
     $("#fresh-task span").textContent = data.lists.length ? "Add task" : "New list";
     $("#profile-menu").title = "Settings · " + $("#name").textContent;
     $("#clear-search").hidden = !search.value;
-    const holder =
-      isHome && simple && !$(".overview-tasks").hidden ? $("#home-views") : $("#switch-zone");
-    if ($("#six-nav").parentNode !== holder) holder.append($("#six-nav"));
+    $("#dashboard").classList.toggle("home-view", isHome && simple);
     const parent = isHome ? $(".overview-tasks") : $("#list-capture");
     if (parent !== capture.parentNode) {
-      if (isHome) $("#quick-filters").before(capture);
+      if (isHome) $("#quick-tasks").before(capture);
       else parent.append(capture);
     }
     capture.hidden = !data.lists.length || !simple;
@@ -488,8 +515,7 @@ export function workspace({
       $(".overview-tasks").hidden = false;
     $("#plan-help").hidden = !open;
     $("#rescue").hidden = !open;
-    $("#pace").hidden = !open;
-    $("#intro").hidden = true;
+    $("#intro").hidden = !isHome;
     $("#coach").hidden = !isHome || !simple;
     if (isHome && simple) {
       const visible = [...document.querySelectorAll("#studio>.pane:not([hidden])")];
@@ -497,11 +523,24 @@ export function workspace({
         "standalone",
         visible[0]?.matches(".overview-tasks") && !visible[1]?.matches(".agenda"),
       );
-      const anchor =
-        visible[0]?.classList.contains("overview-tasks") && visible[1]?.classList.contains("agenda")
+      // Keep progress between whole rows of the saved dashboard.
+      const classic =
+        visible[0]?.matches(".mini-calendar") &&
+        visible[1]?.matches(".agenda") &&
+        visible[2]?.matches(".weather");
+      const tasksFirst = visible[0]?.matches(".overview-tasks") && visible[1]?.matches(".agenda");
+      const anchor = classic
+        ? visible[3]?.matches(".overview-tasks") && visible[4]?.matches(".timer")
+          ? visible[4]
+          : visible[2]
+        : tasksFirst
           ? visible[1]
           : visible[0];
-      if (anchor) anchor.after(progress, $("#coach"));
+      if (anchor) {
+        anchor.after(progress);
+        if (!roomy.matches) progress.after($("#coach"));
+      }
+      arrangeDay();
       $(".timer").classList.toggle(
         "single-timer",
         visible.at(-1)?.classList.contains("timer") &&
@@ -512,7 +551,6 @@ export function workspace({
     }
     $("#metrics").hidden = true;
     $("#insights").hidden = query.view !== "all" || !simple;
-    $("#switch-zone").hidden = holder !== $("#switch-zone");
     if (!simple) {
       $("#studio").hidden =
         $(".board").hidden =

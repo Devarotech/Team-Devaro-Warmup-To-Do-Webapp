@@ -1,8 +1,8 @@
 /* Studio workspace. Spacing and surfaces follow the user's current palette. */
 :root {
   --unit: 4px;
-  --gap: clamp(14px, 1.45vw, 22px);
-  --radius: 17px;
+  --gap: clamp(13px, 1.3vw, 18px);
+  --radius: 21px;
   --panel-shadow: 0 2px 4px #12366c04, 0 6px 18px #19346105;
   --ease: 140ms ease;
   --control: 10px;
@@ -22,13 +22,10 @@ html {
   scroll-padding-top: 84px;
 }
 .desk {
-  --side: clamp(194px, 17vw, 246px);
-  --gutter: clamp(18px, 2.5vw, 42px);
   font-size: var(--body-size);
   line-height: 1.42;
 }
-:root:not([data-scene]) .desk,
-:root:is([data-scene="glow"], [data-scene="plain"]) .desk {
+:root[data-scene="plain"] .desk {
   background: var(--page);
 }
 .desk :is(button, a, input, select, summary, textarea) {
@@ -102,17 +99,21 @@ html {
   line-height: 1.35;
 }
 .desk nav button[aria-current] {
-  background: var(--active);
-  color: var(--accent);
-  box-shadow: none;
+  background: var(--gradient);
+  color: white;
+  box-shadow: var(--shadow);
   font-weight: 700;
+}
+.desk nav button[aria-current]:hover {
+  background: var(--gradient);
+  color: white;
 }
 .desk nav button[aria-current] svg,
 .desk nav button[aria-current] .badge {
-  color: var(--accent);
+  color: white;
 }
 .desk nav button[aria-current] .badge {
-  background: var(--surface);
+  background: #0b218a55;
 }
 .desk nav button:hover,
 .desk #add-list:hover {
@@ -179,8 +180,9 @@ html {
   position: sticky;
   top: 0;
   z-index: 6;
-  background: var(--page);
-  min-height: 76px;
+  background: color-mix(in srgb, var(--page) 64%, transparent);
+  backdrop-filter: blur(18px);
+  min-height: 72px;
   gap: 12px;
   padding: 12px 0;
   flex-wrap: nowrap;
@@ -345,43 +347,37 @@ html {
 #finder .sx-choice:hover {
   background: var(--active);
 }
-.desk #dashboard .welcome {
+/* The original Studio greeting and clock share a baseline with the
+   desktop workspace bar. Leave the dimensions to studio.css. */
+.desk #dashboard:not(.home-view) .welcome {
   margin: 0 0 12px;
   padding: 0;
   display: flex;
   align-items: center;
-  gap: 8px;
 }
-.desk #greeting,
-.desk #clock,
-.desk #clock small {
+.desk #greeting {
+  overflow-wrap: anywhere;
   font-size: 14px;
-  letter-spacing: 0;
   line-height: 1.3;
   color: var(--muted);
   font-weight: 550;
 }
-.desk #greeting {
-  overflow-wrap: anywhere;
+.desk .home-view .welcome {
+  line-height: normal;
+}
+.desk .home-view #greeting {
+  font-size: clamp(27px, 2.6vw, 42px);
+  line-height: 1.16;
+  font-weight: 720;
+  letter-spacing: -0.05em;
+  color: var(--text);
+}
+.desk #dashboard:not(.home-view) .welcome h2 {
+  margin: 0;
 }
 .desk #smart-day {
-  padding: 19px 24px;
-  background: linear-gradient(112deg, #1947c6, #255ae3 65%, #1747c6);
-  border: 0;
-  box-shadow: 0 5px 14px #1846cc15;
-  margin: 0 0 var(--gap);
-}
-.desk #smart-day:after {
-  display: none;
-}
-.desk #smart-day:before {
-  top: -224px;
-  right: 23%;
-  width: 315px;
-  height: 315px;
-  box-shadow:
-    0 0 0 26px #ffffff07,
-    0 0 0 58px #ffffff06;
+  margin-bottom: var(--gap);
+  line-height: normal;
 }
 .desk .plan-top {
   display: flex;
@@ -393,9 +389,9 @@ html {
   flex: 1;
 }
 .desk .plan-symbol {
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
+  width: 52px;
+  height: 52px;
+  border-radius: 17px;
   flex: none;
 }
 .desk #next-task {
@@ -427,14 +423,13 @@ html {
 .desk .plan-actions button,
 .desk #focus-now {
   min-height: 43px;
-  box-shadow: none;
-  border-radius: 11px;
+  border-radius: 24px;
   font-size: 14px;
   white-space: nowrap;
   padding: 10px 15px;
   flex: none;
 }
-.desk #next-choice {
+.desk .plan-actions #next-choice {
   color: white;
   background: transparent;
   border: 1px solid #ffffff70;
@@ -463,14 +458,16 @@ html {
   grid-row: auto;
   order: initial;
   padding: 19px 20px;
-  box-shadow: var(--panel-shadow);
+  box-shadow: var(--shadow);
   border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--surface);
-  color: var(--text);
+  border: 1px solid var(--border);
   overflow: visible;
   min-width: 0;
   scroll-margin-top: 90px;
+}
+.desk #studio .pane:not(.weather) {
+  background: var(--ice);
+  color: var(--text);
 }
 .desk #studio :is(.overview-tasks, .habits),
 .desk #studio.arranged :is(.overview-tasks, .habits) {
@@ -485,7 +482,18 @@ html {
 .desk #studio.arranged .pane.overview-tasks.standalone {
   grid-column: 1/-1;
 }
-.desk #studio .weather:before {
+@media (min-width: 971px) {
+  .desk
+    #studio[data-layout^="mini-calendar agenda weather"]
+    > :is(.mini-calendar, .agenda, .weather) {
+    align-self: stretch;
+  }
+}
+/* Classic has the same plan and rescue actions just above the schedule. */
+.desk
+  .home-view:has(#plan-shortcut:not([hidden]))
+  #studio[data-layout^="mini-calendar agenda weather"]
+  :is(#plan-group, #plan-help) {
   display: none;
 }
 .desk #studio .pane-head {
@@ -514,41 +522,47 @@ html {
 .desk #task-heading {
   scroll-margin-top: 90px;
 }
-.desk #home-views {
-  max-width: 100%;
+#switch-zone {
+  display: flow-root;
 }
 .desk #six-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 3px;
-  width: fit-content;
-  border: 1px solid var(--line);
-  box-shadow: none;
-  border-radius: 11px;
-  margin: 0;
-  padding: 3px;
-  background: var(--page);
+  line-height: normal;
+  min-width: 0;
 }
-.desk #six-nav button {
-  width: auto;
-  flex: auto;
-  font-size: 13px;
-  min-height: 32px;
-  border-radius: 8px;
-  gap: 5px;
-  padding: 5px 10px;
-  font-weight: 580;
-  color: var(--muted);
+.desk #six-nav .sx-button {
+  min-height: 38px;
   white-space: nowrap;
 }
-.desk #six-nav button[aria-pressed="true"] {
-  background: var(--surface);
-  box-shadow: 0 1px 4px #15285e20;
-  color: var(--accent);
-  font-weight: 740;
+.desk #six-nav .sx-workspace {
+  margin-left: 0;
 }
-#switch-zone {
-  margin: 0 0 13px;
+.desk #six-nav .sx-rescue[hidden] + .sx-workspace {
+  margin-left: auto;
+}
+.desk #six-nav button[aria-pressed="true"] {
+  color: white;
+  background: var(--gradient);
+}
+.desk #six-nav button[aria-pressed="true"]:focus-visible {
+  outline-offset: 1px;
+}
+.desk #dashboard > #coach {
+  margin-bottom: var(--gap);
+}
+.desk #dashboard > #coach .coach-strip {
+  background: var(--ice);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+.desk #smart-day #day-controls {
+  line-height: 1.3;
+}
+.desk #smart-day #day-controls #next-choice {
+  margin-left: auto;
+}
+.desk #smart-day #day-controls button:focus-visible,
+.desk #smart-day #day-controls select:focus-visible {
+  outline-color: white;
 }
 .desk #capture {
   display: flex;
@@ -635,7 +649,7 @@ html {
 }
 .desk #quick-filters {
   gap: 6px;
-  margin: 10px 0 3px;
+  margin: 0 0 0 auto;
   padding: 0;
   flex-wrap: wrap;
 }
@@ -882,7 +896,7 @@ html {
   color: var(--accent);
   display: block;
 }
-.desk #day-controls {
+.desk #pace #day-controls {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -890,11 +904,11 @@ html {
   padding: 0;
   margin-top: 10px;
 }
-.desk .energy-bar {
+.desk #pace .energy-bar {
   flex-wrap: wrap;
   gap: 4px;
 }
-.desk #day-controls :is(button, select) {
+.desk #pace #day-controls :is(button, select) {
   color: var(--text);
   border-color: var(--line);
   background: var(--page);
@@ -902,12 +916,12 @@ html {
   min-height: 36px;
   margin: 0;
 }
-.desk #day-controls [aria-pressed="true"] {
+.desk #pace #day-controls [aria-pressed="true"] {
   background: var(--active);
   color: var(--accent);
 }
-.desk #day-controls button:focus-visible,
-.desk #day-controls select:focus-visible {
+.desk #pace #day-controls button:focus-visible,
+.desk #pace #day-controls select:focus-visible {
   outline-color: var(--accent);
 }
 #plan-undo:has(button) {
@@ -1203,13 +1217,6 @@ html {
   .desk #side .nav-scroll > .eyebrow {
     display: none;
   }
-  .desk header {
-    min-height: 60px;
-    padding: 8px 0;
-  }
-  .desk #dashboard .welcome {
-    display: none;
-  }
   .desk #smart-day {
     padding: 12px 16px;
     margin-bottom: 12px;
@@ -1251,10 +1258,6 @@ html {
   }
 }
 @media (max-width: 1080px) {
-  .desk {
-    --gutter: 16px;
-    --side: 186px;
-  }
   .desk .section-info {
     display: block;
   }
@@ -1297,28 +1300,25 @@ html {
   .desk #studio .pane-head {
     gap: 5px;
   }
-  .desk #home-views {
-    width: 100%;
-  }
   .desk .overview-tasks .pane-head {
     display: flex;
     align-items: center;
   }
   .desk #six-nav button {
-    padding-inline: 9px;
+    padding-inline: 7px;
   }
   .desk #capture {
     gap: 5px;
   }
   .desk #capture .entry-line {
-    flex-basis: 100%;
+    flex-basis: 149px;
   }
   .desk .entry-meta select,
   .desk .entry-meta input {
     min-height: 32px;
   }
   .desk #quick-filters {
-    margin: 6px 0 0;
+    margin: 0 0 0 auto;
   }
   .desk .board .task {
     grid-template-columns: 22px 22px minmax(0, 1fr) auto;
@@ -1409,15 +1409,11 @@ html {
   .desk #capture-actions button {
     padding-inline: 11px;
   }
-  .desk #next-choice {
+  .desk .plan-actions #next-choice {
     font-size: 12px;
   }
 }
 @media (max-width: 820px) {
-  .desk {
-    --side: 0px;
-    --gutter: 14px;
-  }
   .desk #main {
     margin-left: 0;
   }
@@ -1503,9 +1499,6 @@ html {
   .desk header:has(#search:focus) :is(.section-info, .theme, #profile-menu) {
     display: none;
   }
-  .desk #dashboard .welcome {
-    display: none;
-  }
   .desk #smart-day {
     padding: 15px 16px;
   }
@@ -1524,7 +1517,7 @@ html {
     gap: 8px;
   }
   .desk #focus-now,
-  .desk #next-choice {
+  .desk .plan-actions #next-choice {
     font-size: 13px;
     padding: 7px 11px;
     min-height: 42px;
@@ -1795,7 +1788,7 @@ html {
     gap: 5px;
   }
   .desk #focus-now,
-  .desk #next-choice {
+  .desk .plan-actions #next-choice {
     padding-inline: 8px;
   }
   .desk #studio .quick-row small {
@@ -1941,5 +1934,163 @@ html {
   }
   .desk #inline-submit {
     width: 44px;
+  }
+}
+
+/* Responsive Studio overview */
+.desk #intro .short-summary {
+  display: none;
+}
+.desk #studio > #pace {
+  grid-column: 1/-1;
+  background: var(--ice);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px;
+}
+.desk #studio > #pace summary {
+  padding-top: 0;
+}
+
+.desk #side {
+  background: var(--ice);
+  border-right-color: var(--border);
+}
+.desk header :is(.search, .theme, #reminders) {
+  background: var(--ice);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+.desk #section-name {
+  color: var(--text);
+}
+.desk #capture-actions :is(#fresh-task, #add) {
+  background: var(--gradient);
+  box-shadow: var(--shadow);
+  border-radius: 15px;
+}
+.desk .pane-head #quick-filters {
+  width: auto;
+  flex: 0 1 auto;
+  justify-content: flex-end;
+}
+.desk .pane-head #quick-filters .segment[aria-pressed="true"] {
+  background: var(--gradient);
+  color: #fff;
+}
+.desk .preset-row {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 1119px) {
+  .desk #six-nav .sx-workspace,
+  .desk #six-nav .sx-rescue {
+    display: none;
+  }
+  .desk #six-nav .sx-button {
+    flex: auto;
+    justify-content: center;
+    padding-inline: 5px;
+  }
+  .desk #quick-filters .segment {
+    padding-inline: 8px;
+  }
+}
+@media (min-width: 711px) and (max-width: 970px) {
+  .desk .overview-tasks #capture {
+    padding: 4px 6px;
+  }
+  .desk .overview-tasks .entry-line i {
+    display: none;
+  }
+  .desk .overview-tasks #inline-list {
+    max-width: 86px;
+  }
+  .desk .overview-tasks #inline-due {
+    width: 120px;
+    padding-inline: 3px;
+  }
+  .desk #studio .overview-tasks .pane-head {
+    margin-bottom: 7px;
+  }
+  .desk #studio .quick-row {
+    padding-block: 8px;
+  }
+  .desk .overview-tasks .entry-line {
+    flex-basis: 133px;
+  }
+  .desk #quick-filters .segment {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 710px) {
+  .desk #dashboard.home-view .welcome {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 10px;
+    padding: 2px 3px 14px;
+  }
+  .desk #dashboard.home-view .welcome > div {
+    display: contents;
+  }
+  .desk .home-view #greeting {
+    grid-column: 1/-1;
+    font-size: clamp(23px, 6.6vw, 32px);
+  }
+  .desk #dashboard .welcome #intro {
+    margin: 0;
+    font-size: 13px;
+  }
+  .desk #intro span:first-child {
+    display: none;
+  }
+  .desk #intro .short-summary {
+    display: inline;
+  }
+  .desk #clock {
+    display: block;
+    white-space: nowrap;
+    color: var(--text);
+    font-weight: 550;
+    margin: 0;
+    line-height: 1.1;
+    font-size: 21px;
+  }
+  .desk #six-nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    margin-bottom: 12px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .desk #six-nav .sx-button:nth-child(n) {
+    grid-column: auto;
+    min-height: 40px;
+    padding: 5px 2px;
+    font-size: 13px;
+  }
+  .desk #six-nav .sx-button:nth-child(n + 7) {
+    grid-column: 1/-1;
+  }
+  .desk .pane-head #quick-filters {
+    gap: 1px;
+  }
+  .desk .preset-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .desk .pane-head #quick-filters .segment {
+    min-height: 44px;
+    padding-inline: 6px;
+  }
+  .desk .overview-tasks #capture .entry-line {
+    flex-basis: 100%;
+  }
+}
+@media (max-width: 360px) {
+  .desk .pane-head #quick-filters {
+    width: 100%;
+    justify-content: space-between;
   }
 }

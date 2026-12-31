@@ -66,6 +66,31 @@ try {
   const hidden = (selector) => p.locator(selector).waitFor({ state: "hidden" });
   await p.goto("/dashboard");
   await wait("#quick-tasks .quick-row");
+  await p.evaluate(() => document.fonts.ready);
+  assert.match(await p.innerText("#greeting"), /Good evening, Jordan/);
+  assert.ok(await p.isVisible("#intro"));
+  // Compare the top and right edges to the original signed-in Home screen.
+  // The width of the time varies with the digits and the AM/PM indicator.
+  for (const [width, height, top, right] of [
+    [894, 521, 161.16, 21],
+    [863, 577, 162.16, 21],
+    [1366, 768, 156, 34.78],
+    [768, 1024, 162.16, 18],
+    [1024, 768, 158.16, 20.96],
+    [1280, 800, 156, 32.72],
+    [1536, 864, 156, 38.86],
+    [1440, 900, 156, 36.55],
+  ]) {
+    await p.setViewportSize({ width, height });
+    await p.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const box = await p.locator("#clock").boundingBox();
+    assert.ok(
+      box && Math.abs(box.y - top) < 1 && Math.abs(width - box.x - box.width - right) < 1,
+      "Clock position at " + width + " " + JSON.stringify(box),
+    );
+  }
   await p.keyboard.press("Tab");
   assert.equal(await p.evaluate(() => document.activeElement.className), "skip");
   await p.keyboard.press("Enter");
@@ -245,7 +270,13 @@ try {
       await p.evaluate(() => scrollTo(0, 0));
       await p.waitForTimeout(130);
       await layout(theme + " " + width);
-      if (width <= 430) assert.ok(await p.isVisible("#dock-add"));
+      if (width <= 430) {
+        assert.ok(await p.isVisible("#dock-add"));
+        assert.ok(await p.isVisible("#clock"));
+        const clock = await p.locator("#clock").boundingBox();
+        const summary = await p.locator("#intro").boundingBox();
+        assert.ok(clock.x >= summary.x + summary.width && clock.x + clock.width < width);
+      }
       if ([863, 894, 1440].includes(width)) {
         const complete = await p.evaluate(
           () =>
@@ -291,7 +322,13 @@ try {
   await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await wait("#date:has-text('31 Dec')");
   await wait(".quick-row:has-text('Order lunch') small:text('Today')");
-  console.log("Lagos midnight refresh on resume passed");
+  assert.match(await p.innerText("#greeting"), /Good morning, Jordan/);
+  assert.match(await p.innerText("#clock"), /12:01/);
+  await p.clock.setFixedTime(new Date("2026-12-31T12:00:00+01:00"));
+  await p.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  assert.match(await p.innerText("#greeting"), /Good afternoon, Jordan/);
+  assert.equal(await p.innerText("#clock small"), "PM");
+  console.log("Lagos midnight and noon refresh on resume passed");
   await click(".quick-row:has-text('Order lunch') .q-title");
   await p.fill(due, "2027-01-01");
   await click("#save");

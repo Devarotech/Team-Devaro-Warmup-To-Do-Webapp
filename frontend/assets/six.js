@@ -701,7 +701,8 @@ export function createSix({
     nav.hidden = false;
     space.hidden = tab === "overview" || tab === "month";
     intro.hidden = !home || tab !== "overview" || !!get().lists.length || !!extras().mode;
-    const links = tabs.map(([key, title, symbol]) => {
+    const views = home ? [...tabs, ["goals", "Life Goals", "trophy"]] : tabs;
+    const links = views.map(([key, title, symbol]) => {
       const b = btn(
         title,
         () => {
@@ -718,6 +719,18 @@ export function createSix({
     nav.replaceChildren(...links);
     const mode = modes[extras().mode]?.name || "Choose workspace";
     $("#workspace-mode span").textContent = mode;
+    if (home) {
+      const rescueLink = btn("Rescue my day", recover, "sparkles", "sx-button sx-rescue");
+      rescueLink.hidden = !items().some((t) => !t.done);
+      const workspaceLink = btn(
+        "Workspace",
+        modesDialog,
+        "sliders-horizontal",
+        "sx-button sx-workspace",
+      );
+      workspaceLink.title = mode;
+      nav.append(rescueLink, workspaceLink);
+    }
     const undo = extras().rescue;
     const host = $("#plan-undo");
     host.replaceChildren();

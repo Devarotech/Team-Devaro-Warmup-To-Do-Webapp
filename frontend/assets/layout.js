@@ -110,6 +110,7 @@ export function layoutEditor(current, { el, fields, icon, select }) {
     ["Minimal", ["overview-tasks", "timer"]],
     ["Productivity", defaults.slice(0, 3)],
     ["Advanced", defaults],
+    ["Classic", Object.keys(widgets)],
   ]) {
     const b = el("button", title, "coach-action");
     b.type = "button";

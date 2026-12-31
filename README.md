@@ -31,13 +31,13 @@ Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo work
 
 ## Find your way around Studio
 
-**Home** opens with a recommendation or your current focus session. In **My tasks**, type a title, check the list and date, then press Enter. On a phone use **Add** for a new task or list and **More** for the sidebar. Edit a task to see **More options**, including steps, repeat and reminder settings. A draft stays in this browser tab for your account. Sign out to clear it.
+**Home** shows a greeting, your local time and a recommendation or your current focus session. In **My tasks**, type a title, check the list and date, then press Enter. On a phone use **Add** for a new task or list and **More** for the sidebar. Edit a task to see **More options**, including steps, repeat and reminder settings. A draft stays in this browser tab for your account. Sign out to clear it.
 
 Use the search field to find items or commands across Studio. Select **View matching tasks** to explore results in List, Kanban, Matrix, Week or Calendar. Clearing the search returns to the previous view. Week and Matrix show open tasks. Week keeps unscheduled work in a separate group.
 
-Open **Time & energy** to choose a short focus budget. The planner can use that budget or a custom window. Review the tasks that fit and any conflicts before applying. **Undo plan** restores the last plan when the original times are still safe. Another plan or rescue can replace that undo point.
+Set a focus budget on the blue card or open **Time & energy** on smaller screens. The planner can use that budget or a custom window. Review the tasks that fit and any conflicts before applying. **Undo plan** restores the last plan when the original times are still safe. Another plan or rescue can replace that undo point.
 
-**Tools** opens less frequent features. **Settings → Customise** offers Minimal, Productivity and Advanced. Change the order or visibility with the keyboard controls. Existing saved layouts take precedence over defaults.
+**Tools** opens less frequent features. **Settings → Customise** offers Minimal, Productivity, Advanced and Classic. Choose **Classic → Apply** to put the calendar, schedule and weather above tasks and the focus timer. Change the order or visibility with the keyboard controls. Existing saved layouts take precedence over defaults.
 
 Date-only deadlines stay on their original date. Studio uses the device time zone. New manual events keep their original wall time, zone and UTC instants. Existing events without a zone keep their previous local time until edited. Plans and imported busy blocks use local schedule times. Check overlapping hours after travel. Push and email activity distinguish provider acceptance from browser confirmation. Neither verifies that someone read an alert.
 
@@ -59,7 +59,7 @@ Open **Home** after signing in. These tools work on your private workspace. Shar
 2. **Up next** checks the time you have, scheduled tasks, meetings, priorities, stars and due dates. Select Another idea to cycle through tasks that fit. Suggestions are calculated on this device.
 3. **Energy** influences recommendations and the order within each deadline group in the planner. Set a task’s energy in its editor. Auto estimates low effort for at most 15 minutes and high effort for 45 minutes or more. Review a plan before applying it.
 4. **Insights → 28 days** compares two four-week periods, with an interactive daily activity calendar, on-time completions, per-list totals and a two-hour window with frequent completions. Deleted or reopened tasks no longer count as completions.
-5. **Settings → Customise** offers Minimal, Productivity and Advanced presets, compact spacing, a layout preview, full-width desktop widgets and new backgrounds.
+5. **Settings → Customise** offers Minimal, Productivity, Advanced and Classic presets, compact spacing, a layout preview, full-width desktop widgets and new backgrounds.
 6. **Offline tasks** encrypts several personal lists under one passphrase and reads previous single-list copies. **Low data** slows background list checks to three minutes and board checks to one minute, makes weather manual, pauses calendar polling and reduces motion. Saves, reconnects and manual refreshes still run.
 7. **Account security** shows signed-in browsers and lets you revoke sessions or enable an authenticator. Verify your Studio password or saved recovery key and scan the QR code or enter the setup key manually. Store the eight backup codes privately. Two-step sign-in protects password, Google and reset flows. Without your authenticator or a backup code, a password reset alone cannot restore access. Remote sign-out ends server access. It cannot erase encrypted copies on other devices.
 
