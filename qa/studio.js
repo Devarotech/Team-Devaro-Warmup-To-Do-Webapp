@@ -191,7 +191,7 @@ try {
   await p.setViewportSize({ width: 320, height: 750 });
   await fits();
   await save();
-  await click("#agenda-fold");
+  assert.equal(await p.getAttribute("#agenda-fold", "aria-expanded"), "true");
   await p.waitForSelector("#events :text('study')");
   await click("#goals");
   await click("#fields .primary");
