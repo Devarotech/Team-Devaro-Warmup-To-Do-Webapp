@@ -1,3 +1,5 @@
+import { instant } from "../frontend/assets/dates.js";
+import { randomUUID } from "node:crypto";
 import { RequestError, textField } from "./validation.js";
 
 export function validDate(value) {
@@ -51,6 +53,44 @@ async function eventValues(db, user, body) {
   }
   return args;
 }
+// Keep instants alongside legacy planner wall times. Old clients can read
+// the same rows and do not have to run a schema migration.
+async function saveTiming(db, user, id, entry) {
+  if (entry && entry.kind !== "event") return;
+  const {
+    rows: [row],
+  } = await db.query("SELECT studio_extras->'eventTimes' AS timings FROM users WHERE id=$1", [
+    user,
+  ]);
+  const timings = row.timings || {};
+  if (!entry) {
+    if (!timings[id]) return;
+    delete timings[id];
+  } else {
+    const zone = entry.zone ?? timings[id]?.zone;
+    if (zone === undefined) return;
+    try {
+      if (typeof zone !== "string" || zone.length > 80 || !zone) throw Error();
+      const start = instant(entry.day, entry.start, zone),
+        end = instant(entry.day, entry.end, zone);
+      if (!(end > start)) throw Error();
+      timings[id] = {
+        zone,
+        startAt: new Date(start).toISOString(),
+        endAt: new Date(end).toISOString(),
+      };
+    } catch {
+      throw new RequestError(
+        400,
+        "Check your time zone and choose valid local times. The clock may change on that day.",
+      );
+    }
+  }
+  await db.query(
+    "UPDATE users SET studio_extras=coalesce(studio_extras,'{}'::jsonb)||$2::jsonb WHERE id=$1",
+    [user, JSON.stringify({ eventTimes: timings })],
+  );
+}
 async function applyPlan(db, user, _, body) {
   const day = validDate(body.day);
   const blocks = body.blocks;
@@ -76,11 +116,16 @@ async function applyPlan(db, user, _, body) {
     seen.add(block.id);
     previous = block.end;
   }
+  const { rows: prior } = await db.query(
+    `SELECT t.id,t.time_block AS before FROM tasks t JOIN lists l ON l.id=t.list_id
+ WHERE l.user_id=$1 AND NOT t.done AND(t.time_block->>'day'=$2 OR t.id=ANY($3::uuid[]))`,
+    [user, day, [...seen]],
+  );
   // Replace only this day's task times. Fixed events and original deadlines
   // are independent. The account lock protects the preview's revision.
   await db.query(
     `UPDATE tasks t SET time_block=NULL FROM lists l
-    WHERE l.id=t.list_id AND l.user_id=$1 AND t.time_block->>'day'=$2`,
+    WHERE l.id=t.list_id AND l.user_id=$1 AND NOT t.done AND t.time_block->>'day'=$2`,
     [user, day],
   );
   if (blocks.length) {
@@ -106,6 +151,23 @@ async function applyPlan(db, user, _, body) {
     if (rowCount !== blocks.length)
       throw new RequestError(409, "Tasks changed. Reopen the planner and review the new times.");
   }
+  const slots = new Map(blocks.map((b) => [b.id, { day, start: b.start, end: b.end }]));
+  const moves = prior
+    .map((t) => ({ ...t, after: slots.get(t.id) || null }))
+    .filter(
+      (t) =>
+        !t.before ||
+        !t.after ||
+        t.before.day !== day ||
+        t.before.start !== t.after.start ||
+        t.before.end !== t.after.end ||
+        t.before.breakAt,
+    );
+  if (moves.length)
+    await db.query(
+      "UPDATE users SET studio_extras=coalesce(studio_extras,'{}'::jsonb)||$2::jsonb WHERE id=$1",
+      [user, JSON.stringify({ rescue: { kind: "plan", id: randomUUID(), at: Date.now(), moves } })],
+    );
   return null;
 }
 async function focusSession(db, user, _, body) {
@@ -166,6 +228,7 @@ export function plannerRoutes(router, write) {
         "INSERT INTO planner_entries(user_id,kind,title,day,starts,ends) VALUES($1,$2,$3,$4,$5,$6) RETURNING id",
         [user, ...(await eventValues(db, user, body))],
       );
+      await saveTiming(db, user, rows[0].id, body);
       return rows[0].id;
     }, 201),
   );
@@ -177,6 +240,7 @@ export function plannerRoutes(router, write) {
         [user, id, ...(await eventValues(db, user, body))],
       );
       if (!rowCount) throw invalidEntry();
+      await saveTiming(db, user, id, body);
       return id;
     }),
   );
@@ -203,6 +267,7 @@ export function plannerRoutes(router, write) {
         [user, id],
       );
       if (!rowCount) throw invalidEntry();
+      await saveTiming(db, user, id, null);
       return id;
     }),
   );

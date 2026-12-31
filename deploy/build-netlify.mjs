@@ -1,3 +1,4 @@
+import { build } from "esbuild";
 import { mkdir, copyFile, cp, rm, readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
@@ -8,6 +9,36 @@ const out = join(root, "dist");
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "fonts", "files"), { recursive: true });
 await cp(join(root, "frontend", "assets"), join(out, "assets"), { recursive: true });
+// Keep the public entry point stable. Dynamic tools load their own chunks
+// only on demand, while dashboard bootstrap needs far fewer round trips.
+await build({
+  entryPoints: [join(root, "frontend/assets/dashboard.js")],
+  outdir: join(out, "assets"),
+  bundle: true,
+  format: "esm",
+  splitting: true,
+  chunkNames: "studio-[name]-[hash]",
+  minify: true,
+  target: "es2022",
+});
+await build({
+  entryPoints: [
+    "dashboard",
+    "workspace",
+    "v3",
+    "notifications",
+    "reminders",
+    "studio",
+    "day",
+    "coach",
+    "connections",
+    "studio5",
+    "studio6",
+  ].map((name) => join(root, "frontend/assets", name + ".css")),
+  outdir: join(out, "assets"),
+  minify: true,
+  target: ["chrome100", "safari15", "firefox100"],
+});
 await copyFile(
   join(root, "node_modules/ical.js/dist/ical.min.js"),
   join(out, "assets/vendor-ical.js"),

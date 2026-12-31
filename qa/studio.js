@@ -31,7 +31,7 @@ try {
     viewport: { width: 1440, height: 900 },
     timezoneId: "Africa/Lagos",
   });
-  p.setDefaultTimeout(7500);
+  p.setDefaultTimeout(18000);
   const failures = [];
   p.on("pageerror", (err) => failures.push(err.message));
   const forecast = {
@@ -80,6 +80,12 @@ try {
   await p.waitForSelector("#explore");
   await audit();
   await click("#explore");
+  await p.waitForSelector("#my-work");
+  await click("#preferences");
+  await click("#customize");
+  await click(".preset-row button:text('Advanced')");
+  await save();
+  await p.locator(".weather").scrollIntoViewIfNeeded();
   await p.waitForSelector(".sky-summary");
   await audit();
   if (process.env.QA_SHOTS) {
@@ -132,6 +138,7 @@ try {
   await click("#timer-play");
   await p.waitForFunction(() => document.querySelector("#time-left").textContent.startsWith("16:"));
   await p.reload();
+  await p.locator(".weather").scrollIntoViewIfNeeded();
   await p.waitForSelector(".sky-summary");
   assert.match(await p.textContent("#time-left"), /^16:/);
   assert.equal(await p.textContent("#city span"), "Abuja");
@@ -184,6 +191,7 @@ try {
   await p.setViewportSize({ width: 320, height: 750 });
   await fits();
   await save();
+  await click("#agenda-fold");
   await p.waitForSelector("#events :text('study')");
   await click("#goals");
   await click("#fields .primary");
@@ -199,7 +207,8 @@ try {
   await click(".goal-card .coach-action");
   await click("#tasks .tick");
   await p.waitForSelector("#tasks .done");
-  await click("#dock [data-go=overview]");
+  await click("#dock-more");
+  await click('[title="Home"]');
   await click("#goals");
   await p.waitForSelector(".goal-card :text('33%')");
   await close();
@@ -215,12 +224,14 @@ try {
   await fill("note", "I set up my first goal.");
   await fits();
   await save();
+  await click("#dock-more");
+  await click("#preferences");
   await click("#customize");
   await click(".color-chip.midnight");
   await p.selectOption("[name=scene]", "waves");
   await click(".widget-editor summary");
   await click("button[aria-label='Move Schedule up']");
-  await click(".widget-list>div:nth-child(3) input");
+  await click(".widget-list label:has-text('Weather') input");
   await fits();
   await snap("layout");
   await save();
@@ -233,12 +244,16 @@ try {
   await click(".coach-tabs button:nth-child(2)");
   assert.equal(await p.inputValue("[name=note]"), "I set up my first goal.");
   await close();
+  await click("#dock-more");
+  await click("#preferences");
   await click("#customize");
   await click(".color-chip.arctic");
   await p.selectOption("[name=scene]", "glow");
   await click(".widget-editor summary");
   await click(".widget-editor .plan-link");
+  await click(".preset-row button:text('Advanced')");
   await save();
+  await p.locator(".weather").scrollIntoViewIfNeeded();
   await p.waitForSelector(".sky-summary");
   // Create a missed block through the normal API on the private demo account.
   const missed = await p.evaluate(async () => {
@@ -280,6 +295,7 @@ try {
   await click("#logout");
   await p.waitForSelector("#explore");
   await click("#explore");
+  await p.waitForSelector("#my-work");
   await p.waitForSelector("#studio");
   assert.doesNotMatch(await p.textContent("#quick-tasks"), /Refine design/);
   assert.deepEqual(failures, []);

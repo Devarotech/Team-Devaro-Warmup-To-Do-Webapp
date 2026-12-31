@@ -1,7 +1,9 @@
+import { workspace } from "./workspace.js";
+import { taskEditor } from "./task-editor.js";
 import { createSix } from "./six.js";
 import { modeLayout } from "./six-model.js";
 import { isLite, setLite } from "./lite.js";
-import { accountSecurity } from "./security.js";
+
 import { draftSteps } from "./assistant.js";
 import { connections } from "./connections.js";
 import { forgetOffline } from "./vault.js";
@@ -36,9 +38,9 @@ for (const parent of [document, $("#task-row").content]) {
   for (const node of parent.querySelectorAll("[data-icon]")) node.append(icon(node.dataset.icon));
 }
 const views = [
-  ["overview", "Overview", "layout-grid"],
-  ["all", "All tasks", "list-checks"],
+  ["overview", "Home", "layout-grid"],
   ["today", "Today", "calendar-check"],
+  ["all", "All tasks", "list-checks"],
   ["upcoming", "Upcoming", "calendar-days"],
   ["overdue", "Overdue", "clock-3"],
   ["calendar", "Calendar", "calendar-range"],
@@ -81,9 +83,55 @@ function status(message, retry = true) {
   $("#retry").hidden = !retry;
   box.querySelector("i").hidden = !retry;
   if (!retry) box.hidden = true;
+  const syncInfo = $("#sync-info");
+  syncInfo.textContent = message || "";
+  syncInfo.hidden = retry || !message;
   $("#main").setAttribute("aria-busy", String(!retry));
 }
+function showConflict(latest) {
+  if (!latest) return;
+  const box = el("div", null, "draft-choice");
+  box.dataset.conflict = "true";
+  box.append(
+    el("strong", "Saved on another device"),
+    el(
+      "p",
+      [
+        latest.label,
+        latest.listName,
+        latest.dueDate || "No date",
+        latest.priority + " priority",
+        latest.description,
+        ...(latest.subtasks || []).map((s) => s.label),
+      ]
+        .filter(Boolean)
+        .join(" · "),
+    ),
+  );
+  const saved = el("button", "Open latest", "sx-button");
+  saved.type = "button";
+  saved.onclick = () => openTask(latest);
+  const review = el("button", "Review my draft", "sx-button");
+  review.type = "button";
+  review.onclick = () => {
+    box.remove();
+    fields.querySelector("[name=label]").focus();
+  };
+  box.append(saved, review);
+  fields.querySelector("[data-conflict]")?.remove();
+  fields.prepend(box);
+  review.focus();
+}
 function restored(op, error) {
+  if (op.path.startsWith("/tasks/") && op.method === "PATCH" && op.body.label) {
+    const t = tasks.find((t) => t.id === op.path.split("/")[2]);
+    if (t) {
+      openTask({ ...t, ...op.body });
+      showConflict(t);
+      $("#dialog-error").textContent = error + " Your edit is restored. Compare before saving.";
+      return;
+    }
+  }
   if (op.path.endsWith("/tasks") && op.method === "POST" && data.lists.length) {
     openTask(null, { ...op.body, listId: op.path.split("/")[2] });
     $("#dialog-error").textContent = error + " Check for an existing copy before adding it.";
@@ -102,6 +150,12 @@ const studio = createStudio({
   openTask,
   choose,
   commit,
+  options,
+  onFilter: (name) => {
+    query.status = name;
+    paint();
+    document.querySelector('[data-filter="' + name + '"]')?.focus({ preventScroll: true });
+  },
   edit: {
     begin,
     show,
@@ -118,6 +172,9 @@ const sync = connect({ render, status, notice, restored });
 const six = createSix({
   get: () => data,
   items: () => tasks,
+  scoped: () => visible,
+  switchTab: (tab) => desk.switchTab(tab),
+  scopeName: () => $("#section-name").textContent,
   el,
   icon,
   notice,
@@ -134,6 +191,24 @@ const six = createSix({
   dialog,
   save: (...args) => sync.save(...args, revision),
   commit,
+});
+const desk = workspace({
+  get: () => data,
+  query,
+  el,
+  choose,
+  openTask,
+  openList,
+  paint,
+  begin,
+  action,
+  show,
+  drawer,
+  studio,
+  six,
+  save: (...args) => sync.save(...args),
+  notice,
+  fields,
 });
 $("#retry").onclick = sync.retry;
 const liteButton = $("#data-saver");
@@ -152,7 +227,19 @@ liteButton.onclick = () => {
       : "Standard updates restored.",
   );
 };
-accountSecurity({ get: () => data, el, begin, fields, dialog, input, show, notice });
+$("#account-security").onclick = async function () {
+  if (this.disabled) return;
+  this.disabled = true;
+  try {
+    const { accountSecurity } = await import("./security.js");
+    accountSecurity({ get: () => data, el, begin, fields, dialog, input, show, notice });
+    this.disabled = false;
+    this.click();
+  } catch {
+    this.disabled = false;
+    notice("Could not load account security. Please try again.");
+  }
+};
 connections({
   get: () => data,
   el,
@@ -174,7 +261,7 @@ connections({
 function drawer(open) {
   open = mobile.matches && open;
   $("#side").classList.toggle("expanded", open);
-  $("#side").inert = mobile.matches && !open;
+  $("#side").inert = !data || (mobile.matches && !open);
   $("#main").inert = open;
   $("#shade").hidden = !open;
   $("#menu").setAttribute("aria-expanded", String(open));
@@ -201,16 +288,25 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key === "Escape" && !$("#shade").hidden) $("#close-side").click();
-  if (e.key === "/" && e.target.tagName !== "INPUT" && !e.ctrlKey && !e.metaKey) {
+  if (
+    e.key === "/" &&
+    !e.target.closest("input,select,textarea,[contenteditable]") &&
+    !e.ctrlKey &&
+    !e.metaKey
+  ) {
     e.preventDefault();
     drawer(false);
-    $("#search").focus();
+    desk.find();
   }
 });
 $("#logout").onclick = async () => {
   if (sync.busy()) return notice("Wait for your change to sync before signing out.");
   try {
     await request("/auth/logout", "POST");
+    try {
+      for (const k of Object.keys(sessionStorage))
+        if (k.includes(data.accountId)) sessionStorage.removeItem(k);
+    } catch {}
     await forgetOffline().catch(() => {});
     accountChanged();
     location.replace("/login");
@@ -221,12 +317,15 @@ $("#logout").onclick = async () => {
 function reset() {
   Object.assign(query, { status: "All", date: "", priority: "", query: "" });
   $("#search").value = "";
+  desk.closeSearch();
 }
 function choose(view = "all", status = "All", tab = "overview") {
+  desk.record();
   six.state.tab = tab;
   reset();
   query.view = view;
   query.status = status;
+  desk.record(true);
   try {
     sessionStorage.setItem("view." + data.accountId, view);
   } catch {}
@@ -239,14 +338,20 @@ for (const link of document.querySelectorAll("#dock [data-go]")) {
     scrollTo(0, 0);
   };
 }
-$("#dock-add").onclick = () => openTask();
+
 function render(state) {
   if (!data) {
     try {
       query.view = sessionStorage.getItem("view." + state.accountId) || "overview";
     } catch {}
   }
+  const initial = !data;
   data = state;
+  if (initial) {
+    drawer(false);
+    $("#profile-menu").disabled = $("#menu").disabled = false;
+    desk.init();
+  }
   data.clockOffset = data.serverNow ? data.serverNow - Date.now() : 0;
   showUndo(state.undo);
   preferences();
@@ -279,7 +384,7 @@ function navButton(id, title, graphic, count) {
   if (id !== "overview" && id !== "calendar") button.append(badge);
   button.onclick = () => {
     choose(id);
-    if (id === "overview") $("#greeting").focus({ preventScroll: true });
+    if (id === "overview") $("#my-work").focus({ preventScroll: true });
     else if (id === "calendar") $("#days [aria-pressed=true]").focus();
     else $("#task-heading").focus({ preventScroll: true });
     window.scrollTo({ top: 0 });
@@ -347,9 +452,12 @@ function paint() {
     }),
   );
   const list = current();
-  $("#task-heading").textContent = list?.name ?? views.find((v) => v[0] === query.view)[1];
+  $("#task-heading").textContent = query.query
+    ? "Search results"
+    : (list?.name ?? views.find((v) => v[0] === query.view)[1]);
   $("#calendar").hidden = query.view !== "calendar";
   const home = query.view === "overview";
+  visible = selectTasks(tasks, query, today);
   $("#studio").hidden = !home;
   $("#smart-day").hidden = !home;
   $("#coach").hidden = !home;
@@ -363,8 +471,8 @@ function paint() {
       el("span", $("#name").textContent),
       " 👋",
     );
-    studio.render(data, tasks, today);
   }
+  studio.render(data, tasks, today, visible, query.status);
   if (home && !data.lists.length) $("#start-list").append($("#empty"));
   else $(".board footer").before($("#empty"));
   $("#insights").hidden = query.view !== "all";
@@ -374,7 +482,36 @@ function paint() {
   $("#add span").textContent = data.lists.length ? "Add task" : "New list";
   $("#add").hidden = !data.lists.length;
   if (!home || !data.lists.length) paintRows();
+  $("#calendar").hidden =
+    six.state.tab !== "month" && !(query.view === "calendar" && six.state.tab === "overview");
+  if (six.state.tab === "month") {
+    drawMonth();
+    $("#task-heading").textContent = list?.name ?? views.find((v) => v[0] === query.view)[1];
+  }
+  desk.update(tasks, today);
   six.render(home);
+  if (six.state.tab === "month") {
+    const dayItems = visible.filter(
+      (t) => t.dueDate === query.selected || t.block?.day === query.selected,
+    );
+    const unscheduled = visible.filter((t) => !t.dueDate && !t.block);
+    const panel = el("section", null, "day-matches");
+    panel.append(
+      el("h2", dayTitle(query.selected)),
+      el(
+        "p",
+        dayItems.length + " matching tasks · " + unscheduled.length + " undated tasks in List",
+      ),
+    );
+    for (const t of dayItems) {
+      const b = el("button", t.label, "sx-button");
+      b.onclick = () => openTask(t);
+      panel.append(b);
+    }
+    $("#six-space").hidden = false;
+    $("#six-space").append(panel);
+    $("#calendar").after($("#six-space"));
+  } else $("#switch-zone").after($("#six-space"));
 }
 function taskRow(task) {
   const row = $("#task-row").content.firstElementChild.cloneNode(true);
@@ -402,6 +539,24 @@ function taskRow(task) {
   text.title = "Edit task";
   text.setAttribute("aria-label", "Edit " + task.label);
   text.onclick = () => openTask(task);
+  const actionGroup = el("div", null, "task-actions");
+  const star = el("button", null, "icon star");
+  star.append(icon("star"));
+  star.setAttribute("aria-label", (task.starred ? "Unstar " : "Star ") + task.label);
+  star.setAttribute("aria-pressed", String(task.starred));
+  star.onclick = () =>
+    commit("/tasks/" + task.id, "PATCH", { starred: !task.starred }, "Star updated");
+  actionGroup.append(star);
+  if (!task.done) {
+    const focus = el("button", null, "icon row-focus");
+    focus.append(icon("circle-play"));
+    focus.setAttribute("aria-label", "Focus on " + task.label);
+    focus.onclick = () => studio.startFocus(task);
+    actionGroup.append(focus);
+  }
+  const moreButton = row.querySelector(".more");
+  moreButton.before(actionGroup);
+  actionGroup.append(moreButton);
   if (task.description || task.subtasks.length) details(row, task);
   if (task.schedule) scheduleTags(row, task, icon, () => openTask(task));
   const tag = row.querySelector(".tag");
@@ -505,30 +660,25 @@ async function reorder(from, to) {
   const ids = orderAfterMove(visible, a, b);
   if (await commit("/tasks/order", "POST", { ids }, "Task moved")) focusRow(from, ".grip");
 }
-$("#search").oninput = (e) => {
-  if (data && query.view === "overview") {
-    const value = e.target.value;
-    choose("all");
-    e.target.value = value;
-  }
-  query.query = e.target.value;
-  if (data) paintRows();
-};
 $("#reset").onclick = () => {
   reset();
-  paintRows();
+  paint();
 };
 for (const b of document.querySelectorAll(".tabs button"))
   b.onclick = () => {
     query.status = b.textContent;
-    paintRows();
+    paint();
   };
-setInterval(() => {
+function updateDay() {
   if (data && today !== todayKey()) {
+    if (query.selected === today) query.selected = todayKey();
     today = todayKey();
     paint();
   }
-}, 60000);
+}
+setInterval(updateDay, 15000);
+addEventListener("focus", updateDay);
+document.addEventListener("visibilitychange", updateDay);
 
 function field(label, node) {
   const wrapper = el("label", label);
@@ -560,11 +710,17 @@ function select(label, name, choices, selected) {
 }
 function begin(title, button, submit, danger = false) {
   drawer(false);
+  fields.cleanup?.();
+  delete fields.cleanup;
+  delete dialog.protect;
+  delete dialog.saved;
   if (dialog.open) dialog.close();
   revision = data.revision;
   dialogAction = submit;
   fields.replaceChildren();
+  delete dialog.dataset.task;
   $("#dialog-title").textContent = title;
+  $("#save").disabled = false;
   $("#save").hidden = !button;
   $("#save").textContent = button || "Save";
   $("#save").classList.toggle("danger", danger);
@@ -573,7 +729,10 @@ function begin(title, button, submit, danger = false) {
 }
 function show() {
   dialog.showModal();
-  const target = fields.querySelector("input,select,textarea,button") || $("#cancel");
+  const target =
+    (dialog.dataset.task && fields.querySelector("[name=label]")) ||
+    fields.querySelector("input,select,textarea,button") ||
+    $("#cancel");
   target.focus();
   if (target.type === "text") target.select();
 }
@@ -588,26 +747,40 @@ function action(title, symbol, handler, disabled = false) {
   };
   fields.append(button);
 }
-$("#close").onclick = $("#cancel").onclick = () => dialog.close();
+function closeEditor() {
+  if (!editor.dataset.busy && !dialog.protect?.()) dialog.close();
+}
+$("#close").onclick = $("#cancel").onclick = closeEditor;
 dialog.oncancel = (e) => {
-  if ($("#save").disabled) e.preventDefault();
+  if (editor.dataset.busy || dialog.protect?.()) e.preventDefault();
 };
 editor.onsubmit = async (e) => {
   e.preventDefault();
-  if (!dialogAction || $("#save").disabled) return;
+  if (!dialogAction || $("#save").disabled || editor.dataset.busy) return;
   const form = Object.fromEntries(new FormData(editor));
   $("#dialog-error").textContent = "";
-  for (const b of editor.querySelectorAll("button")) b.disabled = true;
+  editor.dataset.busy = "yes";
+  const disabled = [...editor.querySelectorAll("button:not(:disabled)")];
+  for (const b of disabled) b.disabled = true;
   try {
     const result = await dialogAction(form);
     if (result === false) return;
+    dialog.saved?.();
+    delete dialog.saved;
     dialog.close();
     if (result === null) notice("Change pending. We’ll retry when connected.");
   } catch (err) {
     $("#dialog-error").textContent = err.message;
-    if (err.status === 409) revision = data.revision;
+    if (err.status === 409) {
+      revision = data.revision;
+      if (dialog.dataset.task) {
+        $("#dialog-error").textContent += " Compare your draft with the latest task before saving.";
+        showConflict(tasks.find((t) => t.id === dialog.dataset.task));
+      }
+    }
   } finally {
-    for (const b of editor.querySelectorAll("button")) b.disabled = false;
+    delete editor.dataset.busy;
+    for (const b of disabled) b.disabled = false;
   }
 };
 
@@ -699,7 +872,7 @@ function openTask(task, draft) {
       revision,
     );
     if (result) {
-      if (query.view !== "overview" && !visible.some((t) => t.id === result.changedId))
+      if (!task && query.view !== "overview" && !visible.some((t) => t.id === result.changedId))
         choose(dest);
       notice(task ? "Task updated" : "Task added");
     }
@@ -715,7 +888,7 @@ function openTask(task, draft) {
   const tomorrow = new Date();
   tomorrow.setDate(tomorrow.getDate() + 1);
   const defaultDate =
-    query.view === "calendar"
+    query.view === "calendar" || six.state.tab === "month"
       ? query.selected
       : query.view === "today"
         ? today
@@ -729,13 +902,13 @@ function openTask(task, draft) {
     null,
     "date",
   );
+  if (!item.done) dateShortcuts(dueInput);
   select(
     "Priority",
     "priority",
     priorities.map((p) => [p, cap(p)]),
     item.priority || query.priority || "medium",
   );
-  if (!item.done) dateShortcuts(dueInput);
   const estimate = input("Estimated minutes", "estimate", item.estimate || 25, null, "number");
   estimate.required = true;
   estimate.min = "5";
@@ -763,7 +936,7 @@ function openTask(task, draft) {
       commit("/tasks/" + task.id, "PATCH", { unschedule: true }, "Time block removed", revision),
     );
   }
-  const readSchedule = item.done ? null : scheduleFields(fields, item, today);
+  const readSchedule = item.done ? null : scheduleFields(fields, item, today, delivery.channels);
   taskFields(item);
   if (task) {
     const remove = el("button", "Delete task", "danger-link");
@@ -771,6 +944,7 @@ function openTask(task, draft) {
     remove.onclick = () => deleteTask(task);
     fields.append(remove);
   }
+  taskEditor({ fields, dialog, item, el, account: data.accountId });
   show();
 }
 function confirmChange(title, explanation, button, path, method, body, message, after) {
@@ -808,7 +982,6 @@ function options(task) {
   action("Edit task", "pencil", () => openTask(task));
   if (!task.done)
     action("Start focus", "circle-play", () => {
-      choose("overview");
       studio.startFocus(task);
     });
   if (task.block && !task.done)
@@ -848,7 +1021,7 @@ function options(task) {
 $("#filter").onclick = () => {
   begin("Filter tasks", "Apply filters", (form) => {
     Object.assign(query, form);
-    paintRows();
+    paint();
   });
   select(
     "Priority",
@@ -859,11 +1032,12 @@ $("#filter").onclick = () => {
   select("Due date", "date", [["", "Any date"], ...Object.entries(dates)], query.date);
   action("Reset filters", "refresh-cw", () => {
     reset();
-    paintRows();
+    paint();
   });
   show();
 };
 $("#add").onclick = () => openTask();
+$("#fresh-task").onclick = () => openTask(null, { dueDate: today });
 $("#new-list").onclick = $("#add-list").onclick = () => {
   if (data) openList();
 };
@@ -904,9 +1078,8 @@ const dayTitle = (key) =>
 function pickDay(key, focus = true) {
   if (key < "1000-01-01" || key > "9999-12-31" || key.length !== 10) return;
   query.selected = key;
-  if (query.view === "calendar") {
-    drawMonth();
-    paintRows();
+  if (query.view === "calendar" || six.state.tab === "month") {
+    paint();
   } else choose("calendar");
   if (focus) $("#days [aria-pressed=true]").focus();
 }
@@ -932,7 +1105,14 @@ function drawMonth() {
   const d = localDay(query.selected);
   $("#month").textContent = d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
   $("#task-heading").textContent = dayTitle(query.selected);
-  studio.calendarEvents(data, query.selected);
+  const scoped = six.state.tab === "month" ? visible : tasks;
+  studio.calendarEvents(
+    {
+      ...data,
+      lists: data.lists.map((l) => ({ ...l, tasks: scoped.filter((t) => t.listId === l.id) })),
+    },
+    query.selected,
+  );
   const eventDates = new Set(
     (data.planner || []).filter((e) => e.kind === "event").map((e) => e.day),
   );
@@ -941,10 +1121,10 @@ function drawMonth() {
   const month = d.getMonth();
   d.setDate(1);
   const grouped = new Map();
-  for (const t of tasks)
-    if (t.dueDate) {
-      if (!grouped.has(t.dueDate)) grouped.set(t.dueDate, []);
-      grouped.get(t.dueDate).push(t);
+  for (const t of scoped)
+    for (const key of new Set([t.dueDate, t.block?.day].filter(Boolean))) {
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(t);
     }
   for (let blank = 0; blank < (d.getDay() + 6) % 7; blank++) dates.append(el("span"));
   while (d.getMonth() === month) {

@@ -13,15 +13,18 @@ import { shift } from "./intelligence.js";
 import { candidates, clock, nowMinutes, minute } from "./plan.js";
 const $ = (s) => document.querySelector(s);
 const tabs = [
-  ["overview", "Overview", "layout-grid"],
+  ["overview", "List", "list-checks"],
   ["kanban", "Kanban", "layers"],
   ["matrix", "Matrix", "flag"],
   ["week", "Week", "calendar-days"],
-  ["goals", "Life Goals", "trophy"],
+  ["month", "Calendar", "calendar-range"],
 ];
 
 export function createSix({
   get,
+  scoped,
+  switchTab,
+  scopeName,
   items,
   el,
   icon,
@@ -45,7 +48,7 @@ export function createSix({
     intro = $("#six-intro");
   const state = { tab: "overview", week: null, list: "" };
   const extras = () => get().extras || {};
-  const go = (tab) => choose("overview", "All", tab);
+  const go = switchTab;
   const btn = (name, action, symbol, cls = "sx-button") => {
     const b = el("button", name, cls);
     b.type = "button";
@@ -81,7 +84,6 @@ export function createSix({
     };
     return node;
   };
-  const add = () => openTask(null, { listId: state.list });
   function heading(title, sub, ...actions) {
     const box = el("div");
     box.append(el("h2", title), hint(sub));
@@ -107,7 +109,7 @@ export function createSix({
             mode.name + " selected",
           );
           if (saved) {
-            go("overview");
+            choose("overview");
             if (!get().lists.length) $("#plan-day").click();
           }
         },
@@ -158,25 +160,12 @@ export function createSix({
   function board() {
     const isMatrix = state.tab === "matrix";
     const cols = isMatrix ? matrix : phases,
-      now = todayKey(),
-      selected = get().lists.find((l) => l.id === state.list);
-    if (!selected) state.list = "";
-    const filter = choice(
-      "Filter board by list",
-      [["", "All lists"], ...get().lists.map((l) => [l.id, l.name])],
-      state.list,
-      (v) => {
-        state.list = v;
-        render(true);
-      },
-    );
+      now = todayKey();
     heading(
       isMatrix ? "Eisenhower matrix" : "Kanban",
       isMatrix
         ? "Due today or overdue counts as urgent. Stars and high priority mark importance. Move a task to override."
         : "Drag a card or use its menu to change the stage.",
-      filter,
-      btn(get().lists.length ? "Add task" : "New list", add, "plus", "sx-button sx-primary"),
     );
     const grid = el("div", null, "sx-grid " + state.tab);
     const stage = (t) => (isMatrix ? quadrant(t, now) : t.done ? "done" : t.stage || "todo");
@@ -190,10 +179,7 @@ export function createSix({
       commit("/tasks/" + t.id, "PATCH", body, "Task updated");
     };
     for (const [key, title, detail] of cols) {
-      const group = items().filter(
-        (t) =>
-          (!selected || t.listId === selected.id) && (!isMatrix || !t.done) && stage(t) === key,
-      );
+      const group = scoped().filter((t) => (!isMatrix || !t.done) && stage(t) === key);
       const box = el("section", null, "sx-col");
       box.dataset.column = key;
       box.append(bar(el("h3", title), el("strong", group.length, "sx-count")));
@@ -244,9 +230,11 @@ export function createSix({
       grid.append(box);
     }
     space.append(grid);
+    if (isMatrix && scoped().some((t) => t.done))
+      space.append(hint("Completed tasks are in List and Kanban."));
   }
   function slot(task, day) {
-    const open = items().filter((t) => !t.done);
+    const open = scoped().filter((t) => !t.done);
     if (!open.length) return openTask(null, { dueDate: day });
     const pick = task || open[0];
     begin("Schedule a task", "Save time", async (form) => {
@@ -309,7 +297,7 @@ export function createSix({
     const start = state.week || monday(today);
     const showWeek = (d) => {
       state.week = d;
-      render(true);
+      go("week");
     };
     const stamp = (d) =>
       new Date(d + "T12:00").toLocaleDateString(undefined, { month: "short", day: "numeric" });
@@ -320,14 +308,14 @@ export function createSix({
       btn("Today", () => showWeek(null)),
       btn("Next", () => showWeek(shift(start, 7)), "chevron-right"),
       btn(
-        items().some((t) => !t.done) ? "Schedule task" : "Add task",
+        scoped().some((t) => !t.done) ? "Schedule task" : "Add task",
         () => slot(null, start === monday(today) ? today : start),
         "plus",
         "sx-button sx-primary",
       ),
     );
     const grid = el("div", null, "sx-grid week");
-    const open = items().filter((t) => !t.done);
+    const open = scoped().filter((t) => !t.done);
     function chip(t, d) {
       const entry = !!t.kind;
       const button = btn(
@@ -378,6 +366,19 @@ export function createSix({
     tray.classList.add("sx-tray");
     if (!tray.children.length) tray.append(hint("No unscheduled tasks."));
     space.append(tray);
+    const elsewhere = open.filter(
+      (t) => t.block && (t.block.day < start || t.block.day > shift(start, 6)),
+    );
+    if (elsewhere.length)
+      space.append(
+        el("h3", "Other weeks"),
+        bar(
+          ...elsewhere.map((t) =>
+            btn(t.label + " · " + t.block.day, () => showWeek(monday(t.block.day))),
+          ),
+        ),
+      );
+    if (scoped().some((t) => t.done)) space.append(hint("Completed tasks are in List and Kanban."));
   }
   function recover() {
     const version = get().revision,
@@ -630,7 +631,7 @@ export function createSix({
               { action: "milestone", id: g.id, index, done },
               "Milestone updated",
             );
-            if (!result) render(true);
+            if (!result) go("goals");
           }),
         ),
       );
@@ -639,13 +640,7 @@ export function createSix({
     }
     space.append(grid);
   }
-  function palette() {
-    begin("Search Studio", null, null);
-    const q = input("Find a task, list, note, goal or action", "query", "", null, "search");
-    q.autocomplete = "off";
-    q.placeholder = "Try ‘focus’ or a project name";
-    const results = el("div", null, "sx-results");
-    fields.append(results);
+  function actions() {
     const action = (title, run) => ["Action", title, run];
     const all = [
       ...tabs.map(([key, title]) => action(title, () => go(key))),
@@ -697,68 +692,15 @@ export function createSix({
         j.label,
       ]),
     ];
-    let index = 0;
-    function mark() {
-      [...results.children].forEach((node, i) => node.classList.toggle("sx-current", index === i));
-      results.children[index]?.scrollIntoView({ block: "nearest" });
-    }
-    q.oninput = () => {
-      const terms = q.value.toLowerCase().trim().split(/\s+/);
-      const matches = all.filter(([kind, title, , info]) =>
-        terms.every((t) => (kind + " " + title + " " + (info || "")).toLowerCase().includes(t)),
-      );
-      index = 0;
-      results.replaceChildren(
-        ...matches.map(([kind, title, run]) => {
-          const b = btn(
-            "",
-            () => {
-              dialog.close();
-              run();
-            },
-            null,
-            "sx-choice",
-          );
-          b.append(el("small", kind), el("span", title));
-          return b;
-        }),
-      );
-      if (!matches.length) results.append(hint("No matches. Try another word."));
-      mark();
-    };
-    q.onkeydown = (e) => {
-      if (!["ArrowUp", "ArrowDown", "Enter"].includes(e.key)) return;
-      e.preventDefault();
-      const n = results.querySelectorAll("button").length;
-      if (!n) return;
-      if (e.key === "Enter") results.children[index].click();
-      else {
-        index = (index + (e.key === "ArrowUp" ? -1 : 1) + n) % n;
-        mark();
-      }
-    };
-    q.oninput();
-    show();
+    return all;
   }
-  document.addEventListener("keydown", (e) => {
-    if (
-      get() &&
-      (e.ctrlKey || e.metaKey) &&
-      e.key.toLowerCase() === "k" &&
-      !document.querySelector("dialog[open]")
-    ) {
-      e.preventDefault();
-      palette();
-    }
-  });
-  const commands = $("#commands");
-  commands.onclick = palette;
+  $("#rescue").onclick = recover;
+  $("#workspace-mode").onclick = modesDialog;
   function render(home) {
-    commands.disabled = false;
-    nav.hidden = !home;
-    space.hidden = !home || state.tab === "overview";
-    intro.hidden = !home || !space.hidden || !!get().lists.length || !!extras().mode;
-    if (!home) return;
+    const tab = state.tab;
+    nav.hidden = false;
+    space.hidden = tab === "overview" || tab === "month";
+    intro.hidden = !home || tab !== "overview" || !!get().lists.length || !!extras().mode;
     const links = tabs.map(([key, title, symbol]) => {
       const b = btn(
         title,
@@ -769,35 +711,35 @@ export function createSix({
         symbol,
       );
       b.dataset.tab = key;
-      b.setAttribute("aria-pressed", key === state.tab);
+      b.title = title + " view";
+      b.setAttribute("aria-pressed", key === tab);
       return b;
     });
-    const recoverBtn = btn("Rescue my day", recover, "sparkles", "sx-button sx-rescue");
-    recoverBtn.id = "rescue";
-    const mode = btn(modes[extras().mode]?.name || "Workspace", modesDialog, "sliders-horizontal");
-    mode.id = "workspace-mode";
-    mode.title = "Choose workspace";
+    nav.replaceChildren(...links);
+    const mode = modes[extras().mode]?.name || "Choose workspace";
+    $("#workspace-mode span").textContent = mode;
     const undo = extras().rescue;
-    nav.replaceChildren(...links, recoverBtn, mode);
-    if (undo)
-      nav.append(
-        btn(
-          "Undo rescue",
-          () => commit("/studio/undo", "POST", { undoId: undo.id }, "Original times restored"),
-          "refresh-cw",
-        ),
-      );
+    const host = $("#plan-undo");
+    host.replaceChildren();
+    if (undo) {
+      const revert = () =>
+        commit("/studio/undo", "POST", { undoId: undo.id }, "Original times restored");
+      const text = undo.kind === "plan" ? "Undo plan" : "Undo rescue";
+      host.append(btn(text, revert, "refresh-cw"));
+      if (tab !== "overview" || !home || $(".agenda").hidden)
+        nav.append(btn(text, revert, "refresh-cw"));
+    }
     if (!intro.hidden)
       intro.replaceChildren(
-        hint("Make Studio yours with a workspace for work, study or everyday life."),
-        btn("Choose workspace", modesDialog, "sparkles", "sx-button sx-primary"),
+        hint("Optional · Pick a layout for work, study or everyday life."),
+        btn("Choose workspace", modesDialog, "sparkles"),
       );
     space.replaceChildren();
     if (space.hidden) return;
-    for (const s of ["#smart-day", "#coach", "#studio", ".welcome"]) $(s).hidden = true;
-    if (state.tab === "week") week();
-    else if (state.tab === "goals") goals();
+    space.append(hint(scopeName() + " · " + scoped().length + " tasks in this view"));
+    if (tab === "week") week();
+    else if (tab === "goals") goals();
     else board();
   }
-  return { state, render };
+  return { state, render, actions, recover, modesDialog };
 }

@@ -1,3 +1,5 @@
+import { reminderPreview, zonedParts } from "./dates.js";
+import { shift } from "./intelligence.js";
 import { setupCalendarExport } from "./calendar-export.js";
 import { frequencies, nextDue, reminderTime, remindersFor } from "./schedule.js";
 import { dateLabel, todayKey } from "./model.js";
@@ -19,7 +21,7 @@ function when(ms) {
   );
 }
 
-export function scheduleFields(fields, item, today) {
+export function scheduleFields(fields, item, today, channels) {
   const container = $("#schedule-fields").content.firstElementChild.cloneNode(true);
   fields.append(container);
   const due = fields.querySelector('[name="dueDate"]'),
@@ -33,6 +35,26 @@ export function scheduleFields(fields, item, today) {
   repeat.value = old?.repeat ?? "none";
   offset.value = reminder ? String(reminder.daysBefore) : "";
   time.value = reminder?.time ?? "09:00";
+  const alert = node("p", "alert-summary"),
+    alternative = node("button", "plan-link", "Use next valid time");
+  alternative.type = "button";
+  alert.setAttribute("role", "status");
+  container.after(alert, alternative);
+  let checked = false,
+    via = "Checking delivery settings…";
+  alternative.onclick = () => {
+    const next = zonedParts(Date.now() + 600000, zone);
+    if (due.value && shift(due.value, -Number(offset.value)) === next.day) time.value = next.time;
+    else if (due.value && due.value >= next.day) {
+      offset.value = "0";
+      time.value = next.time;
+    } else {
+      due.value = next.day;
+      offset.value = "0";
+      time.value = next.time;
+    }
+    due.dispatchEvent(new Event("change", { bubbles: true }));
+  };
   function update(event) {
     const enabled = offset.value !== "";
     due.required = enabled || repeat.value !== "none";
@@ -42,6 +64,56 @@ export function scheduleFields(fields, item, today) {
     }
     time.disabled = $("#remind-time-field").hidden = $("#zone-note").hidden = !enabled;
     $("#zone-note").textContent = "Reminder time · " + zone.replaceAll("_", " ");
+    alert.hidden = !enabled;
+    alternative.hidden = true;
+    time.setCustomValidity("");
+    if (enabled) {
+      if (!checked && channels) {
+        checked = true;
+        channels()
+          .then((names) => {
+            via = names.length ? "In-app · " + names.join(" · ") : "In-app only";
+          })
+          .catch(() => {
+            via = "In-app · Other channels unavailable";
+          })
+          .finally(() => {
+            if (container.isConnected) update();
+          });
+      }
+      const kept =
+        reminder &&
+        due.value === item.dueDate &&
+        time.value === reminder.time &&
+        Number(offset.value) === reminder.daysBefore;
+      const preview = reminderPreview(due.value, offset.value, time.value, zone);
+      const snooze = kept && reminder.snoozedUntil;
+      const ms = snooze ? Date.parse(snooze) : preview?.ms;
+      const past = ms <= Date.now();
+      alert.textContent =
+        kept && reminder.dismissed
+          ? "No alert · Reminder dismissed."
+          : !preview
+            ? "Choose a valid local date and time."
+            : (snooze
+                ? "Snoozed until " +
+                  new Date(ms).toLocaleString("en-GB", { timeZone: zone }) +
+                  " · " +
+                  zone
+                : preview.label) +
+              " · " +
+              via;
+      if (!preview && due.value && time.value)
+        time.setCustomValidity("This time does not exist. Choose a different time.");
+      if ((past || !preview) && !(kept && reminder.dismissed)) {
+        alternative.hidden = false;
+        if (past) alert.textContent += " · Past time. Saving will mark it due now.";
+        alternative.textContent =
+          due.value && due.value < zonedParts(Date.now() + 600000, zone).day
+            ? "Move due date and alert to the next valid time"
+            : "Use next valid time";
+      }
+    }
     const anchor =
       due.value === item.dueDate && repeat.value === old?.repeat ? old.anchorDay : null;
     const next = nextDue(due.value, repeat.value, anchor);
@@ -59,7 +131,8 @@ export function scheduleFields(fields, item, today) {
     hint.textContent = messages.join(" · ");
     hint.hidden = !messages.length;
   }
-  for (const field of [due, repeat, offset, time]) field.addEventListener("change", update);
+  for (const field of [due, repeat, offset, time])
+    for (const event of ["input", "change"]) field.addEventListener(event, update);
   update();
   return () => {
     if (repeat.value === "none" && offset.value === "") return null;

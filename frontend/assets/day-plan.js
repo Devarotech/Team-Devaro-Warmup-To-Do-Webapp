@@ -1,3 +1,4 @@
+import { plannedDue, deviceZone } from "./dates.js";
 import { modes } from "./six-model.js";
 import { recommend } from "./rhythm.js";
 import { energyChoices, effortOf } from "./plan.js";
@@ -105,6 +106,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
     const date = input("Plan for", "plan-day", initial, null, "date");
     date.min = current;
     date.required = true;
+    fields.append(el("strong", "Workday hours · " + deviceZone()));
     const from = input("From", "from", "09:00", null, "time");
     const to = input("Until", "to", "17:00", null, "time");
     from.required = to.required = true;
@@ -128,7 +130,22 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
     );
     const range = el("div", null, "plan-range");
     range.append(from.parentElement, to.parentElement, gap.parentElement);
-    mood.parentElement.before(range);
+    const use = button("Use my " + budget.value + " minutes", "plan-link", () => {
+      if (!from.value) return;
+      const at =
+        date.value === current ? Math.max(nowMinutes(), minute(from.value)) : minute(from.value);
+      from.value = clock(at);
+      to.value = clock(Math.min(1439, at + Number(budget.value)));
+      preview();
+    });
+    use.id = "use-budget";
+    const extend = button("Extend by 30 min", "plan-link", () => {
+      to.value = clock(Math.min(1439, minute(to.value || from.value) + 30));
+      preview();
+    });
+    const adjustments = el("div", null, "sx-bar");
+    adjustments.append(use, extend);
+    mood.parentElement.before(range, adjustments);
     const heading = el("div", null, "pick-head");
     const choices = el("div", null, "plan-picks");
     const summary = el("p", null, "plan-summary");
@@ -178,14 +195,12 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
           check.value = t.id;
           check.checked = selected.has(t.id);
           const title = el("span", t.label);
-          const reason =
-            t.block?.day === key
-              ? "Already planned"
-              : t.block?.day < key
-                ? "Unfinished"
-                : t.dueDate && t.dueDate < key
-                  ? "Overdue"
-                  : dateLabel(t.dueDate, current);
+          const reason = [
+            plannedDue(t.dueDate, key),
+            t.block?.day === key ? "Planned" : t.block?.day < key ? "Unfinished" : "",
+          ]
+            .filter(Boolean)
+            .join(" · ");
           title.append(
             el(
               "small",
@@ -209,6 +224,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       change();
     }
     function preview() {
+      $("#save").disabled = true;
       timeline.replaceChildren();
       warning.textContent = "";
       blocks = [];
@@ -262,8 +278,14 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
         " min available";
       replacementCount = snapshot.filter((t) => t.block?.day === key).length;
       const messages = [];
+      if (rows.some((r) => r.kind))
+        messages.push("Fixed events are reserved. Tasks use the remaining gaps.");
       if (draft.waiting.length)
-        messages.push("Won’t fit yet — " + draft.waiting.map((t) => t.label).join(", ") + ".");
+        messages.push(
+          "Won’t fit yet. Extend the window or uncheck to defer · " +
+            draft.waiting.map((t) => t.label).join(", ") +
+            ".",
+        );
       if (replacementCount)
         messages.push(
           "Applying replaces all task times on this date. Unscheduled tasks stay in your lists.",
@@ -271,13 +293,20 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       if (blocks.some((b) => byId.get(b.id).block?.day < key))
         messages.push("Unfinished tasks will move from their earlier blocks.");
       if (!blocks.length && selected.size) error = "Allow more time or choose a shorter task.";
+      $("#save").disabled = !blocks.length || !!error;
       warning.textContent = messages.join(" ");
       $("#save").textContent =
         !blocks.length && replacementCount && !error ? "Clear day’s task times" : "Apply plan";
     }
     date.onchange = chooseDay;
     choices.onchange = change;
-    from.onchange = to.onchange = gap.onchange = mood.onchange = preview;
+    from.oninput =
+      to.oninput =
+      from.onchange =
+      to.onchange =
+      gap.onchange =
+      mood.onchange =
+        preview;
     chooseDay();
     show();
   }
@@ -299,6 +328,8 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       candidates(open, day, energy)[0] ||
       open[0];
     $("#day-controls").hidden = !open.length;
+    $("#pace-label").textContent =
+      budget.value + " min · " + (energy === "auto" ? "Balanced" : energy + " energy");
     for (const b of document.querySelectorAll("[data-energy]"))
       b.setAttribute("aria-pressed", String(b.dataset.energy === energy));
     const empty = !lists.length;
@@ -313,7 +344,7 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       : focus
         ? "In focus"
         : next
-          ? "Recommended now"
+          ? "Up next · " + pick.estimate + " min"
           : later
             ? "For later"
             : "Daily plan";
@@ -325,7 +356,20 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
       : focus
         ? focus.listName + " · Focus session"
         : next
-          ? result.reason + " · " + next.listName
+          ? [
+              ...new Set([
+                next.dueDate
+                  ? (next.dueDate < day ? "Overdue · " : "Due ") +
+                    dateLabel(next.dueDate, day).replace(/^(Today|Tomorrow)$/, (v) =>
+                      v.toLowerCase(),
+                    )
+                  : next.listName,
+                next.priority[0].toUpperCase() + next.priority.slice(1) + " priority",
+                ...result.reason
+                  .split(" · ")
+                  .filter((v) => v !== "Overdue" && !/^\d+ min$/.test(v)),
+              ]),
+            ].join(" · ")
           : !later
             ? "Add a task when you’re ready."
             : rec.busy
@@ -356,13 +400,17 @@ export function dayPlan({ el, edit, notice, button, openTask, selectDay, timer }
           ? "Replan my day"
           : "Plan my day";
     planBtn.onclick = empty ? guide : !open.length ? () => openTask(null, { dueDate: day }) : plan;
-    focusBtn.hidden = !pick || (!focus && !!rec.busy);
-    focusBtn.querySelector("span").textContent = focus
-      ? "Open focus"
-      : next
-        ? "Start focus"
-        : "Focus anyway";
-    focusBtn.onclick = () => (focus ? timer.expand() : timer.start(pick));
+    focusBtn.hidden = !!pick && !focus && !!rec.busy;
+    focusBtn.querySelector("span").textContent = !pick
+      ? empty
+        ? "Get started"
+        : "Add task"
+      : focus
+        ? timer.caption()
+        : next
+          ? "Start focus"
+          : "Focus anyway";
+    focusBtn.onclick = !pick ? planBtn.onclick : () => (focus ? timer.resume() : timer.start(pick));
     $("#smart-day").classList.toggle("has-missed", !!missed.length);
   }
   function update(data, items, key) {

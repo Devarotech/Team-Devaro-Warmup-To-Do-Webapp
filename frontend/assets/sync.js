@@ -89,7 +89,16 @@ export function connect({ render, status, notice, restored }) {
       keep(null);
       connected();
       accept(data);
-      if (isRetry) notice("Reconnected. Change saved.");
+      if (isRetry) {
+        const entry = document.querySelector("#entry-state");
+        if (
+          entry?.textContent.startsWith("Queued") &&
+          op.method === "POST" &&
+          op.path.endsWith("/tasks")
+        )
+          entry.textContent = "Saved";
+        notice("Reconnected. Change saved.");
+      }
       return data;
     } catch (error) {
       if (error.retryable) {
@@ -103,6 +112,9 @@ export function connect({ render, status, notice, restored }) {
         await refresh();
       }
       if (isRetry) {
+        const entry = document.querySelector("#entry-state");
+        if (entry?.textContent.startsWith("Queued"))
+          entry.textContent = "Not saved · review changes";
         restored(op, error.message);
         return null;
       }

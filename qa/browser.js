@@ -81,7 +81,8 @@ try {
     await p.locator("#dialog").waitFor({ state: "hidden" });
   };
   const titles = () => p.locator(".task .label").allTextContents();
-  const title = async (text) => p.getByText(text, { exact: true }).first().waitFor();
+  const title = async (text) =>
+    p.getByText(text, { exact: true }).filter({ visible: true }).first().waitFor();
   const axe = await readFile("node_modules/axe-core/axe.min.js", "utf8");
   async function audit() {
     await p.evaluate(() =>
@@ -300,6 +301,10 @@ try {
   await p.locator("#room-status").filter({ hasText: "Paused" }).waitFor();
   await p.reload();
   await p.locator("#next-label").filter({ hasText: "In focus" }).waitFor();
+  await p
+    .locator("#focus-now")
+    .filter({ hasText: /Resume · [0-9]{2}:[0-9]{2}/ })
+    .waitFor();
   await click("#focus-now");
   await click("#finish-task");
   await visible(".quick-row.finished");
@@ -336,6 +341,7 @@ try {
   const add = async (label, priority = "medium", date = "") => {
     await click("#add");
     await p.fill('[name="label"]', label);
+    await click(".advanced-task summary");
     await p.selectOption('[name="priority"]', priority);
     if (date) await p.fill('[name="dueDate"]', date);
     await save();
@@ -358,6 +364,7 @@ try {
     assert.equal(await p.locator('.date-shortcuts [aria-pressed="true"]').count(), 1);
   }
   await click("#cancel");
+  await click(".draft-choice button:text('Discard')");
   await add("Read notes", "high", "2020-01-01");
   await add("Watch demo", "low");
   await add("Submit work");
@@ -370,7 +377,7 @@ try {
   assert.deepEqual(await titles(), ["Read notes"]);
   await click("#reset");
   await p.fill("#search", "watch");
-  assert.deepEqual(await titles(), ["Watch demo"]);
+  assert.deepEqual(await p.locator("#results button span").allTextContents(), ["Watch demo"]);
   await p.fill("#search", "");
   console.log("Sign-up, lists, dates, priority, search and filters passed");
   const handle = p.locator(".grip").first();
@@ -410,6 +417,7 @@ try {
   await click("#add");
   assert.equal(await p.inputValue("[name=dueDate]"), selected);
   await p.fill("[name=label]", "Walkthrough");
+  await click(".advanced-task summary");
   await p.fill("textarea", "Team meeting");
   await click(".add-step");
   await p.fill(".step input[type=text]", "Finish outline");
@@ -418,7 +426,8 @@ try {
   await click(".checklist input");
   await p.waitForFunction(() => document.querySelector(".expand")?.textContent.includes("1 of 1"));
   await p.fill("#search", "outline");
-  assert.deepEqual(await titles(), ["Walkthrough"]);
+  assert.deepEqual(await p.locator("#results button span").allTextContents(), ["Walkthrough"]);
+  await click("#clear-search");
   await click(".label");
   await click(".danger-link");
   await save();
@@ -427,6 +436,7 @@ try {
   await click("#collapse");
   assert.equal(await p.isVisible("#side"), false);
   await click("#collapse");
+  await click("#preferences");
   await click("#customize");
   await p.selectOption("[name=accent]", "ocean");
   await save();
@@ -545,6 +555,7 @@ try {
   await click("#add");
   await p.fill("[name=label]", "Monthly check-in");
   await p.fill("[name=dueDate]", "2025-01-31");
+  await click(".advanced-task summary");
   await p.selectOption("#repeat", "monthly");
   await p.selectOption("#remind-day", "1");
   await p.fill("#remind-time", "08:30");
@@ -657,6 +668,7 @@ try {
   );
   assert.equal(await recurring.locator(".schedule-tags").count(), 1);
   await recurring.locator(".schedule-tags").click();
+  await click(".advanced-task summary");
   assert.equal(await p.inputValue("[name=dueDate]"), "2025-02-28");
   assert.equal(await p.inputValue("#remind-time"), "08:30");
   assert.match(await p.innerText(".next-hint"), /Mar 31/);
@@ -672,6 +684,7 @@ try {
     "Mobile reminders fit",
   );
   await click(".alarm-title");
+  await click(".advanced-task summary");
   await visible("#repeat");
   assert.ok(
     await p.evaluate(() => {
@@ -741,7 +754,8 @@ try {
   await click("#save-key a");
   await visible("#alarm-center");
   await click("#close-reminders");
-  await visible(".task");
+  await visible(".quick-row");
+  await title("Save when online");
   assert.deepEqual(errors, []);
   console.log("Reconnect, theme, phone layout, confirmations and logout passed");
 } finally {

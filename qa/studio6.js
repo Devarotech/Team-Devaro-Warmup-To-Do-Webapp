@@ -83,11 +83,20 @@ try {
     });
     assert.deepEqual(failures, []);
   }
-  const tab = (key) => click('[data-tab="' + key + '"]');
+  const tab = async (key) => {
+    if (key === "goals") {
+      await p.keyboard.press("Control+k");
+      await p.fill("#search", "Life Goals");
+      await p.keyboard.press("Enter");
+      return;
+    }
+    return click('[data-tab="' + key + '"]');
+  };
   const fill = (key, value) => p.fill("#fields [name=" + key + "]", value);
   await p.clock.setFixedTime(new Date("2026-06-10T09:00:00+01:00"));
   await p.goto("/dashboard");
   await wait("#six-intro");
+  await click("#preferences");
   await click("#workspace-mode");
   await click("[data-mode=student]");
   await wait("#fields [name=label]");
@@ -133,7 +142,8 @@ try {
   await fill("start", "13:00");
   await save();
   await snap("week");
-  await click("#rescue");
+  await click("#toolbox");
+  await click("#fields button:text('Rescue my day')");
   await wait(".sx-plan");
   await snap("rescue");
   await save();
@@ -156,12 +166,12 @@ try {
   await snap("goals");
   await audit();
   await p.keyboard.press("Control+k");
-  await fill("query", "Read more books");
+  await p.fill("#search", "Read more books");
   await p.keyboard.press("Enter");
   await wait("#dialog-title:text('Log progress')");
   await click("#cancel");
-  await click("#commands");
-  await fill("query", "focus room");
+  await p.keyboard.press("Control+k");
+  await p.fill("#search", "focus room");
   await p.keyboard.press("Enter");
   await wait("#focus-room[open]");
   for (const key of ["sea", "city", "forest", "rain"]) {
@@ -187,8 +197,8 @@ try {
     await tab(key);
     await snap("phone-" + key);
   }
-  await click("#commands");
-  await fill("query", "focus room");
+  await p.keyboard.press("Control+k");
+  await p.fill("#search", "focus room");
   await p.keyboard.press("Enter");
   await wait("#resume-here:text('page 60')");
   await snap("phone-focus");

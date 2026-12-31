@@ -109,6 +109,7 @@ export function initTimer(account, { begin, input, select, show, fields, persist
       playable(play, playing, "timer");
       next.setAttribute("aria-label", phase === "Focus" ? "Switch to break" : "Switch to focus");
     }
+    if (linked() && !$("#focus-now").hidden) $("#focus-now span").textContent = caption();
     const task = linked();
     $("#pick-focus").textContent = task?.label || "Choose a task";
     $("#pick-focus").title = task?.label || "Choose a task";
@@ -290,5 +291,16 @@ export function initTimer(account, { begin, input, select, show, fields, persist
   setInterval(() => {
     if (state.until && (!notified || notified !== state.until || remaining())) paint();
   }, 500);
-  return { update, expand, start, linked };
+  function caption() {
+    const secs = Math.ceil(remaining() / 1000);
+    const digits = [Math.floor(secs / 60), secs % 60]
+      .map((n) => String(n).padStart(2, "0"))
+      .join(":");
+    return !secs ? "Session complete" : (state.until ? "Open" : "Resume") + " · " + digits;
+  }
+  function resume() {
+    if (!state.until && remaining()) $("#timer-play").click();
+    expand();
+  }
+  return { update, expand, start, linked, caption, resume };
 }

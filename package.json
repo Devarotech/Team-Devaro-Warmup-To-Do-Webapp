@@ -19,6 +19,7 @@
     "test:connected": "node --env-file-if-exists=.env qa/connected.js",
     "test:studio": "node --env-file-if-exists=.env qa/studio.js",
     "test:studio6": "node --env-file-if-exists=.env qa/studio6.js",
+    "test:workspace": "node --env-file-if-exists=.env qa/workspace.js",
     "test:studio5": "node --env-file-if-exists=.env qa/studio5.js"
   },
   "dependencies": {
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "axe-core": "4.14.1",
+    "esbuild": "0.28.1",
     "playwright": "1.62.1"
   }
 }

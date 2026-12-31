@@ -1,10 +1,27 @@
 import { widgets, palettes, scenes } from "./widgets.js";
 const $ = (s) => document.querySelector(s);
-const defaults = Object.keys(widgets);
+const defaults = [
+  "overview-tasks",
+  "agenda",
+  "timer",
+  "notes",
+  "habits",
+  "mini-calendar",
+  "weather",
+  "deadlines",
+  "player",
+];
+export const productivity = () => ({
+  order: defaults,
+  hidden: defaults.slice(3),
+  wide: [],
+  scene: "glow",
+  palette: document.documentElement.dataset.theme === "dark" ? "midnight" : "arctic",
+});
 const dark = (p) => p === "midnight" || p === "black";
 let applied, signature;
 export function applyLayout(layout, changed = false) {
-  if (!layout) return;
+  if (!layout) layout = productivity();
   const root = document.documentElement;
   root.dataset.palette = layout.palette;
   root.dataset.scene = layout.scene;
@@ -30,11 +47,13 @@ export function applyLayout(layout, changed = false) {
     panes[i].hidden = layout.hidden.includes(key);
     studio.append(panes[i]);
   }
+  $("#studio").dataset.layout = layout.order.filter((k) => !layout.hidden.includes(k)).join(" ");
   for (const control of document.querySelectorAll("[data-target]")) {
     control.hidden = layout.hidden.includes(control.dataset.target);
   }
 }
 export function layoutEditor(current, { el, fields, icon, select }) {
+  current ||= productivity();
   const order = [...(current?.order || defaults)],
     hidden = new Set(current?.hidden || []);
   const wide = new Set(current?.wide || []);
@@ -87,15 +106,10 @@ export function layoutEditor(current, { el, fields, icon, select }) {
       preview.append(cell);
     }
   }
-  for (const [title, items, big, small] of [
-    ["Everyday", defaults, [], false],
-    ["Deep work", ["timer", "overview-tasks", "notes", "player", "agenda"], ["timer"], false],
-    [
-      "Planning",
-      ["overview-tasks", "agenda", "mini-calendar", "deadlines", "habits", "notes"],
-      ["overview-tasks"],
-      true,
-    ],
+  for (const [title, items] of [
+    ["Minimal", ["overview-tasks", "timer"]],
+    ["Productivity", defaults.slice(0, 3)],
+    ["Advanced", defaults],
   ]) {
     const b = el("button", title, "coach-action");
     b.type = "button";
@@ -103,9 +117,9 @@ export function layoutEditor(current, { el, fields, icon, select }) {
       hidden.clear();
       wide.clear();
       for (const k of defaults) if (!items.includes(k)) hidden.add(k);
-      for (const k of big) wide.add(k);
+
       order.splice(0, order.length, ...items, ...hidden);
-      density.value = small ? "tight" : "normal";
+
       draw();
     };
     presets.append(b);
@@ -188,7 +202,7 @@ export function layoutEditor(current, { el, fields, icon, select }) {
     order.splice(0, order.length, ...defaults);
     hidden.clear();
     wide.clear();
-    density.value = "normal";
+    for (const k of defaults.slice(3)) hidden.add(k);
     draw();
   };
   panel.append(rows, reset);

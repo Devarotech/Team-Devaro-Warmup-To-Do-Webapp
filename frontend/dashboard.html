@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+    />
     <meta name="theme-color" content="#e6eeff" />
     <link rel="manifest" href="/assets/site.webmanifest" />
     <link rel="apple-touch-icon" href="/assets/devaro-192.png" />
@@ -20,11 +23,12 @@
     <link rel="stylesheet" href="/assets/connections.css" />
     <link rel="stylesheet" href="/assets/studio5.css" />
     <link rel="stylesheet" href="/assets/studio6.css" />
+    <link rel="stylesheet" href="/assets/workspace.css" />
   </head>
-  <body>
-    <a href="#greeting" class="skip">Skip to tasks</a>
+  <body class="desk">
+    <a href="#my-work" class="skip">Skip to tasks</a>
     <div id="shade" hidden></div>
-    <aside id="side" aria-label="Workspace">
+    <aside id="side" aria-label="Workspace" inert>
       <div class="side-top">
         <a class="brand" href="/dashboard"
           ><img src="/assets/favicon.svg" alt="" width="36" height="36" />Devaro
@@ -42,11 +46,6 @@
         <nav id="views" aria-label="Task views"></nav>
         <nav id="connect-nav" aria-label="Studio connections">
           <button id="team-open"><i data-icon="team"></i>Shared boards</button>
-          <button id="calendar-sync"><i data-icon="calendar-clock"></i>Calendar sync</button>
-          <button id="account-security"><i data-icon="lock-keyhole"></i>Account security</button>
-          <button id="pocket-open"><i data-icon="cloud-off"></i>Offline tasks</button>
-          <button id="data-saver"><i data-icon="cloud-off"></i><span>Low data</span></button>
-          <button id="install-open"><i data-icon="device"></i>Install Studio</button>
         </nav>
         <div class="list-head">
           <h2 class="eyebrow">My lists</h2>
@@ -60,14 +59,11 @@
         </div>
         <nav aria-label="My lists" id="my-lists"></nav>
         <button id="add-list" class="soft"><i data-icon="plus"></i> Add list</button>
-        <div class="list-head"><h2 class="eyebrow">Tools</h2></div>
-        <nav id="shortcuts" aria-label="Productivity tools">
-          <button data-target="timer"><i data-icon="clock-3"></i>Focus timer</button>
-          <button data-target="notes"><i data-icon="pencil"></i>Quick notes</button>
-          <button data-target="habits"><i data-icon="check-check"></i>Habit tracker</button>
-          <button data-target="player"><i data-icon="headphones"></i>Focus playlist</button>
-        </nav>
       </div>
+      <nav class="utility" aria-label="Workspace options">
+        <button id="toolbox"><i data-icon="layout-grid"></i>Tools</button>
+        <button id="preferences"><i data-icon="sliders-horizontal"></i>Settings</button>
+      </nav>
       <div class="profile">
         <button
           id="avatar"
@@ -84,11 +80,36 @@
         ></button>
       </div>
     </aside>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <div class="dialog-head">
+        <h2 id="settings-title">Settings</h2>
+        <button class="icon" id="close-settings" aria-label="Close settings" data-icon="x"></button>
+      </div>
+      <nav aria-label="Account settings">
+        <button
+          class="icon"
+          id="customize"
+          aria-label="Personalize dashboard"
+          title="Personalize dashboard"
+          data-icon="palette"
+        >
+          Customise
+        </button>
+        <button id="workspace-mode"><i data-icon="layout-grid"></i><span>Workspace</span></button
+        ><button id="calendar-sync"><i data-icon="calendar-clock"></i>Calendar sync</button>
+        <button id="account-security"><i data-icon="lock-keyhole"></i>Account security</button>
+        <button id="pocket-open"><i data-icon="cloud-off"></i>Offline tasks</button>
+        <button id="data-saver"><i data-icon="cloud-off"></i><span>Low data</span></button>
+        <button id="install-open"><i data-icon="device"></i>Install Studio</button>
+        <button id="settings-logout"><i data-icon="log-out"></i>Sign out</button>
+      </nav>
+    </dialog>
     <main id="main">
       <header>
         <button
           class="mobile icon"
           id="menu"
+          disabled
           aria-controls="side"
           aria-expanded="false"
           aria-label="Open navigation"
@@ -103,27 +124,41 @@
           aria-controls="side"
           data-icon="panel-left"
         ></button>
-        <div class="date"><i data-icon="calendar-days"></i><span id="date"></span></div>
-        <button
-          id="commands"
-          class="sx-button"
-          aria-keyshortcuts="Control+k Meta+k"
-          title="Search Studio (Ctrl / ⌘ K)"
-          disabled
-          data-icon="sparkles"
-        >
-          <span class="visually-hidden">Search Studio</span><kbd>Ctrl K</kbd>
-        </button>
-        <div class="search">
+        <div class="section-info">
+          <h1 id="section-name">Home</h1>
+          <span id="date"></span>
+        </div>
+        <div class="search" role="search">
           <i data-icon="search"></i
           ><input
             id="search"
             type="search"
-            maxlength="300"
-            aria-label="Search tasks"
-            placeholder="Search tasks…"
+            aria-label="Search Studio"
+            placeholder="Search Studio"
             autocomplete="off"
-          /><kbd>/</kbd>
+            maxlength="300"
+            accesskey="k"
+            aria-controls="results"
+          />
+          <button
+            id="clear-search"
+            class="icon"
+            aria-label="Clear search"
+            data-icon="x"
+            hidden
+          ></button>
+          <button id="commands" title="Search Studio" aria-keyshortcuts="Control+k Meta+k">
+            Ctrl K
+          </button>
+          <div id="finder" hidden>
+            <div class="scope-tabs" role="group" aria-label="Search in">
+              <button>All</button><button>Tasks</button><button>Lists</button
+              ><button>Commands</button>
+            </div>
+            <p id="found" role="status"></p>
+            <button type="button" id="view-matches" hidden></button>
+            <div id="results" class="sx-results"></div>
+          </div>
         </div>
         <button
           id="reminders"
@@ -136,18 +171,25 @@
         >
           <span hidden></span>
         </button>
-        <button
-          class="icon"
-          id="customize"
-          aria-label="Personalize dashboard"
-          title="Personalize dashboard"
-          data-icon="palette"
-        ></button>
         <button class="theme icon" aria-label="Switch theme">
           <svg aria-hidden="true"><use href="/assets/icons.svg#moon"></use></svg>
         </button>
+        <button
+          id="profile-menu"
+          disabled
+          aria-label="Profile and settings"
+          title="Profile and settings"
+          aria-haspopup="dialog"
+        ></button>
+        <div id="capture-actions" hidden>
+          <button id="fresh-task" class="blue-btn">
+            <i data-icon="plus"></i><span>Add task</span>
+          </button>
+          <button id="add" class="primary"><i data-icon="plus"></i><span>Add task</span></button>
+        </div>
       </header>
       <div class="page">
+        <div id="sync-info" role="status" hidden></div>
         <div id="connection" role="status" hidden>
           <i data-icon="cloud-off"></i><span></span><button id="retry">Retry</button>
         </div>
@@ -158,12 +200,13 @@
               <i data-icon="bell-ring"></i><strong></strong><span></span><b>Review</b>
             </button>
           </div>
+          <div id="switch-zone"></div>
           <div role="group" id="six-nav" aria-label="Workspace views" hidden></div>
           <div id="six-intro" hidden></div>
           <section id="six-space" aria-label="Workspace" hidden></section>
           <section class="welcome">
             <div>
-              <h1 tabindex="-1" id="greeting"></h1>
+              <span id="greeting"></span>
               <p id="intro"></p>
             </div>
             <time id="clock"></time>
@@ -179,26 +222,12 @@
                 <p id="next-meta"></p>
               </div>
               <div class="plan-actions">
-                <button id="plan-day">
-                  <i data-icon="calendar-clock"></i><span>Plan my day</span>
-                </button>
+                <button id="next-choice">Another idea</button>
+
                 <button id="focus-now" hidden>
                   <i data-icon="play"></i><span>Start focus</span>
                 </button>
               </div>
-            </div>
-            <div id="day-controls" hidden>
-              <div class="energy-bar" role="group" aria-label="Current energy">
-                <span>Energy</span>
-                <button data-energy="auto" aria-pressed="true">Auto</button>
-                <button data-energy="low">Low</button>
-                <button data-energy="medium">Steady</button>
-                <button data-energy="high">High</button>
-              </div>
-              <label
-                >Time available<select id="time-budget" aria-label="Time available"></select
-              ></label>
-              <button id="next-choice">Another idea</button>
             </div>
           </section>
           <section id="coach" aria-label="Studio tools" hidden>
@@ -208,7 +237,7 @@
             </div>
             <div class="coach-strip">
               <button id="assistant">
-                <i data-icon="sparkles"></i><span>Ask Studio<small>Quick capture</small></span>
+                <i data-icon="sparkles"></i><span>Quick add<small>Ask Studio</small></span>
               </button>
               <button id="goals">
                 <i data-icon="flag"></i><span>Goals<small id="goal-count"></small></span>
@@ -231,6 +260,11 @@
                 >
               </button>
             </div>
+          </section>
+          <section id="work-progress" aria-label="Task progress">
+            <div><strong id="progress-heading"></strong><small id="progress-detail"></small></div>
+            <progress aria-label="Completed tasks" id="progress-bar"></progress
+            ><button id="progress-open">Insights <i data-icon="chevron-right"></i></button>
           </section>
           <div id="reward" hidden role="status"><i data-icon="trophy"></i><span></span></div>
           <div id="studio" hidden>
@@ -267,7 +301,33 @@
                   id="new-event"
                 ></button>
               </div>
+              <button id="agenda-fold" aria-expanded="false" aria-controls="events">
+                Show agenda
+              </button>
               <div id="events" class="entries"></div>
+              <div id="plan-group">
+                <button id="plan-day">
+                  <i data-icon="calendar-clock"></i><span>Plan my day</span>
+                </button>
+                <button id="rescue"><i data-icon="sparkles"></i>Rescue my day</button>
+              </div>
+              <p id="plan-help">Plan builds a schedule. Rescue rearranges unfinished work.</p>
+              <details id="pace">
+                <summary>Time &amp; energy <span id="pace-label"></span></summary>
+                <div id="day-controls" hidden>
+                  <div class="energy-bar" role="group" aria-label="Current energy">
+                    <span>Energy</span>
+                    <button data-energy="auto" aria-pressed="true">Auto</button>
+                    <button data-energy="low">Low</button>
+                    <button data-energy="medium">Steady</button>
+                    <button data-energy="high">High</button>
+                  </div>
+                  <label
+                    >Time I have now<select id="time-budget" aria-label="Time I have now"></select
+                  ></label>
+                </div>
+              </details>
+              <div id="plan-undo"></div>
             </section>
             <section class="pane weather" aria-label="Weather">
               <div class="pane-head">
@@ -283,11 +343,36 @@
             </section>
             <section class="pane overview-tasks" aria-label="My tasks">
               <div class="pane-head">
-                <h2>My tasks</h2>
-                <button id="fresh-task" class="blue-btn">
-                  <i data-icon="plus"></i><span>Add task</span>
-                </button>
+                <h2 tabindex="-1" id="my-work">My tasks</h2>
+                <div id="home-views"></div>
               </div>
+              <form id="capture" hidden novalidate>
+                <div class="entry-line">
+                  <i data-icon="plus"></i
+                  ><input
+                    id="inline-title"
+                    aria-label="Quick task title"
+                    placeholder="Add a task…"
+                    maxlength="300"
+                    autocomplete="off"
+                  /><button
+                    id="inline-submit"
+                    aria-label="Save quick task"
+                    title="Save task (Enter)"
+                    data-icon="arrow-right"
+                  ></button>
+                </div>
+                <div class="entry-meta">
+                  <select id="inline-list" aria-label="Task list"></select
+                  ><input
+                    type="date"
+                    id="inline-due"
+                    aria-label="Task due date"
+                    min="1000-01-01"
+                    max="9999-12-31"
+                  /><span id="entry-state" role="status"></span>
+                </div>
+              </form>
               <div id="quick-filters" role="group" aria-label="Filter tasks"></div>
               <div class="entries" id="quick-tasks"></div>
               <div id="start-list"></div>
@@ -520,10 +605,8 @@
                 title="Delete list"
                 hidden
               ></button>
-              <button id="add" class="primary">
-                <i data-icon="plus"></i><span>Add task</span>
-              </button>
             </div>
+            <div id="list-capture"></div>
             <div class="tools">
               <div class="tabs" role="group" aria-label="Status">
                 <button aria-pressed="true">All</button><button aria-pressed="false">Open</button
@@ -549,11 +632,11 @@
         </div>
       </div>
       <div id="dock" role="group" aria-label="Quick access" hidden>
-        <button data-go="overview" data-icon="layout-grid" aria-label="Go to overview"></button>
-        <button data-go="all" data-icon="list-checks" aria-label="Show tasks"></button>
-        <button id="dock-add" data-icon="plus" aria-label="Add task or list"></button>
-        <button data-go="calendar" data-icon="calendar-days" aria-label="Open calendar"></button>
-        <button data-target="timer" data-icon="clock-3" aria-label="Jump to timer"></button>
+        <button data-go="today"><i data-icon="calendar-check"></i>Today</button>
+        <button data-go="all"><i data-icon="list-checks"></i>Tasks</button>
+        <button id="dock-add"><i data-icon="plus"></i>Add</button>
+        <button data-go="calendar"><i data-icon="calendar-days"></i>Calendar</button>
+        <button id="dock-more"><i data-icon="ellipsis"></i>More</button>
       </div>
     </main>
     <dialog id="focus-room" aria-labelledby="focus-title">

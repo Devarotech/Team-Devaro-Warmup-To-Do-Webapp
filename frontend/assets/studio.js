@@ -1,7 +1,7 @@
 import { blockLabel } from "./six-model.js";
 import { todayKey, dateLabel } from "./model.js";
 import { initPlayer, initTimer } from "./focus.js";
-import { initWeather } from "./weather.js";
+import { deviceZone } from "./dates.js";
 import { initCoach } from "./coach.js";
 import { dayPlan } from "./day-plan.js";
 
@@ -18,8 +18,19 @@ const weekday = (key) => (fromDay(key).getDay() + 6) % 7;
 const fill = (id, nodes, message, el) =>
   $(id).replaceChildren(...(nodes.length ? nodes : [el("p", message, "placeholder")]));
 
-export function createStudio({ el, icon, notice, openTask, choose, commit, edit }) {
+export function createStudio({
+  el,
+  icon,
+  notice,
+  openTask,
+  choose,
+  commit,
+  edit,
+  options,
+  onFilter,
+}) {
   const { begin, show, fields, field, input, save } = edit;
+  let scope = [];
   let today = todayKey(),
     selected = today,
     month = selected.slice(0, 7) + "-01",
@@ -72,9 +83,14 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
       show();
       return;
     }
+    const zone = item?.zone || deviceZone();
     const path = "/planner" + (item ? "/" + item.id : "");
     begin((item ? "Edit " : "Add ") + kind, item ? "Save changes" : "Add " + kind, async (form) => {
-      const result = await save(path, item ? "PATCH" : "POST", { ...form, kind });
+      const result = await save(path, item ? "PATCH" : "POST", {
+        ...form,
+        kind,
+        ...(kind === "event" ? { zone } : {}),
+      });
       if (result) {
         if (kind === "event") selectDay(form.day);
         notice(item ? "Changes saved" : "Added to your planner");
@@ -101,7 +117,9 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
         input("Date", "day", item?.day || day, null, "date").required = true;
         input("Start time", "start", item?.start || "09:00", null, "time").required = true;
         input("End time", "end", item?.end || "10:00", null, "time").required = true;
-        fields.append(el("p", "Times follow the clock on your device."));
+        fields.append(
+          el("p", "Event times · " + zone + " · Kept in this time zone when you travel."),
+        );
       }
     }
     if (item)
@@ -136,6 +154,8 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     $("#mini-days [aria-pressed=true]").focus({ preventScroll: true });
   };
   function selectDay(key) {
+    const fold = $("#agenda-fold");
+    if (fold.offsetWidth && fold.getAttribute("aria-expanded") === "false") fold.click();
     selected = key;
     month = key.slice(0, 7) + "-01";
     calendar();
@@ -180,7 +200,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   }
   function agenda() {
     $("#agenda-title").textContent =
-      selected === today ? "Today’s schedule" : label(selected) + " schedule";
+      selected === today ? "Schedule" : label(selected) + " schedule";
     $("#back-today").hidden = selected === today;
     const items = entries
       .filter((e) => e.kind === "event" && e.day === selected)
@@ -198,7 +218,14 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
         if (t.breakAt) parts.append(el("small", t.breakAt + " / " + t.resume));
         if (t.end) parts.append(el("small", t.end));
         const title = el("strong", t.title || t.label);
-        b.append(parts, title);
+        const category = t.kind ? "Event" : t.start ? "Time block" : "Deadline";
+        const detail = el("span", null, "event-copy");
+        detail.append(
+          title,
+          el("small", category + (t.zone && t.zone !== deviceZone() ? " · " + t.zone : "")),
+        );
+        b.dataset.kind = category;
+        b.append(parts, detail);
         b.title = t.title || t.label;
         return b;
       }),
@@ -211,21 +238,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
       node.setAttribute("aria-pressed", String(node.dataset.filter === filter));
     $("#quick-filters").hidden = !lists.length;
     $("#quick-tasks").hidden = !lists.length;
-    $("#fresh-task").hidden = !lists.length;
-    const matches = tasks.filter((t) => {
-      switch (filter) {
-        case "Today":
-          return t.dueDate === today;
-        case "Upcoming":
-          return !t.done && t.dueDate > today;
-        case "Completed":
-          return t.done;
-        case "Starred":
-          return t.starred;
-        default:
-          return true;
-      }
-    });
+    const matches = scope;
     fill(
       "#quick-tasks",
       matches.map((t) => {
@@ -270,27 +283,61 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
           !t.done && t.dueDate && t.dueDate < today ? "past-due" : "",
         );
         if (t.block) {
-          due.textContent = t.block.day === today ? t.block.start : dateLabel(t.block.day, today);
           due.title = "Planned " + t.block.day + " at " + t.block.start;
         }
-        row.append(check, title, due, star);
+        const meta = el("span", null, "q-meta"),
+          copy = el("div", null, "q-copy");
+        const list = el("span", t.listName, "q-list");
+        list.prepend(el("i", null, "dot " + t.color));
+        meta.append(
+          list,
+          el("span", t.estimate + " min"),
+          el(
+            "span",
+            t.priority[0].toUpperCase() + t.priority.slice(1) + " priority",
+            "q-priority " + t.priority,
+          ),
+        );
+        if (t.block)
+          meta.append(
+            el(
+              "span",
+              "Planned " +
+                (t.block.day === today ? "" : dateLabel(t.block.day, today) + " ") +
+                t.block.start,
+            ),
+          );
+        if (t.subtasks?.length)
+          meta.append(
+            el(
+              "span",
+              t.subtasks.filter((s) => s.done).length + "/" + t.subtasks.length + " steps",
+            ),
+          );
+        copy.append(title, meta);
+        due.textContent =
+          (!t.done && t.dueDate && t.dueDate < today ? "Overdue · " : "") +
+          (dateLabel(t.dueDate, today) || "No date");
+        row.dataset.id = t.id;
+        row.append(check, copy, due, star);
         if (!t.done)
           row.append(
             button("Focus on " + t.label, "row-focus", () => timer.start(t), "circle-play"),
           );
+        row.append(button("Options for " + t.label, "row-options", () => options(t), "ellipsis"));
         return row;
       }),
       tasks.length ? "No tasks in this view." : "Add a task to get started.",
       el,
     );
   }
-  for (const name of ["All", "Today", "Upcoming", "Completed", "Starred"]) {
+  for (const name of ["All", "Open", "Done", "Starred"]) {
     const b = button(
       name,
       "segment",
       () => {
         filter = name;
-        quickTasks();
+        onFilter(name);
         $("#quick-tasks").scrollTop = 0;
       },
       name === "Starred" ? "star" : null,
@@ -298,14 +345,6 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     b.dataset.filter = name;
     $("#quick-filters").append(b);
   }
-  $("#fresh-task").onclick = () => {
-    const date = filter === "Upcoming" ? offset(today, 1) : today;
-    if (["Completed", "Starred"].includes(filter)) {
-      filter = "All";
-      quickTasks();
-    }
-    openTask(null, { dueDate: date });
-  };
   $("#view-deadlines").onclick = () => {
     choose("upcoming");
     scrollTo(0, 0);
@@ -397,14 +436,31 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     $("#habits").replaceChildren(head, ...rows);
     if (!rows.length) $("#habits").append(el("p", "Use + to start a new habit.", "placeholder"));
   }
-  function render(data, items, key) {
+  function render(data, items, key, visible, status) {
+    scope = visible;
+    filter = status;
     if (!started) {
       started = true;
       timer = initTimer(data.accountId, edit, notice);
       planner = dayPlan({ el, edit, notice, button, openTask, selectDay, timer });
       coach = initCoach({ el, icon, edit, button, notice, choose, selectDay, openTask, timer });
       initPlayer(notice);
-      initWeather(data.accountId, { el, icon, button, edit });
+      const weather = $(".weather");
+      async function loadForecast() {
+        try {
+          const { initWeather } = await import("./weather.js");
+          initWeather(data.accountId, { el, icon, button, edit });
+        } catch {
+          $("#conditions").replaceChildren(button("Retry forecast", "plan-link", loadForecast));
+        }
+      }
+      const observer = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          loadForecast();
+        }
+      });
+      observer.observe(weather);
     }
     if (today !== key && selected === today) {
       selected = key;
@@ -419,7 +475,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
     coach.update(data, tasks, today);
     calendar();
     agenda();
-    quickTasks();
+    if (!$("#studio").hidden) quickTasks();
     extras();
     habits();
   }
@@ -446,6 +502,7 @@ export function createStudio({ el, icon, notice, openTask, choose, commit, edit 
   return {
     render,
     calendarEvents,
+    selectDay,
     openEntry: (e, fresh = false) => plannerForm(e.kind, fresh ? null : e),
     openRoom: () => timer.expand(),
     startFocus: (t) => timer.start(t),

@@ -111,6 +111,12 @@ async function workspace(db, user) {
     ) data WHERE u.id=$1 GROUP BY u.id`,
     [user.id],
   );
+  if (state.extras?.eventTimes) {
+    const { eventTimes, ...rest } = state.extras;
+    state.extras = rest;
+    for (const event of state.planner)
+      if (eventTimes[event.id]) Object.assign(event, eventTimes[event.id]);
+  }
   return { ...info(user), ...state, serverNow: Date.now() };
 }
 

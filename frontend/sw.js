@@ -47,7 +47,7 @@ self.addEventListener("push", (event) => {
   const tag = typeof message?.tag === "string" ? message.tag : "devaro-reminder";
   event.waitUntil(
     self.registration
-      .showNotification("Devaro Tasks", {
+      .showNotification("Devaro Studio", {
         body: test
           ? "Push notifications are working on this device."
           : "A task reminder is due. Open Devaro to review it.",

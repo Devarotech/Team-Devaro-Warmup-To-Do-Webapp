@@ -1533,3 +1533,55 @@ test("Studio 6 goal progress, check-ins, mode and focus notes are account scoped
   assert.deepEqual(cleared.extras.goals, []);
   assert.deepEqual(cleared.extras.journal, []);
 });
+
+test("Planner stores original event instants privately, rejects DST gaps and cleans up deleted events", async () => {
+  const me = browser(),
+    other = browser();
+  for (const client of [me, other]) await client("POST", "/api/auth/signup", account(), 201);
+  const event = {
+    kind: "event",
+    title: "Flight",
+    day: "2026-12-31",
+    start: "00:10",
+    end: "01:30",
+    zone: "Africa/Lagos",
+  };
+  const created = await me("POST", "/api/planner", event, 201);
+  assert.equal(created.planner[0].startAt, "2026-12-30T23:10:00.000Z");
+  assert.equal(created.planner[0].endAt, "2026-12-31T00:30:00.000Z");
+  assert.equal((await other("GET", "/api/lists")).planner.length, 0);
+  const path = "/api/planner/" + created.changedId;
+  await me(
+    "PATCH",
+    path,
+    { ...event, zone: "America/New_York", day: "2027-03-14", start: "02:30", end: "03:30" },
+    400,
+  );
+  await me("PATCH", path, { ...event, zone: "Unknown/Location" }, 400);
+  assert.equal((await me("GET", "/api/lists")).planner[0].zone, event.zone);
+  assert.deepEqual((await me("DELETE", path, {})).planner, []);
+});
+test("Undo restores original times once, keeps deadlines and rejects later schedule changes", async () => {
+  const me = browser(),
+    day = "2026-12-31";
+  await me("POST", "/api/auth/signup", account(), 201);
+  const { changedId: id } = await me(
+    "POST",
+    "/api/get-started",
+    { name: "My day", label: "Read", day, estimate: 25 },
+    201,
+  );
+  const block = { id, start: "09:00", end: "09:25" };
+  const apply = () => me("POST", "/api/day-plan", { day, blocks: [block] });
+  const undo = ({ extras }, expected = 200) =>
+    me("POST", "/api/studio/undo", { undoId: extras.rescue.id }, expected);
+  const saved = await apply();
+  const cleared = (await undo(saved)).lists[0].tasks[0];
+  assert.equal(cleared.block, null);
+  assert.equal(cleared.dueDate, day);
+  await undo(saved, 409);
+  const newer = await apply();
+  await me("POST", "/api/studio/week", { moves: [{ id, day, start: "11:00", end: "11:25" }] });
+  await undo(newer, 409);
+  assert.equal((await me("GET", "/api/lists")).lists[0].tasks[0].block.start, "11:00");
+});

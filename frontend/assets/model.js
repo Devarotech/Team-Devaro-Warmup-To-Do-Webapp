@@ -30,13 +30,15 @@ export function selectTasks(tasks, { view, status, date, priority, query, select
   const term = query.toLowerCase().trim();
   return tasks.filter((t) => {
     if (
+      view !== "overview" &&
       view !== "all" &&
       view !== t.listId &&
       !(view === "calendar" && t.dueDate === selected) &&
       !(["today", "upcoming", "overdue"].includes(view) && matchesDate(t, view, today))
     )
       return false;
-    if (status !== "All" && t.done !== (status === "Done")) return false;
+    if (status === "Starred" ? !t.starred : status !== "All" && t.done !== (status === "Done"))
+      return false;
     if (priority && priority !== t.priority) return false;
     if (!matchesDate(t, date, today)) return false;
     return (

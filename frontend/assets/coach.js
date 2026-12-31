@@ -88,7 +88,7 @@ export function initCoach({ el, icon, edit, button, notice, choose, selectDay, o
     head(
       "What do you need to do?",
       "sparkles",
-      "Ask about your day or describe a new task. You’ll review changes before saving.",
+      "Built-in rules recognise dates, durations and priorities. Ask about your day or describe a task, then review before saving.",
     );
     const instruction = textArea(
       "Your request",

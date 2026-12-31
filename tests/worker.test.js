@@ -37,7 +37,7 @@ test("Lock-screen notifications hide private task text, including malformed push
   const [first] = await emit("push", {
     data: { json: () => ({ kind: "reminder", tag: "receipt", title: "Confidential work" }) },
   });
-  assert.equal(first.title, "Devaro Tasks");
+  assert.equal(first.title, "Devaro Studio");
   assert.equal(first.tag, "receipt");
   assert.doesNotMatch(JSON.stringify(first), /Confidential/);
   const [, second] = await emit("push", {

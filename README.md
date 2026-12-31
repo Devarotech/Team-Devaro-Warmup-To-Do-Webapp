@@ -29,9 +29,21 @@ npm start
 
 Open [the login screen](http://127.0.0.1:3000/login). Choose **Explore demo workspace** for sample data, or choose **Sign up** and save your recovery key. Each demo visit creates an isolated account. Its session ends after at most one day, and the next demo setup removes expired demo accounts. Use a regular preview account for work you want to keep. A preview account is separate from the ATF service.
 
-## What’s new in 6.0
+## Find your way around Studio
 
-Open **Overview** after signing in. These tools work on your private workspace. Shared boards keep their own permissions.
+**Home** opens with a recommendation or your current focus session. In **My tasks**, type a title, check the list and date, then press Enter. On a phone use **Add** for a new task or list and **More** for the sidebar. Edit a task to see **More options**, including steps, repeat and reminder settings. A draft stays in this browser tab for your account. Sign out to clear it.
+
+Use the search field to find items or commands across Studio. Select **View matching tasks** to explore results in List, Kanban, Matrix, Week or Calendar. Clearing the search returns to the previous view. Week and Matrix show open tasks. Week keeps unscheduled work in a separate group.
+
+Open **Time & energy** to choose a short focus budget. The planner can use that budget or a custom window. Review the tasks that fit and any conflicts before applying. **Undo plan** restores the last plan when the original times are still safe. Another plan or rescue can replace that undo point.
+
+**Tools** opens less frequent features. **Settings → Customise** offers Minimal, Productivity and Advanced. Change the order or visibility with the keyboard controls. Existing saved layouts take precedence over defaults.
+
+Date-only deadlines stay on their original date. Studio uses the device time zone. New manual events keep their original wall time, zone and UTC instants. Existing events without a zone keep their previous local time until edited. Plans and imported busy blocks use local schedule times. Check overlapping hours after travel. Push and email activity distinguish provider acceptance from browser confirmation. Neither verifies that someone read an alert.
+
+## Studio 6.0 tools
+
+Open **Home** after signing in. These tools work on your private workspace. Shared boards keep their own permissions.
 
 1. **Rescue my day** previews a new schedule around fixed events, active focus and ongoing work. Choose your available time and buffer. Uncheck tasks you want to keep fixed. Studio can divide a task of 45 minutes or more into two sessions with a ten-minute break. Extra work can move to tomorrow between 09:00 and 18:00 local time. Tasks that cannot fit stay as they were. You can undo the latest approved plan while its tasks and original time slots are still available.
 2. **Kanban and Matrix** show the same tasks. Drag cards or use the menus on a phone or keyboard. Completing a card follows the normal recurrence rules. The matrix considers due and overdue tasks urgent and starred or high-priority tasks important. Choose Auto to restore that rule after moving a card.
@@ -39,15 +51,15 @@ Open **Overview** after signing in. These tools work on your private workspace. 
 4. **Focus room** opens from a task’s play button or the expanded timer. Pick Rain, Ocean, Forest or Night city. Sound starts on request and stops when you close the room. You can pause animation, follow breathing cues on breaks and leave a next step for the next session. Studio keeps the latest 30 focus notes across sessions.
 5. **Life Goals** tracks up to 50 measurable goals. Choose a category, unit, target, date and up to 20 milestones. Log the total so far to see your latest 30 progress entries per goal. The existing Goals tool still turns list milestones into tasks.
 6. **Workspace** offers Student, Professional, Entrepreneur, Personal and Minimal layouts with tailored first-task suggestions. Switch back to My layout to recover your own widget choices. Saving a customized dashboard also switches to My layout.
-7. **Search Studio** opens from the sparkle button, Ctrl+K or Command+K. Find tasks, lists, notes, calendar entries, habits, goals, focus notes and actions. Use the arrow keys and Enter to choose a result or Escape to close.
+7. **Search Studio** opens from the header, Ctrl+K or Command+K. Find tasks, lists, notes, calendar entries, habits, goals, focus notes and actions. Use the arrow keys and Enter to choose a result or Escape to close.
 
 ## Studio 5.0 tools
 
 1. **Daily briefings** combine reflections, deadlines, the next calendar event and the longest opening in a 9 am to 6 pm local workday. Use the morning or evening tab to open a plan for today or tomorrow.
-2. **Recommended now** checks the time you have, scheduled tasks, meetings, priorities, stars and due dates. Select Another idea to cycle through tasks that fit. Suggestions are calculated on this device.
+2. **Up next** checks the time you have, scheduled tasks, meetings, priorities, stars and due dates. Select Another idea to cycle through tasks that fit. Suggestions are calculated on this device.
 3. **Energy** influences recommendations and the order within each deadline group in the planner. Set a task’s energy in its editor. Auto estimates low effort for at most 15 minutes and high effort for 45 minutes or more. Review a plan before applying it.
 4. **Insights → 28 days** compares two four-week periods, with an interactive daily activity calendar, on-time completions, per-list totals and a two-hour window with frequent completions. Deleted or reopened tasks no longer count as completions.
-5. **Personalize dashboard** offers Everyday, Planning and Deep work presets, compact spacing, a layout preview, full-width desktop widgets and new backgrounds.
+5. **Settings → Customise** offers Minimal, Productivity and Advanced presets, compact spacing, a layout preview, full-width desktop widgets and new backgrounds.
 6. **Offline tasks** encrypts several personal lists under one passphrase and reads previous single-list copies. **Low data** slows background list checks to three minutes and board checks to one minute, makes weather manual, pauses calendar polling and reduces motion. Saves, reconnects and manual refreshes still run.
 7. **Account security** shows signed-in browsers and lets you revoke sessions or enable an authenticator. Verify your Studio password or saved recovery key and scan the QR code or enter the setup key manually. Store the eight backup codes privately. Two-step sign-in protects password, Google and reset flows. Without your authenticator or a backup code, a password reset alone cannot restore access. Remote sign-out ends server access. It cannot erase encrypted copies on other devices.
 
@@ -64,14 +76,14 @@ Open the sidebar on a phone or use the workspace links on a computer.
 
 ## Studio 3.0 tools
 
-From **Overview**, try these tools on a phone or computer.
+From **Home**, try these tools on a phone or computer.
 
 - **Ask Studio** turns one English request into an editable task. Try “Remind me to submit my assignment on Friday at 10 am and schedule two hours tomorrow to work on it.” Review the list, date, reminder and work block before saving. The built-in parser supports weekdays, today, tomorrow, ISO dates, times, common durations, priorities and daily, weekly or monthly repeats. It runs locally without an AI key. Check the preview for unfamiliar phrases.
 - **Insights** compares the last seven local dates with the previous seven. Completion rate counts tasks completed in the period divided by those completions plus still-open tasks due in it. Focus time counts elapsed focus intervals across pauses, clipped to local day boundaries. Breaks are excluded. Up to 2,000 intervals are kept, pruning entries older than 90 days on the next focus write.
 - **Review changes** appears automatically after missed blocks. It finds free time from 9 am to 6 pm today and tomorrow, up to 12 moves per batch. Approving moves only the selected tasks. Use the manual planner for other hours.
 - **Goals** creates a list of milestones with dates spread out to a target. You can also set a target on an existing list. Add, move, edit or complete tasks as usual. Clear the target to keep the list without a goal.
 - **Badges** shows six achievements, daily records and streaks. A streak continues if you finished a task yesterday and still have today to work. Task-based reports and badges reflect retained tasks. Deleting or clearing completed tasks changes those records.
-- **Personalize dashboard** offers six themes, three backgrounds and widget visibility. Drag widgets or move them with the arrow buttons. The layout syncs to the account.
+- **Settings → Customise** offers six themes, three backgrounds and widget visibility. Drag widgets or move them with the arrow buttons. The layout syncs to the account.
 - **Review** shows a morning briefing and an evening summary, switching at 5 pm on the device. Select either one anytime. Save a private reflection or clear it by saving an empty field. Up to 60 reflections are kept per account.
 
 ## Daily planning
@@ -83,7 +95,7 @@ From **Overview**, try these tools on a phone or computer.
 
 ### Other tools
 
-- Select a date in **Overview** to see events and open tasks due that day. Use the plus button beside the schedule to block out time. **Calendar** shows the same events alongside task lists.
+- Select a date in **Tools → Calendar** to see events and open tasks due that day. Use the plus button beside the schedule to block out time. **Calendar** shows the same events alongside task lists.
 - Click a task to edit it or the star to flag it. Open **All tasks** to reorder items, manage subtasks and reminders, or clear completed work.
 - Add a note or habit with the plus button. Click a title to change it. Select a habit’s daily circle to record a check. Week arrows show previous weeks.
 - Use the player for the original instrumental or rain track. Set focus and break lengths from the timer settings.
@@ -99,7 +111,7 @@ The server retrieves forecasts and city matches from [Open-Meteo](https://open-m
 
 For upgrades, test the additive Studio 6.0 section (and earlier missing sections) in `database/schema.sql` on an isolated copy of the Studio database. Apply those statements in one transaction as the database owner before deploying the new server. The existing server can still read its original fields. After enabling authenticator enrollment, keep all production servers on a version that checks the second factor. If the application role is separate, grant it SELECT, INSERT, UPDATE and DELETE on studio_boards. Keep the runtime role limited to data access. Check `/healthz` and the signed-out login screen after deployment.
 
-Use a new site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
+For a fresh installation, use a separate site, database and Identity instance. Never copy credentials from the ATF app or point a Studio deploy at an ATF service. Set `STUDIO_PUBLIC_ORIGIN` to the new site's exact HTTPS origin without a trailing slash. Choose one backend.
 
 - **Netlify preview** — Set `STUDIO_BACKEND=netlify` and leave `STUDIO_API_ORIGIN` unset. Install dependencies with `npm ci`, then use `netlify deploy --prod --site <studio-site-id>` with a current Netlify CLI. The function runs PostgreSQL through PGlite and stores a private snapshot in this site's Netlify Blobs store. The regular PostgreSQL schema also initializes this mode. This small, low-traffic preview reads a versioned snapshot and conditionally replaces it on writes. A concurrent change can return HTTP 409. Refresh before retrying. Cold starts can take several seconds. Keep production credentials and private data out of preview builds. Use a dedicated managed database or a Railway volume before scaling. The function supports in-app and calendar reminders but has no continuous background push worker.
 - **Neon PostgreSQL and Netlify Functions** — Create a separate empty Neon project. Set `STUDIO_BACKEND=neon` and the private `STUDIO_DATABASE_URL` variable to its pooled PostgreSQL connection string in Netlify. Leave `STUDIO_API_ORIGIN` unset. Use the direct URL for schema setup, never in the browser. The server requires verified TLS and does not fall back to another app's database. For a fresh install, run `npm run db:init` with the new direct URL supplied as `DATABASE_URL`. For an existing preview, follow the transfer steps below instead.
@@ -124,8 +136,12 @@ npm run test:studio
 npm run test:connected
 npm run test:studio5
 npm run test:studio6
+npm run test:workspace
 npm run test:browser
 npm run test:netlify
 ```
 
 Database tests create and remove isolated schemas in the test database. The browser suite uses simulated Identity and delivery providers. The Studio test supplies a repeatable weather forecast. The Netlify test runs the local function and a local API without changing hosting.
+
+
+For the layout measurements, run `npm run build:netlify` followed by `node --env-file=.env qa/measure.js`. This uses the local Netlify handler and the disposable test schema, writes screenshots to the parent directory and prints CSS coordinates and timing samples. Set `BENCH=1` for timing only. The Netlify build needs the development dependencies, including esbuild. Do not point either test runner at a live database.

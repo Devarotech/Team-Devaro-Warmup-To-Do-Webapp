@@ -1,7 +1,7 @@
 import { isLite } from "./lite.js";
 import { request } from "./api.js";
 import { todayKey, dateLabel } from "./model.js";
-import { teams } from "./teams.js";
+
 const $ = (s) => document.querySelector(s);
 
 function expand(calendar, titles) {
@@ -33,10 +33,11 @@ export function connections(options) {
     b.onclick = fn;
     return b;
   }
-  const boards = teams(options);
+  let boards;
   $("#team-open").onclick = async () => {
     if (!get()) return;
     try {
+      boards ||= (await import("./teams.js")).teams(options);
       await boards();
     } catch (e) {
       $("#close-side").click();

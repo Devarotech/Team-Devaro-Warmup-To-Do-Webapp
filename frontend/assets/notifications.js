@@ -193,6 +193,18 @@ export function setupDelivery() {
       if (e.data?.action === "delivery-confirmed" && !busy) activity.sync(settings);
     });
   return {
+    async channels() {
+      const state = await call();
+      return [
+        state.pushEnabled &&
+        state.publicKey &&
+        !pushSupport() &&
+        Notification.permission === "granted"
+          ? "Push enabled"
+          : null,
+        state.emailEnabled && state.emailAvailable ? "Verified email" : null,
+      ].filter(Boolean);
+    },
     bind(account) {
       current = account;
       if (initialized) return;

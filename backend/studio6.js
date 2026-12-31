@@ -40,7 +40,7 @@ async function move(db, user, extra, body, action) {
     conflict("There is no matching rescue to undo.");
   const moves = undo ? extra.rescue.moves : body.moves;
   check(
-    Array.isArray(moves) && moves.length >= 1 && moves.length <= 100,
+    Array.isArray(moves) && moves.length >= 1 && (undo || moves.length <= 100),
     "Choose between 1 and 100 tasks.",
   );
   if (action === "week") check(moves.length === 1);
@@ -64,7 +64,7 @@ async function move(db, user, extra, body, action) {
     const task = owned.get(raw.id);
     if (!task) conflict("A selected task is unavailable. Reopen the plan.");
     if (undo && !equal(raw.after, task.block))
-      conflict("A rescued task has moved since then. Its newer schedule has been kept.");
+      conflict("A scheduled task has moved since then. Its newer schedule has been kept.");
     const next = undo ? raw.before : raw;
     const block = next === null ? null : cleanBlock(next);
     if (block) {

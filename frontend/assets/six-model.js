@@ -52,17 +52,8 @@ export const modes = {
 export function modeLayout(data) {
   const panes = modes[data.extras?.mode]?.panes;
   const base = data.layout;
-  if (!panes && !base && !data.extras?.mode) return null;
   const all = Object.keys(widgets);
-  if (!panes)
-    return (
-      base || {
-        order: all,
-        hidden: [],
-        palette: document.documentElement.dataset.theme === "dark" ? "midnight" : "arctic",
-        scene: "glow",
-      }
-    );
+  if (!panes) return base || null;
   const hidden = all.filter((k) => !panes.includes(k));
   return {
     palette:

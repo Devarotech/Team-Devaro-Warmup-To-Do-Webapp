@@ -109,10 +109,12 @@ try {
   await p.waitForSelector("#fields :text('for today')");
   await snap(p, "answer");
   await cancel(p);
+  await click(p, "#preferences");
   await click(p, "#install-open");
   await p.waitForSelector("#fields :text('Android and desktop')");
   await cancel(p);
   console.log("Simulated speech transcript, schedule answer and installation guide passed.");
+  await click(p, "#preferences");
   await click(p, "#calendar-sync");
   const day = await p.evaluate(() => {
     const d = new Date();
@@ -153,6 +155,7 @@ try {
   console.log("Calendar recurrence, privacy, timezone and sync passed.");
   await p.setViewportSize({ width: 360, height: 820 });
   await click(p, "#menu");
+  await click(p, "#preferences");
   await click(p, "#pocket-open");
   await p.waitForSelector("#enter");
   const pass = randomUUID();

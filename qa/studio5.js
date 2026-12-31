@@ -85,7 +85,8 @@ try {
     await r.fulfill({ response, json });
   });
   await p.goto("/dashboard");
-  await wait("#day-controls");
+  await wait("#pace summary");
+  await click("#pace summary");
   await click("[data-energy=low]");
   await p.selectOption("#time-budget", "20");
   assert.match(await p.innerText("#next-task"), /Confirm/);
@@ -110,15 +111,22 @@ try {
   await click("button:text('Prepare tomorrow')");
   await wait(".preview-task");
   await click("#cancel");
+  await click("#preferences");
   await click("#data-saver");
   const start = weather;
   await p.reload();
+  await click("#toolbox");
+  await click("#fields button:text('Weather')");
   await wait("#conditions :text('Load forecast')");
   assert.equal(weather, start);
+  if (!(await p.isVisible("#preferences"))) await click("#menu");
+  await click("#preferences");
   await click("#customize");
-  await click(".preset-row button:text('Planning')");
+  await click(".preset-row button:text('Productivity')");
+  await p.selectOption("[name=spacing]", "tight");
   await p.selectOption("[name=scene]", "aurora");
   await click(".widget-editor summary");
+  await click("[aria-label='Full width for Tasks']");
   await save();
   await p.reload();
   await wait("#studio .overview-tasks.wide-pane");
@@ -135,6 +143,8 @@ try {
   await click("#reflection");
   await snap("brief");
   await click("#cancel");
+  if (!(await p.isVisible("#preferences"))) await click("#menu");
+  await click("#preferences");
   await click("#customize");
   await snap("layout");
   await click("#cancel");
@@ -142,6 +152,7 @@ try {
     "Briefings, energy, task ranking, low-data weather, saved layout, and 28-day analytics passed.",
   );
   await click("#menu");
+  await click("#preferences");
   await click("#account-security");
   await click(".coach-action:text('Set up authenticator')");
   await p.fill("[name=proof]", password);
